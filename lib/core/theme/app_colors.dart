@@ -10,4 +10,9 @@ class AppColors {
   static const Color surface = Color(0xFF1B1920);
 
   static const Color textPrimary = Color(0xFFF4F2F7);
+  
+  static const Color textMuted = Color(0xFF9A9EA3);
+  static const Color border = Color(0x1FFFFFFF);
+  static const Color primaryBorder = Color(0x59BEF84F);
+  static const Color track = Color(0x1FFFFFFF);
 }
