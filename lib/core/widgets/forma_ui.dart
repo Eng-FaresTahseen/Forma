@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
-
+import '../theme/app_theme.dart';
 
 TextStyle formaText(double size, FontWeight w, Color c,
         {double? ls, double? h}) =>
@@ -14,17 +14,10 @@ class FormaScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Background color comes from AppTheme (scaffoldBackgroundColor).
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.9, -1.0),
-            radius: 1.3,
-            colors: [Color(0xFF2A3318), AppColors.background],
-            stops: [0.0, 0.7],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppTheme.screenGradient),
         child: SafeArea(
           child: Column(
             children: [
@@ -59,13 +52,9 @@ class FormaPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
             color: highlighted ? AppColors.primaryBorder : AppColors.border),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: highlighted
-              ? const [Color(0xFF2B3416), Color(0xFF14170F)]
-              : const [Color(0xFF1C1E21), Color(0xFF131416)],
-        ),
+        gradient: highlighted
+            ? AppTheme.panelHighlightGradient
+            : AppTheme.panelGradient,
       ),
       child: child,
     );
@@ -80,7 +69,7 @@ class FormaSquareIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF222529),
+      color: AppColors.surfaceHigh,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -107,7 +96,7 @@ class FormaPrimaryButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
         boxShadow: const [
           BoxShadow(
-              color: Color(0x40BEF84F), blurRadius: 24, offset: Offset(0, 8)),
+              color: AppColors.primaryGlow, blurRadius: 24, offset: Offset(0, 8)),
         ],
       ),
       child: Material(
@@ -137,7 +126,7 @@ class FormaSecondaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF1B1D20),
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: AppColors.border),
@@ -194,7 +183,7 @@ class FormaBottomNav extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF17191C),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: AppColors.border),
       ),
