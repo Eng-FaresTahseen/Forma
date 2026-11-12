@@ -115,7 +115,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                         width: 92,
                         height: 92,
                         decoration: const BoxDecoration(
-                          color: Color(0xFF141619),
+                          color: AppColors.background,
                           shape: BoxShape.circle,
                         ),
                         child: Column(

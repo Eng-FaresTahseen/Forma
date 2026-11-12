@@ -157,11 +157,7 @@ class _CoachScreenState extends State<CoachScreen> {
               itemCount: _quickPrompts.length,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, i) => ActionChip(
-                label: Text(_quickPrompts[i],
-                    style: formaText(14, FontWeight.w700, AppColors.textPrimary)),
-                backgroundColor: const Color(0xFF1B1D20),
-                side: const BorderSide(color: AppColors.border),
-                shape: const StadiumBorder(),
+                label: Text(_quickPrompts[i]),
                 onPressed: () => _send(_quickPrompts[i]),
               ),
             ),
@@ -173,7 +169,7 @@ class _CoachScreenState extends State<CoachScreen> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(22, 6, 6, 6),
               decoration: BoxDecoration(
-                color: const Color(0xFF1B1D20),
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(32),
                 border: Border.all(color: AppColors.border),
               ),
@@ -183,7 +179,6 @@ class _CoachScreenState extends State<CoachScreen> {
                     child: TextField(
                       controller: _controller,
                       style: formaText(16, FontWeight.w500, AppColors.textPrimary),
-                      cursorColor: AppColors.primary,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
                       decoration: InputDecoration(

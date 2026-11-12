@@ -41,7 +41,9 @@ class WorkoutCompleteScreen extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                      color: Color(0x66BEF84F), blurRadius: 50, spreadRadius: 6),
+                      color: AppColors.primaryGlowStrong,
+                      blurRadius: 50,
+                      spreadRadius: 6),
                 ],
               ),
               child: const Icon(Icons.check_rounded,
