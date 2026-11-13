@@ -8,6 +8,8 @@ import 'screens/nutrition_screen.dart';
 import 'screens/train_screen.dart';
 import 'screens/workout_complete_screen.dart';
 import 'screens/workout_screen.dart';
+import 'screens/swap_exercise_screen.dart';
+import 'screens/today_workout_screen.dart';
 // Reachable later from the onboarding flow (login / goal screens not built yet):
 // import 'screens/about_you_screen.dart';
 // import 'screens/plan_ready_screen.dart';
@@ -41,21 +43,32 @@ class _MainShellState extends State<MainShell> {
 
   void _goTab(int i) => setState(() => _index = i);
 
+  /// Today's workout overview -> Start -> active workout.
   void _openWorkout() {
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => WorkoutScreen(
+      builder: (ctx) => TodayWorkoutScreen(
         onBack: () => Navigator.of(ctx).pop(),
+        onStart: () => _openActiveWorkout(ctx),
+      ),
+    ));
+  }
+
+  void _openActiveWorkout(BuildContext ctx) {
+    Navigator.of(ctx).push(MaterialPageRoute(
+      builder: (c) => WorkoutScreen(
+        onBack: () => Navigator.of(c).pop(),
         // Temporary: jumps to the summary so the flow can be tested end to end.
-        onLogSet: () => _openWorkoutComplete(ctx),
-        onSwap: () {
-          Navigator.of(ctx).pop();
-          _goTab(2); // ask the coach for an alternative
-        },
-        onNavTap: (i) {
-          Navigator.of(ctx).popUntil((r) => r.isFirst);
-          // WorkoutScreen's own nav: Home, Workout, Coach, Groups, Progress
-          _goTab(i == 4 ? 4 : i);
-        },
+        onLogSet: () => _openWorkoutComplete(c),
+        onSwap: () => _openSwap(c),
+      ),
+    ));
+  }
+
+  void _openSwap(BuildContext ctx) {
+    Navigator.of(ctx).push(MaterialPageRoute(
+      builder: (c) => SwapExerciseScreen(
+        onBack: () => Navigator.of(c).pop(),
+        onConfirm: (_) => Navigator.of(c).pop(), // back to the active workout
       ),
     ));
   }
