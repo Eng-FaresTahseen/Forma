@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
-import 'core/widgets/forma_ui.dart';
 import 'screens/coach_screen.dart';
+import 'screens/groups_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/me_screen.dart';
 import 'screens/nutrition_screen.dart';
+import 'screens/progress_screen.dart';
 import 'screens/swap_exercise_screen.dart';
 import 'screens/today_workout_screen.dart';
 import 'screens/train_screen.dart';
@@ -96,6 +98,26 @@ class _MainShellState extends State<MainShell> {
     ));
   }
 
+  /// Me -> Progress and stats. Back goes to Me; the bottom bar jumps to a tab.
+  void _openProgress() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => ProgressScreen(
+        onBack: () => Navigator.of(ctx).pop(),
+        onNavTap: (i) {
+          Navigator.of(ctx).popUntil((r) => r.isFirst);
+          _goTab(i);
+        },
+      ),
+    ));
+  }
+
+  /// Temporary message for buttons that have no screen yet.
+  void _comingSoon(String name) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$name - coming soon')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return IndexedStack(
@@ -114,29 +136,22 @@ class _MainShellState extends State<MainShell> {
           onOpenWorkout: _openWorkout,
         ),
         CoachScreen(navIndex: 2, onNavTap: _goTab),
-        _ComingSoon(title: 'Gym Crew', index: 3, onNavTap: _goTab),
-        _ComingSoon(title: 'Me', index: 4, onNavTap: _goTab),
+        GroupsScreen(
+          navIndex: 3,
+          onNavTap: _goTab,
+          onInvite: () => _comingSoon('Invite'),
+          onStartGroupWorkout: _openWorkout,
+        ),
+        MeScreen(
+          navIndex: 4,
+          onNavTap: _goTab,
+          onOpenProgress: _openProgress,
+          onGoalsAndPlan: () => _comingSoon('Goals and plan'),
+          onNotifications: () => _comingSoon('Notifications'),
+          onUnitsAndLanguage: () => _comingSoon('Units and language'),
+          onLogOut: () => _comingSoon('Log out'),
+        ),
       ],
-    );
-  }
-}
-
-/// Placeholder for tabs whose screens are not built yet.
-class _ComingSoon extends StatelessWidget {
-  final String title;
-  final int index;
-  final ValueChanged<int> onNavTap;
-  const _ComingSoon(
-      {required this.title, required this.index, required this.onNavTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return FormaScaffold(
-      bottom: FormaBottomNav(currentIndex: index, onTap: onNavTap),
-      body: Center(
-        child: Text('$title (coming soon)',
-            style: formaText(20, FontWeight.w800, Colors.white)),
-      ),
     );
   }
 }
