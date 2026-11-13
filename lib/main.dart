@@ -11,6 +11,13 @@ import 'screens/today_workout_screen.dart';
 import 'screens/train_screen.dart';
 import 'screens/workout_complete_screen.dart';
 import 'screens/workout_screen.dart';
+import 'screens/welcome.dart';
+import 'screens/login.dart';
+import 'screens/create_account.dart';
+import 'screens/your_main_goal.dart';
+import 'screens/about_you_screen.dart';
+import 'screens/plan_ready_screen.dart';
+
 
 void main() => runApp(const FormaApp());
 
@@ -23,7 +30,7 @@ class FormaApp extends StatelessWidget {
       title: 'Forma',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
-      home: const MainShell(), // opens on Home (tab 0)
+      home: const AppFlow(), // opens on Home (tab 0)
     );
   }
 }
@@ -152,6 +159,213 @@ class _MainShellState extends State<MainShell> {
           onLogOut: () => _comingSoon('Log out'),
         ),
       ],
+    );
+  }
+}
+
+
+
+
+
+
+
+/// Placeholder for tabs whose screens are not built yet.
+class _ComingSoon extends StatelessWidget {
+  final String title;
+  final int index;
+  final ValueChanged<int> onNavTap;
+  const _ComingSoon(
+      {required this.title, required this.index, required this.onNavTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return FormaScaffold(
+      bottom: FormaBottomNav(currentIndex: index, onTap: onNavTap),
+      body: Center(
+        child: Text('$title (coming soon)',
+            style: formaText(20, FontWeight.w800, Colors.white)),
+      ),
+    );
+  }
+}
+
+class AppFlow extends StatelessWidget {
+  const AppFlow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return WelcomeScreen(
+      onGetStarted: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CreateAccountScreen(
+              onBack: () => Navigator.pop(context),
+              onCreateAccount: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => GoalScreen(
+                      onBack: () => Navigator.pop(context),
+                      onContinue: (goal) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => AboutYouScreen(
+                              onBack: () => Navigator.pop(context),
+                              onBuildPlan: (data) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => PlanReadyScreen(
+                                      onBack: () => Navigator.pop(context),
+                                      onGoToDashboard: () {
+                                        Navigator.pushAndRemoveUntil(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => const MainShell(),
+                                          ),
+                                          (route) => false,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                );
+              },
+              onGoToLogin: () {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => LoginScreen(
+                      onBack: () => Navigator.pop(context),
+                      onLogin: () {
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(builder: (context) => const MainShell()),
+                          (route) => false,
+                        );
+                      },
+                      onGoToSignup: () {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => CreateAccountScreen(
+                              onCreateAccount: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => GoalScreen(
+                                      onContinue: (goal) {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => AboutYouScreen(
+                                              onBuildPlan: (data) {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (context) => PlanReadyScreen(
+                                                      onGoToDashboard: () {
+                                                        Navigator.pushAndRemoveUntil(
+                                                          context,
+                                                          MaterialPageRoute(builder: (context) => const MainShell()),
+                                                          (route) => false,
+                                                        );
+                                                      },
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
+                              onGoToLogin: () => Navigator.pop(context),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+      onLogin: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => LoginScreen(
+              onBack: () => Navigator.pop(context),
+              onLogin: () {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (context) => const MainShell()),
+                  (route) => false,
+                );
+              },
+              onGoToSignup: () {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => CreateAccountScreen(
+                      onCreateAccount: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => GoalScreen(
+                              onContinue: (goal) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => AboutYouScreen(
+                                      onBuildPlan: (data) {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => PlanReadyScreen(
+                                              onGoToDashboard: () {
+                                                Navigator.pushAndRemoveUntil(
+                                                  context,
+                                                  MaterialPageRoute(builder: (context) => const MainShell()),
+                                                  (route) => false,
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                      onGoToLogin: () => Navigator.pop(context),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 }
