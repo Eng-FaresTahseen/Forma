@@ -119,6 +119,15 @@ class _MainShellState extends State<MainShell> {
     ));
   }
 
+  /// Me -> Log out. Goes back to the very first page (Get started / I already
+  /// have an account) and clears the whole navigation stack.
+  void _logOut() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AppFlow()),
+          (route) => false,
+    );
+  }
+
   /// Temporary message for buttons that have no screen yet.
   void _comingSoon(String name) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -157,7 +166,7 @@ class _MainShellState extends State<MainShell> {
           onGoalsAndPlan: () => _comingSoon('Goals and plan'),
           onNotifications: () => _comingSoon('Notifications'),
           onUnitsAndLanguage: () => _comingSoon('Units and language'),
-          onLogOut: () => _comingSoon('Log out'),
+          onLogOut: _logOut,
         ),
       ],
     );
@@ -226,7 +235,7 @@ class AppFlow extends StatelessWidget {
                                           MaterialPageRoute(
                                             builder: (context) => const MainShell(),
                                           ),
-                                          (route) => false,
+                                              (route) => false,
                                         );
                                       },
                                     ),
@@ -251,7 +260,7 @@ class AppFlow extends StatelessWidget {
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(builder: (context) => const MainShell()),
-                          (route) => false,
+                              (route) => false,
                         );
                       },
                       onGoToSignup: () {
@@ -278,7 +287,7 @@ class AppFlow extends StatelessWidget {
                                                         Navigator.pushAndRemoveUntil(
                                                           context,
                                                           MaterialPageRoute(builder: (context) => const MainShell()),
-                                                          (route) => false,
+                                                              (route) => false,
                                                         );
                                                       },
                                                     ),
@@ -316,7 +325,7 @@ class AppFlow extends StatelessWidget {
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(builder: (context) => const MainShell()),
-                  (route) => false,
+                      (route) => false,
                 );
               },
               onGoToSignup: () {
@@ -343,7 +352,7 @@ class AppFlow extends StatelessWidget {
                                                 Navigator.pushAndRemoveUntil(
                                                   context,
                                                   MaterialPageRoute(builder: (context) => const MainShell()),
-                                                  (route) => false,
+                                                      (route) => false,
                                                 );
                                               },
                                             ),
