@@ -217,3 +217,112 @@ class FormaBottomNav extends StatelessWidget {
     );
   }
 }
+
+class FormaLogo extends StatelessWidget {
+  final double size;
+  const FormaLogo({super.key, this.size = 80});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(size * 0.28),
+      ),
+      child: Icon(Icons.fitness_center, color: AppColors.onPrimary, size: size * 0.55),
+    );
+  }
+}
+
+class FormaTextField extends StatelessWidget {
+  final String label;
+  final String hint;
+  final TextEditingController controller;
+  final bool obscureText;
+  final TextInputType keyboardType;
+
+  const FormaTextField({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.controller,
+    this.obscureText = false,
+    this.keyboardType = TextInputType.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2)),
+        const SizedBox(height: 10),
+        Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          decoration: BoxDecoration(
+            gradient: AppTheme.panelGradient,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+          ),
+          alignment: Alignment.center,
+          child: TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            obscureText: obscureText,
+            style: formaText(17, FontWeight.w500, AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: formaText(17, FontWeight.w400, AppColors.textMuted),
+              border: InputBorder.none,
+              isDense: true,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class FormaStepHeader extends StatelessWidget {
+  final int step;
+  final int totalSteps;
+  final VoidCallback? onBack;
+
+  const FormaStepHeader({super.key, required this.step, this.totalSteps = 3, this.onBack});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            FormaSquareIconButton(
+              icon: Icons.arrow_back_ios_new_rounded,
+              onTap: onBack ?? () => Navigator.maybePop(context),
+            ),
+            const Spacer(),
+            Text('Step $step of $totalSteps', style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: List.generate(totalSteps, (i) {
+            return Expanded(
+              child: Container(
+                height: 6,
+                margin: EdgeInsets.only(left: i == 0 ? 0 : 10),
+                decoration: BoxDecoration(
+                  color: i < step ? AppColors.primary : AppColors.track,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+}
