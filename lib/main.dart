@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:forma/core/widgets/forma_ui.dart';
 import 'core/theme/app_theme.dart';
-import 'core/widgets/forma_ui.dart';
 import 'screens/coach_screen.dart';
+import 'screens/groups_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/me_screen.dart';
 import 'screens/nutrition_screen.dart';
+import 'screens/progress_screen.dart';
 import 'screens/swap_exercise_screen.dart';
 import 'screens/today_workout_screen.dart';
 import 'screens/train_screen.dart';
@@ -103,6 +106,35 @@ class _MainShellState extends State<MainShell> {
     ));
   }
 
+  /// Me -> Progress and stats. Back goes to Me; the bottom bar jumps to a tab.
+  void _openProgress() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => ProgressScreen(
+        onBack: () => Navigator.of(ctx).pop(),
+        onNavTap: (i) {
+          Navigator.of(ctx).popUntil((r) => r.isFirst);
+          _goTab(i);
+        },
+      ),
+    ));
+  }
+
+  /// Me -> Log out. Goes back to the very first page (Get started / I already
+  /// have an account) and clears the whole navigation stack.
+  void _logOut() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AppFlow()),
+          (route) => false,
+    );
+  }
+
+  /// Temporary message for buttons that have no screen yet.
+  void _comingSoon(String name) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$name - coming soon')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return IndexedStack(
@@ -121,12 +153,31 @@ class _MainShellState extends State<MainShell> {
           onOpenWorkout: _openWorkout,
         ),
         CoachScreen(navIndex: 2, onNavTap: _goTab),
-        _ComingSoon(title: 'Gym Crew', index: 3, onNavTap: _goTab),
-        _ComingSoon(title: 'Me', index: 4, onNavTap: _goTab),
+        GroupsScreen(
+          navIndex: 3,
+          onNavTap: _goTab,
+          onInvite: () => _comingSoon('Invite'),
+          onStartGroupWorkout: _openWorkout,
+        ),
+        MeScreen(
+          navIndex: 4,
+          onNavTap: _goTab,
+          onOpenProgress: _openProgress,
+          onGoalsAndPlan: () => _comingSoon('Goals and plan'),
+          onNotifications: () => _comingSoon('Notifications'),
+          onUnitsAndLanguage: () => _comingSoon('Units and language'),
+          onLogOut: _logOut,
+        ),
       ],
     );
   }
 }
+
+
+
+
+
+
 
 /// Placeholder for tabs whose screens are not built yet.
 class _ComingSoon extends StatelessWidget {
@@ -184,7 +235,7 @@ class AppFlow extends StatelessWidget {
                                           MaterialPageRoute(
                                             builder: (context) => const MainShell(),
                                           ),
-                                          (route) => false,
+                                              (route) => false,
                                         );
                                       },
                                     ),
@@ -209,7 +260,7 @@ class AppFlow extends StatelessWidget {
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(builder: (context) => const MainShell()),
-                          (route) => false,
+                              (route) => false,
                         );
                       },
                       onGoToSignup: () {
@@ -236,7 +287,7 @@ class AppFlow extends StatelessWidget {
                                                         Navigator.pushAndRemoveUntil(
                                                           context,
                                                           MaterialPageRoute(builder: (context) => const MainShell()),
-                                                          (route) => false,
+                                                              (route) => false,
                                                         );
                                                       },
                                                     ),
@@ -274,7 +325,7 @@ class AppFlow extends StatelessWidget {
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(builder: (context) => const MainShell()),
-                  (route) => false,
+                      (route) => false,
                 );
               },
               onGoToSignup: () {
@@ -301,7 +352,7 @@ class AppFlow extends StatelessWidget {
                                                 Navigator.pushAndRemoveUntil(
                                                   context,
                                                   MaterialPageRoute(builder: (context) => const MainShell()),
-                                                  (route) => false,
+                                                      (route) => false,
                                                 );
                                               },
                                             ),
