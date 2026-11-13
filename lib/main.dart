@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
-
 import 'core/theme/app_theme.dart';
 import 'core/widgets/forma_ui.dart';
 import 'screens/coach_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/nutrition_screen.dart';
+import 'screens/swap_exercise_screen.dart';
+import 'screens/today_workout_screen.dart';
 import 'screens/train_screen.dart';
 import 'screens/workout_complete_screen.dart';
 import 'screens/workout_screen.dart';
-// Reachable later from the onboarding flow (login / goal screens not built yet):
-// import 'screens/about_you_screen.dart';
-// import 'screens/plan_ready_screen.dart';
 
 void main() => runApp(const FormaApp());
 
@@ -41,15 +39,33 @@ class _MainShellState extends State<MainShell> {
 
   void _goTab(int i) => setState(() => _index = i);
 
+  /// Today's workout overview -> Start -> active workout.
   void _openWorkout() {
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => WorkoutScreen(
+      builder: (ctx) => TodayWorkoutScreen(
         onBack: () => Navigator.of(ctx).pop(),
-        onFinish: () => _openWorkoutComplete(ctx),
-        onSwap: () {
-          Navigator.of(ctx).pop();
-          _goTab(2); // ask the coach for an alternative
-        },
+        onStart: () => _openActiveWorkout(ctx),
+      ),
+    ));
+  }
+
+  /// Active workout -> Finish -> summary, or Swap -> alternatives.
+  void _openActiveWorkout(BuildContext ctx) {
+    Navigator.of(ctx).push(MaterialPageRoute(
+      builder: (c) => WorkoutScreen(
+        onBack: () => Navigator.of(c).pop(),
+        onFinish: () => _openWorkoutComplete(c),
+        onSwap: () => _openSwap(c),
+      ),
+    ));
+  }
+
+  /// Swap exercise -> pick an alternative -> back to the workout.
+  void _openSwap(BuildContext ctx) {
+    Navigator.of(ctx).push(MaterialPageRoute(
+      builder: (c) => SwapExerciseScreen(
+        onBack: () => Navigator.of(c).pop(),
+        onConfirm: (_) => Navigator.of(c).pop(),
       ),
     ));
   }
