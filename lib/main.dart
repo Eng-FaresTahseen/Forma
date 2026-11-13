@@ -9,10 +9,10 @@ import 'screens/today_workout_screen.dart';
 import 'screens/train_screen.dart';
 import 'screens/workout_complete_screen.dart';
 import 'screens/workout_screen.dart';
-import 'screens/welcome_screen.dart';
-import 'screens/login_screen.dart';
-import 'screens/create_account_screen.dart';
-import 'screens/goal_screen.dart';
+import 'screens/welcome.dart';
+import 'screens/login.dart';
+import 'screens/create_account.dart';
+import 'screens/your_main_goal.dart';
 import 'screens/about_you_screen.dart';
 import 'screens/plan_ready_screen.dart';
 
