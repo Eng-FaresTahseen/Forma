@@ -15,7 +15,7 @@ class WorkoutCompleteScreen extends StatelessWidget {
 
   const WorkoutCompleteScreen({
     super.key,
-    this.userName = 'Alex',
+    this.userName = 'Fares',
     this.workoutName = 'Push Day',
     this.time = '52:10',
     this.volume = '6,840 kg',

@@ -11,22 +11,24 @@ class SetEntry {
   final int reps;
   final SetStatus status;
   const SetEntry(this.number, this.weight, this.reps, this.status);
+
+  SetEntry withStatus(SetStatus s) => SetEntry(number, weight, reps, s);
 }
 
-/// Design page 3: active exercise (Barbell Bench Press) with rest timer.
+/// Design page 11: active workout (Barbell Bench Press) with rest timer.
 class WorkoutScreen extends StatefulWidget {
   final String exercise;
   final String muscles;
   final int exerciseIndex;
   final int exerciseCount;
+  final int progressSegments;
   final int restTotalSeconds;
   final int restRemainingSeconds;
   final List<SetEntry> sets;
   final VoidCallback? onBack;
+  final VoidCallback? onFinish;
   final VoidCallback? onLogSet;
   final VoidCallback? onSwap;
-  final ValueChanged<int>? onNavTap;
-  final int navIndex;
 
   const WorkoutScreen({
     super.key,
@@ -34,6 +36,7 @@ class WorkoutScreen extends StatefulWidget {
     this.muscles = 'Chest · Triceps · Barbell',
     this.exerciseIndex = 2,
     this.exerciseCount = 6,
+    this.progressSegments = 3,
     this.restTotalSeconds = 120,
     this.restRemainingSeconds = 72,
     this.sets = const [
@@ -43,10 +46,9 @@ class WorkoutScreen extends StatefulWidget {
       SetEntry(4, '62.5 kg', 8, SetStatus.next),
     ],
     this.onBack,
+    this.onFinish,
     this.onLogSet,
     this.onSwap,
-    this.onNavTap,
-    this.navIndex = 1,
   });
 
   @override
@@ -55,16 +57,14 @@ class WorkoutScreen extends StatefulWidget {
 
 class _WorkoutScreenState extends State<WorkoutScreen> {
   late int _remaining = widget.restRemainingSeconds;
+  late final List<SetEntry> _sets = List.of(widget.sets);
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_remaining <= 0) {
-        _timer?.cancel();
-        return;
-      }
+      if (_remaining <= 0) return;
       setState(() => _remaining--);
     });
   }
@@ -81,9 +81,22 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     return '$m:$s';
   }
 
-  int get _currentSet {
-    final now = widget.sets.where((s) => s.status == SetStatus.now);
-    return now.isEmpty ? widget.sets.length : now.first.number;
+  int get _nowIndex => _sets.indexWhere((s) => s.status == SetStatus.now);
+
+  void _logSet() {
+    final i = _nowIndex;
+    if (i == -1) {
+      widget.onFinish?.call();
+      return;
+    }
+    setState(() {
+      _sets[i] = _sets[i].withStatus(SetStatus.done);
+      if (i + 1 < _sets.length) {
+        _sets[i + 1] = _sets[i + 1].withStatus(SetStatus.now);
+      }
+      _remaining = widget.restTotalSeconds; // restart rest timer
+    });
+    widget.onLogSet?.call();
   }
 
   @override
@@ -91,126 +104,121 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final progress = widget.restTotalSeconds == 0
         ? 0.0
         : _remaining / widget.restTotalSeconds;
+    final i = _nowIndex;
+    final label = i == -1 ? 'Finish exercise' : 'Log set ${_sets[i].number}';
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                children: [
-                  Row(
-                    children: [
-                      Material(
-                        color: AppColors.surfaceHigh,
-                        borderRadius: BorderRadius.circular(22),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(22),
-                          onTap: widget.onBack ?? () => Navigator.maybePop(context),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 22, vertical: 18),
-                            child: Text('Back',
-                                style: formaText(
-                                    18, FontWeight.w500, AppColors.textPrimary)),
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                          'Exercise ${widget.exerciseIndex} of ${widget.exerciseCount}',
-                          style: formaText(
-                              18, FontWeight.w400, AppColors.textMuted)),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  Text(widget.exercise,
-                      style: formaText(34, FontWeight.w800, AppColors.textPrimary,
-                          ls: -0.5)),
-                  const SizedBox(height: 2),
-                  Text(widget.muscles,
-                      style: formaText(18, FontWeight.w400, AppColors.textMuted)),
-                  const SizedBox(height: 18),
-
-                  // Rest timer
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    child: Column(
-                      children: [
-                        Text('Rest timer',
-                            style: formaText(
-                                18, FontWeight.w400, AppColors.textMuted)),
-                        const SizedBox(height: 10),
-                        Text(_clock,
-                            style: formaText(
-                                76, FontWeight.w900, AppColors.primary)),
-                        const SizedBox(height: 12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: LinearProgressIndicator(
-                            value: progress.clamp(0.0, 1.0),
-                            minHeight: 10,
-                            backgroundColor: AppColors.surfaceHigh,
-                            valueColor:
-                                const AlwaysStoppedAnimation(AppColors.primary),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Sets table
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    child: Column(
-                      children: [
-                        const _SetRow.header(),
-                        const SizedBox(height: 18),
-                        for (final s in widget.sets) ...[
-                          _SetRow(entry: s),
-                          const SizedBox(height: 18),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FormaPrimaryButton(
-                      label: 'Log set $_currentSet', onTap: widget.onLogSet),
-                  const SizedBox(height: 16),
-                  Material(
-                    color: AppColors.surfaceHigh,
-                    borderRadius: BorderRadius.circular(26),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(26),
-                      onTap: widget.onSwap,
-                      child: SizedBox(
-                        height: 76,
-                        width: double.infinity,
-                        child: Center(
-                          child: Text('No bench? Swap for a similar exercise',
-                              style: formaText(
-                                  17, FontWeight.w400, AppColors.textPrimary)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+    return FormaScaffold(
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        children: [
+          Row(
+            children: [
+              FormaSquareIconButton(
+                icon: Icons.arrow_back_ios_new_rounded,
+                onTap: widget.onBack ?? () => Navigator.maybePop(context),
               ),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    'Exercise ${widget.exerciseIndex} of ${widget.exerciseCount}',
+                    style: formaText(16, FontWeight.w400, AppColors.textMuted),
+                  ),
+                ),
+              ),
+              Material(
+                color: AppColors.surfaceHigh,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: const BorderSide(color: AppColors.border),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: widget.onFinish,
+                  child: SizedBox(
+                    height: 48,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      child: Center(
+                        child: Text('Finish',
+                            style: formaText(
+                                16, FontWeight.w800, AppColors.textPrimary)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: List.generate(widget.progressSegments, (n) {
+              return Expanded(
+                child: Container(
+                  height: 6,
+                  margin: EdgeInsets.only(left: n == 0 ? 0 : 10),
+                  decoration: BoxDecoration(
+                    color: n == 0 ? AppColors.primary : AppColors.track,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 22),
+          Text(widget.exercise,
+              style: formaText(36, FontWeight.w800, AppColors.textPrimary,
+                  ls: -0.5)),
+          const SizedBox(height: 2),
+          Text(widget.muscles,
+              style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+          const SizedBox(height: 18),
+
+          // Rest timer
+          FormaPanel(
+            highlighted: true,
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+            child: Column(
+              children: [
+                Text('REST',
+                    style: formaText(13, FontWeight.w700, AppColors.textMuted,
+                        ls: 1.2)),
+                const SizedBox(height: 8),
+                Text(_clock,
+                    style: formaText(76, FontWeight.w900, AppColors.primary)),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: progress.clamp(0.0, 1.0),
+                    minHeight: 8,
+                    backgroundColor: AppColors.track,
+                    valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+                  ),
+                ),
+              ],
             ),
-            _FlatNav(currentIndex: widget.navIndex, onTap: widget.onNavTap),
-          ],
-        ),
+          ),
+          const SizedBox(height: 14),
+
+          // Sets table
+          FormaPanel(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+            child: Column(
+              children: [
+                const _SetRow.header(),
+                const SizedBox(height: 16),
+                for (final s in _sets) ...[
+                  _SetRow(entry: s),
+                  const SizedBox(height: 16),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          FormaPrimaryButton(label: label, onTap: _logSet),
+          const SizedBox(height: 14),
+          FormaSecondaryButton(label: 'Swap exercise', onTap: widget.onSwap),
+        ],
       ),
     );
   }
@@ -227,12 +235,18 @@ class _SetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isHeader) {
-      final s = formaText(17, FontWeight.w400, AppColors.textMuted);
+      final s = formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2);
       return Row(children: [
-        Expanded(flex: 2, child: Text('Set', style: s)),
-        Expanded(flex: 4, child: Text('Weight', textAlign: TextAlign.center, style: s)),
-        Expanded(flex: 3, child: Text('Reps', textAlign: TextAlign.center, style: s)),
-        Expanded(flex: 3, child: Text('Done', textAlign: TextAlign.right, style: s)),
+        Expanded(flex: 2, child: Text('SET', style: s)),
+        Expanded(
+            flex: 4,
+            child: Text('WEIGHT', textAlign: TextAlign.center, style: s)),
+        Expanded(
+            flex: 3,
+            child: Text('REPS', textAlign: TextAlign.center, style: s)),
+        Expanded(
+            flex: 3,
+            child: Text('STATUS', textAlign: TextAlign.right, style: s)),
       ]);
     }
 
@@ -241,79 +255,31 @@ class _SetRow extends StatelessWidget {
     final isDone = e.status == SetStatus.done;
     final isNext = e.status == SetStatus.next;
 
-    final size = isNext ? 20.0 : 22.0;
-    final weight = isNow ? FontWeight.w800 : (isNext ? FontWeight.w400 : FontWeight.w500);
-    final color = isNext ? AppColors.textMuted : AppColors.textPrimary;
-    final style = formaText(size, weight, color);
-
-    final statusText = isDone ? 'Done' : (isNow ? 'Now' : 'Next');
+    final style = formaText(
+        22, FontWeight.w700, isNext ? AppColors.textMuted : AppColors.textPrimary);
     final statusStyle = isDone
-        ? formaText(22, FontWeight.w500, AppColors.primary)
-        : formaText(20, FontWeight.w400, AppColors.textMuted);
+        ? formaText(20, FontWeight.w500, AppColors.primary)
+        : formaText(18, FontWeight.w400, AppColors.textMuted);
 
     return Row(children: [
       Expanded(
         flex: 2,
         child: Text('${e.number}',
             style: isNow
-                ? formaText(size, FontWeight.w800, AppColors.primary)
+                ? formaText(22, FontWeight.w800, AppColors.primary)
                 : style),
       ),
-      Expanded(flex: 4, child: Text(e.weight, textAlign: TextAlign.center, style: style)),
-      Expanded(flex: 3, child: Text('${e.reps}', textAlign: TextAlign.center, style: style)),
+      Expanded(
+          flex: 4,
+          child: Text(e.weight, textAlign: TextAlign.center, style: style)),
       Expanded(
           flex: 3,
-          child: Text(statusText, textAlign: TextAlign.right, style: statusStyle)),
-    ]);
-  }
-}
-
-/// Flat bottom bar used only by this screen in the design
-/// (Home / Workout / Coach / Groups / Progress, with a dot above the active tab).
-class _FlatNav extends StatelessWidget {
-  final int currentIndex;
-  final ValueChanged<int>? onTap;
-  const _FlatNav({required this.currentIndex, this.onTap});
-
-  static const _labels = ['Home', 'Workout', 'Coach', 'Groups', 'Progress'];
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(8, 14, 8, 18),
-      child: Row(
-        children: List.generate(_labels.length, (i) {
-          final selected = i == currentIndex;
-          return Expanded(
-            child: InkWell(
-              onTap: () => onTap?.call(i),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: selected ? AppColors.primary : Colors.transparent,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    _labels[i],
-                    style: formaText(
-                        17,
-                        selected ? FontWeight.w800 : FontWeight.w400,
-                        selected ? AppColors.primary : AppColors.textMuted),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
+          child: Text('${e.reps}', textAlign: TextAlign.center, style: style)),
+      Expanded(
+        flex: 3,
+        child: Text(isDone ? 'Done' : (isNow ? 'Now' : 'Next'),
+            textAlign: TextAlign.right, style: statusStyle),
       ),
-    );
+    ]);
   }
 }

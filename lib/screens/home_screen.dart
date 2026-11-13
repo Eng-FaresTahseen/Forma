@@ -125,7 +125,7 @@ class HomeScreen extends StatelessWidget {
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Image.asset('assets/icon.png', width: 24, height: 24),
+                child: Image.asset('assets/icons/icon.png', width: 24, height: 24),
               ),
               const SizedBox(width: 12),
               Text('Forma',

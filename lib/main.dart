@@ -45,16 +45,10 @@ class _MainShellState extends State<MainShell> {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => WorkoutScreen(
         onBack: () => Navigator.of(ctx).pop(),
-        // Temporary: jumps to the summary so the flow can be tested end to end.
-        onLogSet: () => _openWorkoutComplete(ctx),
+        onFinish: () => _openWorkoutComplete(ctx),
         onSwap: () {
           Navigator.of(ctx).pop();
           _goTab(2); // ask the coach for an alternative
-        },
-        onNavTap: (i) {
-          Navigator.of(ctx).popUntil((r) => r.isFirst);
-          // WorkoutScreen's own nav: Home, Workout, Coach, Groups, Progress
-          _goTab(i == 4 ? 4 : i);
         },
       ),
     ));
