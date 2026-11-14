@@ -231,7 +231,7 @@ class FormaLogo extends StatelessWidget {
         color: AppColors.primary,
         borderRadius: BorderRadius.circular(size * 0.28),
       ),
-      child: Icon(Icons.fitness_center, color: AppColors.onPrimary, size: size * 0.55),
+      child: Image.asset('assets/icons/icon.png', fit: BoxFit.contain),
     );
   }
 }
