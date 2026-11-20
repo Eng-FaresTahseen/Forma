@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'app_colors.dart';
 
 /// App-wide theme. Plug it in with `theme: AppTheme.dark` in MaterialApp.
@@ -44,11 +45,11 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      fontFamily: 'Manrope',
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
-
-      // To use a custom font later, add: fontFamily: 'YourFont',
       textTheme: base.textTheme.apply(
+        fontFamily: 'Manrope',
         bodyColor: AppColors.textPrimary,
         displayColor: AppColors.textPrimary,
       ),

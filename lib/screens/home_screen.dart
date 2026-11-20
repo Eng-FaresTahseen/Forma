@@ -151,15 +151,14 @@ class _HomeScreenState extends State<HomeScreen> {
           Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Center(
-                  child: Image.asset('assets/icons/icon.png',
-                      width: 22, height: 22),
+                  child: const FormaLogo(size: 96)
                 ),
               ),
               const SizedBox(width: 10),
