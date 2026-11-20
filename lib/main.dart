@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:forma/core/widgets/forma_ui.dart';
+
 import 'core/theme/app_theme.dart';
 import 'screens/coach_screen.dart';
 import 'screens/groups_screen.dart';
@@ -18,7 +19,6 @@ import 'screens/create_account.dart';
 import 'screens/your_main_goal.dart';
 import 'screens/about_you_screen.dart';
 import 'screens/plan_ready_screen.dart';
-
 
 void main() => runApp(const FormaApp());
 
@@ -51,72 +51,84 @@ class _MainShellState extends State<MainShell> {
 
   /// Today's workout overview -> Start -> active workout.
   void _openWorkout() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => TodayWorkoutScreen(
-        onBack: () => Navigator.of(ctx).pop(),
-        onStart: () => _openActiveWorkout(ctx),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => TodayWorkoutScreen(
+          onBack: () => Navigator.of(ctx).pop(),
+          onStart: () => _openActiveWorkout(ctx),
+        ),
       ),
-    ));
+    );
   }
 
   /// Active workout -> Finish -> summary, or Swap -> alternatives.
   void _openActiveWorkout(BuildContext ctx) {
-    Navigator.of(ctx).push(MaterialPageRoute(
-      builder: (c) => WorkoutScreen(
-        onBack: () => Navigator.of(c).pop(),
-        onFinish: () => _openWorkoutComplete(c),
-        onSwap: () => _openSwap(c),
+    Navigator.of(ctx).push(
+      MaterialPageRoute(
+        builder: (c) => WorkoutScreen(
+          onBack: () => Navigator.of(c).pop(),
+          onFinish: () => _openWorkoutComplete(c),
+          onSwap: () => _openSwap(c),
+        ),
       ),
-    ));
+    );
   }
 
   /// Swap exercise -> pick an alternative -> back to the workout.
   void _openSwap(BuildContext ctx) {
-    Navigator.of(ctx).push(MaterialPageRoute(
-      builder: (c) => SwapExerciseScreen(
-        onBack: () => Navigator.of(c).pop(),
-        onConfirm: (_) => Navigator.of(c).pop(),
+    Navigator.of(ctx).push(
+      MaterialPageRoute(
+        builder: (c) => SwapExerciseScreen(
+          onBack: () => Navigator.of(c).pop(),
+          onConfirm: (_) => Navigator.of(c).pop(),
+        ),
       ),
-    ));
+    );
   }
 
   void _openWorkoutComplete(BuildContext ctx) {
-    Navigator.of(ctx).push(MaterialPageRoute(
-      builder: (c) => WorkoutCompleteScreen(
-        onShareToGroup: () {
-          Navigator.of(c).popUntil((r) => r.isFirst);
-          _goTab(3);
-        },
-        onBackToDashboard: () {
-          Navigator.of(c).popUntil((r) => r.isFirst);
-          _goTab(0);
-        },
+    Navigator.of(ctx).push(
+      MaterialPageRoute(
+        builder: (c) => WorkoutCompleteScreen(
+          onShareToGroup: () {
+            Navigator.of(c).popUntil((r) => r.isFirst);
+            _goTab(3);
+          },
+          onBackToDashboard: () {
+            Navigator.of(c).popUntil((r) => r.isFirst);
+            _goTab(0);
+          },
+        ),
       ),
-    ));
+    );
   }
 
   void _openNutrition() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => NutritionScreen(
-        onSuggestDinner: () {
-          Navigator.of(ctx).pop();
-          _goTab(2);
-        },
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => NutritionScreen(
+          onSuggestDinner: () {
+            Navigator.of(ctx).pop();
+            _goTab(2);
+          },
+        ),
       ),
-    ));
+    );
   }
 
   /// Me -> Progress and stats. Back goes to Me; the bottom bar jumps to a tab.
   void _openProgress() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => ProgressScreen(
-        onBack: () => Navigator.of(ctx).pop(),
-        onNavTap: (i) {
-          Navigator.of(ctx).popUntil((r) => r.isFirst);
-          _goTab(i);
-        },
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => ProgressScreen(
+          onBack: () => Navigator.of(ctx).pop(),
+          onNavTap: (i) {
+            Navigator.of(ctx).popUntil((r) => r.isFirst);
+            _goTab(i);
+          },
+        ),
       ),
-    ));
+    );
   }
 
   /// Me -> Log out. Goes back to the very first page (Get started / I already
@@ -124,15 +136,14 @@ class _MainShellState extends State<MainShell> {
   void _logOut() {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const AppFlow()),
-          (route) => false,
+      (route) => false,
     );
   }
 
   /// Temporary message for buttons that have no screen yet.
   void _comingSoon(String name) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$name - coming soon')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('$name - coming soon')));
   }
 
   @override
@@ -145,20 +156,15 @@ class _MainShellState extends State<MainShell> {
           onNavTap: _goTab,
           onStartWorkout: _openWorkout,
           onOpenNutrition: _openNutrition,
-          onSeeAll: () => _goTab(3),
+          onChatWithCoach: () => _goTab(2),
+          onProfileTap: () => _goTab(4),
+          onFoodAdded: (food) {
+            // later: save to the local database
+          },
         ),
-        TrainScreen(
-          navIndex: 1,
-          onNavTap: _goTab,
-          onOpenWorkout: _openWorkout,
-        ),
+        TrainScreen(navIndex: 1, onNavTap: _goTab, onOpenWorkout: _openWorkout),
         CoachScreen(navIndex: 2, onNavTap: _goTab),
-        GroupsScreen(
-          navIndex: 3,
-          onNavTap: _goTab,
-          onInvite: () => _comingSoon('Invite'),
-          onStartGroupWorkout: _openWorkout,
-        ),
+        GroupsScreen(navIndex: 3, onNavTap: _goTab),
         MeScreen(
           navIndex: 4,
           onNavTap: _goTab,
@@ -173,27 +179,26 @@ class _MainShellState extends State<MainShell> {
   }
 }
 
-
-
-
-
-
-
 /// Placeholder for tabs whose screens are not built yet.
 class _ComingSoon extends StatelessWidget {
   final String title;
   final int index;
   final ValueChanged<int> onNavTap;
-  const _ComingSoon(
-      {required this.title, required this.index, required this.onNavTap});
+  const _ComingSoon({
+    required this.title,
+    required this.index,
+    required this.onNavTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return FormaScaffold(
       bottom: FormaBottomNav(currentIndex: index, onTap: onNavTap),
       body: Center(
-        child: Text('$title (coming soon)',
-            style: formaText(20, FontWeight.w800, Colors.white)),
+        child: Text(
+          '$title (coming soon)',
+          style: formaText(20, FontWeight.w800, Colors.white),
+        ),
       ),
     );
   }
@@ -233,9 +238,10 @@ class AppFlow extends StatelessWidget {
                                         Navigator.pushAndRemoveUntil(
                                           context,
                                           MaterialPageRoute(
-                                            builder: (context) => const MainShell(),
+                                            builder: (context) =>
+                                                const MainShell(),
                                           ),
-                                              (route) => false,
+                                          (route) => false,
                                         );
                                       },
                                     ),
@@ -259,8 +265,10 @@ class AppFlow extends StatelessWidget {
                       onLogin: () {
                         Navigator.pushAndRemoveUntil(
                           context,
-                          MaterialPageRoute(builder: (context) => const MainShell()),
-                              (route) => false,
+                          MaterialPageRoute(
+                            builder: (context) => const MainShell(),
+                          ),
+                          (route) => false,
                         );
                       },
                       onGoToSignup: () {
@@ -282,15 +290,20 @@ class AppFlow extends StatelessWidget {
                                                 Navigator.push(
                                                   context,
                                                   MaterialPageRoute(
-                                                    builder: (context) => PlanReadyScreen(
-                                                      onGoToDashboard: () {
-                                                        Navigator.pushAndRemoveUntil(
-                                                          context,
-                                                          MaterialPageRoute(builder: (context) => const MainShell()),
+                                                    builder: (context) =>
+                                                        PlanReadyScreen(
+                                                          onGoToDashboard: () {
+                                                            Navigator.pushAndRemoveUntil(
+                                                              context,
+                                                              MaterialPageRoute(
+                                                                builder: (
+                                                                  context,
+                                                                ) => const MainShell(),
+                                                              ),
                                                               (route) => false,
-                                                        );
-                                                      },
-                                                    ),
+                                                            );
+                                                          },
+                                                        ),
                                                   ),
                                                 );
                                               },
@@ -325,7 +338,7 @@ class AppFlow extends StatelessWidget {
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(builder: (context) => const MainShell()),
-                      (route) => false,
+                  (route) => false,
                 );
               },
               onGoToSignup: () {
@@ -347,15 +360,19 @@ class AppFlow extends StatelessWidget {
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder: (context) => PlanReadyScreen(
-                                              onGoToDashboard: () {
-                                                Navigator.pushAndRemoveUntil(
-                                                  context,
-                                                  MaterialPageRoute(builder: (context) => const MainShell()),
+                                            builder: (context) =>
+                                                PlanReadyScreen(
+                                                  onGoToDashboard: () {
+                                                    Navigator.pushAndRemoveUntil(
+                                                      context,
+                                                      MaterialPageRoute(
+                                                        builder: (context) =>
+                                                            const MainShell(),
+                                                      ),
                                                       (route) => false,
-                                                );
-                                              },
-                                            ),
+                                                    );
+                                                  },
+                                                ),
                                           ),
                                         );
                                       },

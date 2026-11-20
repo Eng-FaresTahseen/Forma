@@ -1,7 +1,19 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
-import 'home_screen.dart' show CrewEntry;
+import 'package:flutter/material.dart';
+import '../core/theme/app_colors.dart';
+import '../core/widgets/forma_ui.dart';
+
+class CrewEntry {
+  final int rank;
+  final String initials;
+  final String name;
+  final int points;
+  final bool isYou;
+  const CrewEntry(this.rank, this.initials, this.name, this.points,
+      {this.isYou = false});
+}
 
 String _fmt(int v) {
   final s = v.toString();
