@@ -51,7 +51,7 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     this.userName = 'Fares',
-    this.initials = 'AL',
+    this.initials = 'FA',
     this.dateLabel = 'Tuesday, October 27',
     this.streakDays = 7,
     this.calorieGoal = 2200,
@@ -80,7 +80,7 @@ class HomeScreen extends StatelessWidget {
         'Your protein is 38 g short today. A chicken meal or a shake will close the gap before your session tonight.',
     this.crew = const [
       CrewEntry(1, 'OM', 'Omar', 1420),
-      CrewEntry(2, 'AL', 'You', 1180, isYou: true),
+      CrewEntry(2, 'FA', 'You', 1180, isYou: true),
       CrewEntry(3, 'SA', 'Sara', 1090),
     ],
     this.onStartWorkout,

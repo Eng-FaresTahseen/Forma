@@ -28,7 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return FormaScaffold(
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -52,9 +52,9 @@ class _LoginScreenState extends State<LoginScreen> {
               alignment: Alignment.centerRight,
               child: Text('Forgot password?', style: formaText(15, FontWeight.w600, AppColors.textPrimary)),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             FormaPrimaryButton(label: 'Log in', onTap: widget.onLogin),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             Row(
               children: [
                 const Expanded(child: Divider(color: AppColors.border)),
@@ -65,7 +65,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Expanded(child: Divider(color: AppColors.border)),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             FormaSecondaryButton(label: 'Continue with Google', onTap: () {}),
             const SizedBox(height: 40),
             Center(

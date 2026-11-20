@@ -32,7 +32,7 @@ class GroupsScreen extends StatefulWidget {
     this.ranges = const ['This week', 'Month', 'All time'],
     this.podium = const [
       CrewEntry(3, 'SA', 'Sara', 1090),
-      CrewEntry(2, 'AL', 'You', 1180, isYou: true),
+      CrewEntry(2, 'FA', 'You', 1180, isYou: true),
       CrewEntry(1, 'OM', 'Omar', 1420),
     ],
     this.others = const [

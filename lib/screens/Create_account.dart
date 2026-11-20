@@ -30,7 +30,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   Widget build(BuildContext context) {
     return FormaScaffold(
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -54,9 +54,22 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
             const SizedBox(height: 16),
             Text('By continuing you agree to the Terms and Privacy Policy.',
                 style: formaText(13, FontWeight.w400, AppColors.textMuted, h: 1.4)),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             FormaPrimaryButton(label: 'Create account', onTap: widget.onCreateAccount),
-            const SizedBox(height: 32),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                const Expanded(child: Divider(color: AppColors.border)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text('or', style: formaText(14, FontWeight.w400, AppColors.textMuted)),
+                ),
+                const Expanded(child: Divider(color: AppColors.border)),
+              ],
+            ),
+            const SizedBox(height: 20),
+            FormaSecondaryButton(label: 'Continue with Google', onTap: () {}),
+            const SizedBox(height: 40),
             Center(
               child: GestureDetector(
                 onTap: widget.onGoToLogin,
