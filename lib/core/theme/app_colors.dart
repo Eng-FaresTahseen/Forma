@@ -6,10 +6,10 @@ class AppColors {
 
   // ── Team palette ──────────────────────────────────────────────
   static const Color primary = Color(0xFFBEF64A);
-  static const Color onPrimary = Color(0xFF111014);
+  static const Color onPrimary = Color(0xFF0B0C0D);
 
-  static const Color background = Color(0xFF111014);
-  static const Color surface = Color(0xFF1B1920);
+  static const Color background = Color(0xFF0B0C0D); // near-black like the mockup
+  static const Color surface = Color(0xFF161719);
 
   static const Color textPrimary = Color(0xFFF4F2F7);
 
@@ -24,12 +24,16 @@ class AppColors {
   // ── Surfaces ──────────────────────────────────────────────────
   static const Color surfaceHigh = Color(0xFF222529);
 
+  // ── Status colors ─────────────────────────────────────────────
+  static const Color danger = Color(0xFFFF8A80);
+  static const Color water = Color(0xFF4FC3F7);
+
   // ── Glows and gradient stops ──────────────────────────────────
   static const Color primaryGlow = Color(0x40BEF64A);
   static const Color primaryGlowStrong = Color(0x66BEF64A);
-  static const Color backgroundGlow = Color(0xFF2A3318);
-  static const Color panelTop = Color(0xFF1C1E21);
-  static const Color panelBottom = Color(0xFF131416);
-  static const Color highlightTop = Color(0xFF2B3416);
-  static const Color highlightBottom = Color(0xFF14170F);
+  static const Color backgroundGlow = Color(0xFF1F2A12); // softer green corner glow
+  static const Color panelTop = Color(0xFF1B1C1E);
+  static const Color panelBottom = Color(0xFF111214);
+  static const Color highlightTop = Color(0xFF222B12);
+  static const Color highlightBottom = Color(0xFF111410);
 }

@@ -4,11 +4,11 @@ import '../core/widgets/forma_ui.dart';
 
 enum DayStatus { done, today, none }
 
-class PlanDay {
+class TrainPlanItem {
   final String title;
   final String subtitle;
   final String day;
-  const PlanDay(this.title, this.subtitle, this.day);
+  const TrainPlanItem(this.title, this.subtitle, this.day);
 }
 
 /// Design page 9: Train tab.
@@ -16,10 +16,10 @@ class TrainScreen extends StatefulWidget {
   final List<DayStatus> week;
   final String todayTitle;
   final String todaySubtitle;
-  final List<PlanDay> plan;
+  final List<TrainPlanItem> plan;
   final List<String> categories;
   final VoidCallback? onOpenWorkout;
-  final ValueChanged<PlanDay>? onPlanTap;
+  final ValueChanged<TrainPlanItem>? onPlanTap;
   final ValueChanged<String>? onCategoryChanged;
   final ValueChanged<int>? onNavTap;
   final int navIndex;
@@ -38,9 +38,9 @@ class TrainScreen extends StatefulWidget {
     this.todayTitle = 'Push Day',
     this.todaySubtitle = 'Chest, shoulders, triceps · 55 min',
     this.plan = const [
-      PlanDay('Pull Day', 'Back and biceps', 'Wed'),
-      PlanDay('Leg Day', 'Quads, hamstrings, glutes', 'Fri'),
-      PlanDay('Upper Body', 'Chest, back, arms', 'Sat'),
+      TrainPlanItem('Pull Day', 'Back and biceps', 'Wed'),
+      TrainPlanItem('Leg Day', 'Quads, hamstrings, glutes', 'Fri'),
+      TrainPlanItem('Upper Body', 'Chest, back, arms', 'Sat'),
     ],
     this.categories = const ['Strength', 'Hypertrophy', 'Cardio', 'Mobility'],
     this.onOpenWorkout,
@@ -218,7 +218,7 @@ class _DayDot extends StatelessWidget {
 }
 
 class _PlanTile extends StatelessWidget {
-  final PlanDay day;
+  final TrainPlanItem day;
   final VoidCallback? onTap;
   const _PlanTile({required this.day, this.onTap});
 

@@ -73,7 +73,7 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: _StepHeader(step: 2, onBack: widget.onBack),
+            child: FormaStepHeader(step: 2, onBack: widget.onBack),
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -91,20 +91,20 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: _Pill(
+                        child: FormaChip(
                           label: 'Male',
                           selected: _male,
-                          unselected: AppColors.surfaceHigh,
+                          unselectedColor: AppColors.surfaceHigh,
                           height: 52,
                           onTap: () => setState(() => _male = true),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: _Pill(
+                        child: FormaChip(
                           label: 'Female',
                           selected: !_male,
-                          unselected: AppColors.surfaceHigh,
+                          unselectedColor: AppColors.surfaceHigh,
                           height: 52,
                           onTap: () => setState(() => _male = false),
                         ),
@@ -142,7 +142,7 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                     runSpacing: 10,
                     children: [
                       for (var i = 0; i < _experience.length; i++)
-                        _Pill(
+                        FormaChip(
                           label: _experience[i],
                           selected: i == _exp,
                           onTap: () => setState(() => _exp = i),
@@ -157,7 +157,7 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                     runSpacing: 10,
                     children: [
                       for (var i = 0; i < _equipment.length; i++)
-                        _Pill(
+                        FormaChip(
                           label: _equipment[i],
                           selected: i == _equip,
                           onTap: () => setState(() => _equip = i),
@@ -174,46 +174,6 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StepHeader extends StatelessWidget {
-  final int step;
-  final VoidCallback? onBack;
-  const _StepHeader({required this.step, this.onBack});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            FormaSquareIconButton(
-              icon: Icons.arrow_back_ios_new_rounded,
-              onTap: onBack ?? () => Navigator.maybePop(context),
-            ),
-            const Spacer(),
-            Text('Step $step of 3',
-                style: formaText(16, FontWeight.w400, AppColors.textMuted)),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: List.generate(3, (i) {
-            return Expanded(
-              child: Container(
-                height: 6,
-                margin: EdgeInsets.only(left: i == 0 ? 0 : 10),
-                decoration: BoxDecoration(
-                  color: i < step ? AppColors.primary : AppColors.track,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-            );
-          }),
-        ),
-      ],
     );
   }
 }
@@ -262,42 +222,6 @@ class _Field extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final Color unselected;
-  final double? height;
-  const _Pill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.unselected = AppColors.surface,
-    this.height,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Text(label,
-        style: formaText(16, FontWeight.w800,
-            selected ? AppColors.onPrimary : AppColors.textPrimary));
-    return Material(
-      color: selected ? AppColors.primary : unselected,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: height != null
-            ? SizedBox(height: height, child: Center(child: text))
-            : Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 17),
-                child: text,
-              ),
-      ),
     );
   }
 }

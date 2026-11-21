@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
-import 'package:flutter/material.dart';
-import '../core/theme/app_colors.dart';
-import '../core/widgets/forma_ui.dart';
 
 class CrewEntry {
   final int rank;

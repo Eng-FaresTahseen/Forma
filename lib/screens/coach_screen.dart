@@ -12,12 +12,14 @@ class CoachScreen extends StatefulWidget {
   final Future<String> Function(String message)? onAskCoach;
   final ValueChanged<int>? onNavTap;
   final int navIndex;
+  final String userName;
 
   const CoachScreen({
     super.key,
     this.onAskCoach,
     this.onNavTap,
     this.navIndex = 2,
+    this.userName = 'there',
   });
 
   @override
@@ -29,18 +31,9 @@ class _CoachScreenState extends State<CoachScreen> {
   final _scroll = ScrollController();
   bool _waiting = false;
 
-  final List<ChatMessage> _messages = [
-    const ChatMessage(
-        'Hi Alex! You hit every session last week. Ready to raise your bench weight today?',
-        isUser: false),
-    const ChatMessage('The bench is taken. What can I do instead?', isUser: true),
-    const ChatMessage(
-        'Great options for chest: Dumbbell Press, Machine Chest Press or Push-ups. '
-        'Dumbbell Press is the closest. Try 3 x 10.',
-        isUser: false),
-    const ChatMessage('How much protein do I need today?', isUser: true),
-    const ChatMessage(
-        'Your target is 150 g and you are at 112 g. One chicken meal or a shake closes the gap.',
+  late final List<ChatMessage> _messages = [
+    ChatMessage(
+        'Hi ${widget.userName}! I am your Forma coach. Ask me about workouts, meals or your plan.',
         isUser: false),
   ];
 

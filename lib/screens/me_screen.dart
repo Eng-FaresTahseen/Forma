@@ -152,7 +152,7 @@ class MeScreen extends StatelessWidget {
                     style: formaText(
                       16,
                       FontWeight.w800,
-                      Colors.redAccent.shade100,
+                      AppColors.danger,
                     ),
                   ),
                 ),

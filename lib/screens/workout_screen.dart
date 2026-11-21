@@ -22,11 +22,13 @@ class WorkoutScreen extends StatefulWidget {
   final int exerciseIndex;
   final int exerciseCount;
   final int progressSegments;
+  final int progressDone;
   final int restTotalSeconds;
   final int restRemainingSeconds;
   final List<SetEntry> sets;
   final VoidCallback? onBack;
   final VoidCallback? onFinish;
+  final VoidCallback? onExerciseDone;
   final VoidCallback? onLogSet;
   final VoidCallback? onSwap;
 
@@ -37,6 +39,7 @@ class WorkoutScreen extends StatefulWidget {
     this.exerciseIndex = 2,
     this.exerciseCount = 6,
     this.progressSegments = 3,
+    this.progressDone = 1,
     this.restTotalSeconds = 120,
     this.restRemainingSeconds = 72,
     this.sets = const [
@@ -47,6 +50,7 @@ class WorkoutScreen extends StatefulWidget {
     ],
     this.onBack,
     this.onFinish,
+    this.onExerciseDone,
     this.onLogSet,
     this.onSwap,
   });
@@ -86,7 +90,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   void _logSet() {
     final i = _nowIndex;
     if (i == -1) {
-      widget.onFinish?.call();
+      (widget.onExerciseDone ?? widget.onFinish)?.call();
       return;
     }
     setState(() {
@@ -157,7 +161,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   height: 6,
                   margin: EdgeInsets.only(left: n == 0 ? 0 : 10),
                   decoration: BoxDecoration(
-                    color: n == 0 ? AppColors.primary : AppColors.track,
+                    color: n < widget.progressDone ? AppColors.primary : AppColors.track,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
