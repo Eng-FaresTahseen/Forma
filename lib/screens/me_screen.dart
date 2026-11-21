@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 
@@ -38,15 +39,21 @@ class MeScreen extends StatelessWidget {
     return FormaScaffold(
       bottom: FormaBottomNav(currentIndex: navIndex, onTap: onNavTap),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
         children: [
           // Header
           Row(
             children: [
               Expanded(
-                child: Text('Me',
-                    style: formaText(36, FontWeight.w800, AppColors.textPrimary,
-                        ls: -0.5)),
+                child: Text(
+                  'Me',
+                  style: formaText(
+                    36,
+                    FontWeight.w800,
+                    AppColors.textPrimary,
+                    ls: -0.5,
+                  ),
+                ),
               ),
               const FormaSquareIconButton(icon: Icons.person_outline),
             ],
@@ -64,22 +71,36 @@ class MeScreen extends StatelessWidget {
                   height: 88,
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(
-                      color: AppColors.primary, shape: BoxShape.circle),
-                  child: Text(initials,
-                      style: formaText(32, FontWeight.w800, AppColors.onPrimary)),
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    initials,
+                    style: formaText(32, FontWeight.w800, AppColors.onPrimary),
+                  ),
                 ),
                 const SizedBox(width: 18),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name,
-                          style: formaText(
-                              26, FontWeight.w800, AppColors.textPrimary)),
+                      Text(
+                        name,
+                        style: formaText(
+                          26,
+                          FontWeight.w800,
+                          AppColors.textPrimary,
+                        ),
+                      ),
                       const SizedBox(height: 4),
-                      Text(levelAndGoal,
-                          style: formaText(
-                              16, FontWeight.w400, AppColors.textMuted)),
+                      Text(
+                        levelAndGoal,
+                        style: formaText(
+                          16,
+                          FontWeight.w400,
+                          AppColors.textMuted,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -92,10 +113,12 @@ class MeScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                  child: _StatPanel(label: 'STREAK', value: '$streakDays days')),
+                child: _StatPanel(label: 'STREAK', value: '$streakDays days'),
+              ),
               const SizedBox(width: 12),
               Expanded(
-                  child: _StatPanel(label: 'WORKOUTS', value: '$workouts')),
+                child: _StatPanel(label: 'WORKOUTS', value: '$workouts'),
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -124,9 +147,14 @@ class MeScreen extends StatelessWidget {
                 height: 56,
                 width: double.infinity,
                 child: Center(
-                  child: Text('Log out',
-                      style: formaText(
-                          16, FontWeight.w800, Colors.redAccent.shade100)),
+                  child: Text(
+                    'Log out',
+                    style: formaText(
+                      16,
+                      FontWeight.w800,
+                      Colors.redAccent.shade100,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -150,15 +178,18 @@ class _StatPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style:
-                  formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2)),
+          Text(
+            label,
+            style: formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2),
+          ),
           const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value,
-                style: formaText(32, FontWeight.w800, AppColors.primary)),
+            child: Text(
+              value,
+              style: formaText(32, FontWeight.w800, AppColors.primary),
+            ),
           ),
         ],
       ),
@@ -183,9 +214,10 @@ class _MenuTile extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(title,
-                    style:
-                        formaText(18, FontWeight.w800, AppColors.textPrimary)),
+                child: Text(
+                  title,
+                  style: formaText(18, FontWeight.w800, AppColors.textPrimary),
+                ),
               ),
               const Icon(Icons.chevron_right, color: AppColors.textPrimary),
             ],
