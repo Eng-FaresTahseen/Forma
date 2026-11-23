@@ -1,49 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/theme/app_colors.dart';
-import '../core/theme/app_theme.dart';
+import '../core/utils/validators.dart';
 import '../core/widgets/forma_ui.dart';
+import '../models/about_you_data.dart';
 
-class AboutYouData {
-  final bool isMale;
-  final String age;
-  final String heightCm;
-  final String weightKg;
-  final String daysPerWeek;
-  final String experience;
-  final String equipment;
-  const AboutYouData({
-    required this.isMale,
-    required this.age,
-    required this.heightCm,
-    required this.weightKg,
-    required this.daysPerWeek,
-    required this.experience,
-    required this.equipment,
-  });
-}
+export '../models/about_you_data.dart';
 
-/// Design page 6: onboarding step 2 of 3.
+/// Onboarding step 2 of 3.
 class AboutYouScreen extends StatefulWidget {
   final VoidCallback? onBack;
   final ValueChanged<AboutYouData>? onBuildPlan;
-  const AboutYouScreen({super.key, this.onBack, this.onBuildPlan});
+  final bool isLoading;
+  final String? errorMessage;
+  const AboutYouScreen(
+      {super.key,
+      this.onBack,
+      this.onBuildPlan,
+      this.isLoading = false,
+      this.errorMessage});
 
   @override
   State<AboutYouScreen> createState() => _AboutYouScreenState();
 }
 
 class _AboutYouScreenState extends State<AboutYouScreen> {
-  static const _experience = ['Beginner', 'Intermediate', 'Advanced'];
-  static const _equipment = ['Full gym', 'Dumbbells', 'Bodyweight'];
-
   final _age = TextEditingController();
   final _height = TextEditingController();
   final _weight = TextEditingController();
   final _days = TextEditingController();
 
-  bool _male = true;
-  int _exp = 1;
-  int _equip = 0;
+  Gender _gender = Gender.male;
+  ExperienceLevel _exp = ExperienceLevel.intermediate;
+  EquipmentAccess _equip = EquipmentAccess.fullGym;
+
+  String? _ageErr, _heightErr, _weightErr, _daysErr;
 
   @override
   void dispose() {
@@ -55,19 +46,36 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
   }
 
   void _submit() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _ageErr = Validators.intInRange(_age.text, 'age', 14, 100);
+      _heightErr = Validators.numInRange(_height.text, 'height', 100, 250);
+      _weightErr = Validators.numInRange(_weight.text, 'weight', 30, 300);
+      _daysErr = Validators.intInRange(_days.text, 'days', 1, 7);
+    });
+    if ([_ageErr, _heightErr, _weightErr, _daysErr].any((e) => e != null)) {
+      return;
+    }
+
+    double d(TextEditingController c) =>
+        double.parse(c.text.trim().replaceAll(',', '.'));
+
     widget.onBuildPlan?.call(AboutYouData(
-      isMale: _male,
-      age: _age.text.trim(),
-      heightCm: _height.text.trim(),
-      weightKg: _weight.text.trim(),
-      daysPerWeek: _days.text.trim(),
-      experience: _experience[_exp],
-      equipment: _equipment[_equip],
+      gender: _gender,
+      age: int.parse(_age.text.trim()),
+      heightCm: d(_height),
+      weightKg: d(_weight),
+      daysPerWeek: int.parse(_days.text.trim()),
+      experience: _exp,
+      equipment: _equip,
     ));
   }
 
   @override
   Widget build(BuildContext context) {
+    final digits = [FilteringTextInputFormatter.allow(RegExp(r'[0-9]'))];
+    final decimals = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))];
+
     return FormaScaffold(
       body: Column(
         children: [
@@ -78,6 +86,7 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -91,47 +100,88 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: FormaChip(
+                        child: FormaPill(
                           label: 'Male',
-                          selected: _male,
-                          unselectedColor: AppColors.surfaceHigh,
+                          selected: _gender == Gender.male,
+                          unselected: AppColors.surfaceHigh,
                           height: 52,
-                          onTap: () => setState(() => _male = true),
+                          onTap: () => setState(() => _gender = Gender.male),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: FormaChip(
+                        child: FormaPill(
                           label: 'Female',
-                          selected: !_male,
-                          unselectedColor: AppColors.surfaceHigh,
+                          selected: _gender == Gender.female,
+                          unselected: AppColors.surfaceHigh,
                           height: 52,
-                          onTap: () => setState(() => _male = false),
+                          onTap: () => setState(() => _gender = Gender.female),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 20),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                          child: _Field(label: 'AGE', hint: '24', controller: _age)),
+                        child: FormaTextField(
+                          label: 'AGE',
+                          hint: '24',
+                          controller: _age,
+                          errorText: _ageErr,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: digits,
+                          textInputAction: TextInputAction.next,
+                          onChanged: (_) => setState(() => _ageErr = null),
+                        ),
+                      ),
                       const SizedBox(width: 16),
                       Expanded(
-                          child: _Field(
-                              label: 'HEIGHT (CM)', hint: '178', controller: _height)),
+                        child: FormaTextField(
+                          label: 'HEIGHT (CM)',
+                          hint: '178',
+                          controller: _height,
+                          errorText: _heightErr,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          inputFormatters: decimals,
+                          textInputAction: TextInputAction.next,
+                          onChanged: (_) => setState(() => _heightErr = null),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                          child: _Field(
-                              label: 'WEIGHT (KG)', hint: '78', controller: _weight)),
+                        child: FormaTextField(
+                          label: 'WEIGHT (KG)',
+                          hint: '78',
+                          controller: _weight,
+                          errorText: _weightErr,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          inputFormatters: decimals,
+                          textInputAction: TextInputAction.next,
+                          onChanged: (_) => setState(() => _weightErr = null),
+                        ),
+                      ),
                       const SizedBox(width: 16),
                       Expanded(
-                          child: _Field(
-                              label: 'DAYS PER WEEK', hint: '4', controller: _days)),
+                        child: FormaTextField(
+                          label: 'DAYS PER WEEK',
+                          hint: '4',
+                          controller: _days,
+                          errorText: _daysErr,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: digits,
+                          textInputAction: TextInputAction.done,
+                          onChanged: (_) => setState(() => _daysErr = null),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -141,11 +191,11 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                     spacing: 10,
                     runSpacing: 10,
                     children: [
-                      for (var i = 0; i < _experience.length; i++)
-                        FormaChip(
-                          label: _experience[i],
-                          selected: i == _exp,
-                          onTap: () => setState(() => _exp = i),
+                      for (final e in ExperienceLevel.values)
+                        FormaPill(
+                          label: e.label,
+                          selected: e == _exp,
+                          onTap: () => setState(() => _exp = e),
                         ),
                     ],
                   ),
@@ -156,11 +206,11 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                     spacing: 10,
                     runSpacing: 10,
                     children: [
-                      for (var i = 0; i < _equipment.length; i++)
-                        FormaChip(
-                          label: _equipment[i],
-                          selected: i == _equip,
-                          onTap: () => setState(() => _equip = i),
+                      for (final e in EquipmentAccess.values)
+                        FormaPill(
+                          label: e.label,
+                          selected: e == _equip,
+                          onTap: () => setState(() => _equip = e),
                         ),
                     ],
                   ),
@@ -168,9 +218,17 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
               ),
             ),
           ),
+          if (widget.errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: FormaErrorBanner(widget.errorMessage!),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            child: FormaPrimaryButton(label: 'Build my plan', onTap: _submit),
+            child: FormaPrimaryButton(
+                label: 'Build my plan',
+                loading: widget.isLoading,
+                onTap: _submit),
           ),
         ],
       ),
@@ -185,43 +243,4 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(text,
       style: formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2));
-}
-
-class _Field extends StatelessWidget {
-  final String label;
-  final String hint;
-  final TextEditingController controller;
-  const _Field({required this.label, required this.hint, required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Label(label),
-        const SizedBox(height: 10),
-        Container(
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          decoration: BoxDecoration(
-            gradient: AppTheme.panelGradient,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
-          ),
-          alignment: Alignment.center,
-          child: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            style: formaText(17, FontWeight.w500, AppColors.textPrimary),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: formaText(17, FontWeight.w400, AppColors.textMuted),
-              border: InputBorder.none,
-              isDense: true,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }

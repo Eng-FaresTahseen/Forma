@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/validators.dart';
 import '../core/widgets/forma_ui.dart';
+import '../models/user_model.dart';
 
-/// Callbacks return an error message to show, or null on success.
+/// Sign-up. Collects exactly what the backend `User` needs: name, email,
+/// password. [onCreateAccount] receives validated values; the backend step
+/// will plug in there. Drive [isLoading] / [errorMessage] from the result.
 class CreateAccountScreen extends StatefulWidget {
   final VoidCallback? onBack;
-  final Future<String?> Function(String name, String email, String password)?
-      onCreateAccount;
-  final Future<String?> Function()? onGoogle;
+  final ValueChanged<SignUpData>? onCreateAccount;
+  final VoidCallback? onGoogle;
   final VoidCallback? onGoToLogin;
+  final bool isLoading;
+  final String? errorMessage;
 
   const CreateAccountScreen({
     super.key,
@@ -16,6 +21,8 @@ class CreateAccountScreen extends StatefulWidget {
     this.onCreateAccount,
     this.onGoogle,
     this.onGoToLogin,
+    this.isLoading = false,
+    this.errorMessage,
   });
 
   @override
@@ -23,16 +30,11 @@ class CreateAccountScreen extends StatefulWidget {
 }
 
 class _CreateAccountScreenState extends State<CreateAccountScreen> {
-  static final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  String? _nameError;
-  String? _emailError;
-  String? _passError;
-  String? _formError;
-  bool _loading = false;
+
+  String? _nameErr, _emailErr, _passErr;
 
   @override
   void dispose() {
@@ -42,137 +44,141 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     super.dispose();
   }
 
-  Future<void> _run(Future<String?> Function() action) async {
-    setState(() {
-      _loading = true;
-      _formError = null;
-    });
-    String? error;
-    try {
-      error = await action();
-    } catch (_) {
-      error = 'Could not connect. Check your internet and try again.';
-    }
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      _formError = error;
-    });
-  }
-
   void _submit() {
-    final name = _name.text.trim();
-    final email = _email.text.trim();
-    final pw = _password.text;
+    FocusScope.of(context).unfocus();
     setState(() {
-      _nameError = name.length < 2 ? 'Enter your full name' : null;
-      _emailError = _emailRe.hasMatch(email) ? null : 'Enter a valid email';
-      _passError = pw.length < 8 ? 'At least 8 characters' : null;
+      _nameErr = Validators.name(_name.text);
+      _emailErr = Validators.email(_email.text);
+      _passErr = Validators.newPassword(_password.text);
     });
-    if (_nameError != null || _emailError != null || _passError != null) return;
-    _run(() async => await widget.onCreateAccount?.call(name, email, pw));
+    if (_nameErr != null || _emailErr != null || _passErr != null) return;
+
+    widget.onCreateAccount?.call(SignUpData(
+      name: _name.text.trim(),
+      email: _email.text.trim().toLowerCase(),
+      password: _password.text,
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     return FormaScaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      FormaSquareIconButton(
-                        icon: Icons.arrow_back_ios_new_rounded,
-                        onTap: widget.onBack ?? () => Navigator.maybePop(context),
-                      ),
-                      const FormaLogo(size: 48),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
-                  Text('Create your account',
-                      style: formaText(36, FontWeight.w800, AppColors.textPrimary,
-                          ls: -0.5)),
-                  const SizedBox(height: 6),
-                  Text('Takes less than a minute.',
-                      style: formaText(16, FontWeight.w400, AppColors.textMuted)),
-                  const SizedBox(height: 28),
-                  FormaTextField(
-                    label: 'FULL NAME',
-                    hint: 'Alex Morgan',
-                    controller: _name,
-                    textInputAction: TextInputAction.next,
-                    errorText: _nameError,
-                  ),
-                  const SizedBox(height: 20),
-                  FormaTextField(
-                    label: 'EMAIL',
-                    hint: 'you@example.com',
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    errorText: _emailError,
-                  ),
-                  const SizedBox(height: 20),
-                  FormaTextField(
-                    label: 'PASSWORD',
-                    hint: 'At least 8 characters',
-                    controller: _password,
-                    obscureText: true,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _loading ? null : _submit(),
-                    errorText: _passError,
-                  ),
-                  const SizedBox(height: 16),
-                  Text('By continuing you agree to the Terms and Privacy Policy.',
-                      style: formaText(13, FontWeight.w400, AppColors.textMuted,
-                          h: 1.4)),
-                  if (_formError != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_formError!,
-                        style: formaText(14, FontWeight.w600, AppColors.danger)),
-                  ],
-                  const SizedBox(height: 20),
-                  FormaPrimaryButton(
-                    label: _loading ? 'Please wait...' : 'Create account',
-                    onTap: _loading ? null : _submit,
-                  ),
-                  const SizedBox(height: 20),
-                  const FormaOrDivider(),
-                  const SizedBox(height: 20),
-                  FormaSecondaryButton(
-                    label: 'Continue with Google',
-                    onTap: _loading
-                        ? null
-                        : () => _run(() async => await widget.onGoogle?.call()),
-                  ),
+                  FormaSquareIconButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      onTap: widget.onBack ?? () => Navigator.maybePop(context)),
+                  const FormaLogo(size: 48),
                 ],
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            child: GestureDetector(
-              onTap: widget.onGoToLogin,
-              child: RichText(
-                text: TextSpan(
-                  text: 'Already a member? ',
-                  style: formaText(15, FontWeight.w400, AppColors.textMuted),
-                  children: [
-                    TextSpan(
-                        text: 'Log in',
-                        style: formaText(15, FontWeight.w800, AppColors.primary)),
-                  ],
+              const SizedBox(height: 40),
+              Text('Create your account',
+                  style: formaText(36, FontWeight.w800, AppColors.textPrimary,
+                      ls: -0.5)),
+              const SizedBox(height: 6),
+              Text('Takes less than a minute.',
+                  style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+              const SizedBox(height: 32),
+              if (widget.errorMessage != null) ...[
+                FormaErrorBanner(widget.errorMessage!),
+                const SizedBox(height: 20),
+              ],
+              FormaTextField(
+                label: 'FULL NAME',
+                hint: 'Alex Morgan',
+                controller: _name,
+                errorText: _nameErr,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.name],
+                enabled: !widget.isLoading,
+                onChanged: (_) {
+                  if (_nameErr != null) setState(() => _nameErr = null);
+                },
+              ),
+              const SizedBox(height: 20),
+              FormaTextField(
+                label: 'EMAIL',
+                hint: 'you@example.com',
+                controller: _email,
+                errorText: _emailErr,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                enabled: !widget.isLoading,
+                onChanged: (_) {
+                  if (_emailErr != null) setState(() => _emailErr = null);
+                },
+              ),
+              const SizedBox(height: 20),
+              FormaTextField(
+                label: 'PASSWORD',
+                hint: 'At least 8 characters',
+                controller: _password,
+                errorText: _passErr,
+                obscureText: true,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.newPassword],
+                enabled: !widget.isLoading,
+                onChanged: (_) {
+                  if (_passErr != null) setState(() => _passErr = null);
+                },
+                onSubmitted: (_) => _submit(),
+              ),
+              const SizedBox(height: 16),
+              Text('By continuing you agree to the Terms and Privacy Policy.',
+                  style: formaText(13, FontWeight.w400, AppColors.textMuted,
+                      h: 1.4)),
+              const SizedBox(height: 20),
+              FormaPrimaryButton(
+                  label: 'Create account',
+                  loading: widget.isLoading,
+                  onTap: _submit),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  const Expanded(child: Divider(color: AppColors.border)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text('or',
+                        style:
+                            formaText(14, FontWeight.w400, AppColors.textMuted)),
+                  ),
+                  const Expanded(child: Divider(color: AppColors.border)),
+                ],
+              ),
+              const SizedBox(height: 20),
+              FormaSecondaryButton(
+                  label: 'Continue with Google', onTap: widget.onGoogle),
+              const SizedBox(height: 40),
+              Center(
+                child: GestureDetector(
+                  onTap: widget.onGoToLogin,
+                  child: RichText(
+                    text: TextSpan(
+                      text: 'Already a member? ',
+                      style: formaText(15, FontWeight.w400, AppColors.textMuted),
+                      children: [
+                        TextSpan(
+                            text: 'Log in',
+                            style: formaText(
+                                15, FontWeight.w800, AppColors.primary)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

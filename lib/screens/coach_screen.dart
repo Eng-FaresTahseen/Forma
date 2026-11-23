@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
+import '../models/user_model.dart';
 
 class ChatMessage {
   final String text;
@@ -9,17 +11,17 @@ class ChatMessage {
 }
 
 class CoachScreen extends StatefulWidget {
+  final UserModel user;
   final Future<String> Function(String message)? onAskCoach;
   final ValueChanged<int>? onNavTap;
   final int navIndex;
-  final String userName;
 
   const CoachScreen({
     super.key,
+    required this.user,
     this.onAskCoach,
     this.onNavTap,
-    this.navIndex = 2,
-    this.userName = 'there',
+    this.navIndex = FormaBottomNav.coachIndex,
   });
 
   @override
@@ -33,7 +35,8 @@ class _CoachScreenState extends State<CoachScreen> {
 
   late final List<ChatMessage> _messages = [
     ChatMessage(
-        'Hi ${widget.userName}! I am your Forma coach. Ask me about workouts, meals or your plan.',
+        'Hi ${widget.user.firstName}! I am your Forma coach. Ask me about '
+        'your workout, meals or progress.',
         isUser: false),
   ];
 
@@ -71,14 +74,14 @@ class _CoachScreenState extends State<CoachScreen> {
 
     String reply;
     try {
-      reply = widget.onAskCoach != null
-          ? await widget.onAskCoach!(text)
-          : await Future.delayed(
-              const Duration(milliseconds: 700),
-              () => 'Got it! (Placeholder reply. Connect the AI backend to get real answers.)',
-            );
+      final ask = widget.onAskCoach;
+      reply = ask == null ? 'The coach is not available right now.' : await ask(text);
+    } on ApiException catch (e) {
+      reply = e.isNetwork
+          ? 'I could not reach the server. Check your connection and try again.'
+          : e.message;
     } catch (_) {
-      reply = 'Sorry, I could not reach the coach. Please try again.';
+      reply = 'Sorry, something went wrong. Please try again.';
     }
 
     if (!mounted) return;

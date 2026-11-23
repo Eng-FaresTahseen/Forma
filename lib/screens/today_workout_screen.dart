@@ -64,7 +64,7 @@ class TodayWorkoutScreen extends StatelessWidget {
                     ls: 1.2)),
             const SizedBox(height: 6),
             Text(heading,
-                style: formaText(34, FontWeight.w800, AppColors.textPrimary,
+                style: formaText(36, FontWeight.w800, AppColors.textPrimary,
                     ls: -0.5)),
             const SizedBox(height: 14),
             Row(

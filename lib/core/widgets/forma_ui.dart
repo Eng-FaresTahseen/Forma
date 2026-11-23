@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
@@ -87,7 +88,11 @@ class FormaSquareIconButton extends StatelessWidget {
 class FormaPrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
-  const FormaPrimaryButton({super.key, required this.label, this.onTap});
+
+  /// Shows a spinner and ignores taps (use while a request is running).
+  final bool loading;
+  const FormaPrimaryButton(
+      {super.key, required this.label, this.onTap, this.loading = false});
 
   @override
   Widget build(BuildContext context) {
@@ -104,13 +109,22 @@ class FormaPrimaryButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
         child: InkWell(
           borderRadius: BorderRadius.circular(30),
-          onTap: onTap,
+          onTap: loading ? null : onTap,
           child: SizedBox(
             height: 58,
             width: double.infinity,
             child: Center(
-                child: Text(label,
-                    style: formaText(17, FontWeight.w800, AppColors.onPrimary))),
+              child: loading
+                  ? const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 3, color: AppColors.onPrimary),
+                    )
+                  : Text(label,
+                      style:
+                          formaText(17, FontWeight.w800, AppColors.onPrimary)),
+            ),
           ),
         ),
       ),
@@ -164,28 +178,34 @@ class FormaProgressBar extends StatelessWidget {
   }
 }
 
+/// Bottom navigation: Home, Workouts, AI Chat, Progress, More.
+/// A flat bar with a top border and a green underline under the active item.
 class FormaBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int>? onTap;
   const FormaBottomNav({super.key, required this.currentIndex, this.onTap});
 
+  static const homeIndex = 0;
+  static const workoutsIndex = 1;
+  static const coachIndex = 2;
+  static const progressIndex = 3;
+  static const moreIndex = 4;
+
   static const _items = [
-    (Icons.home_outlined, 'Home'),
-    (Icons.fitness_center, 'Train'),
-    (Icons.chat_bubble_outline, 'Coach'),
-    (Icons.group_outlined, 'Groups'),
-    (Icons.person_outline, 'Me'),
+    (Icons.home_rounded, 'Home'),
+    (Icons.fitness_center, 'Workouts'),
+    (Icons.auto_awesome_rounded, 'AI Chat'),
+    (Icons.bar_chart_rounded, 'Progress'),
+    (Icons.more_horiz_rounded, 'More'),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: AppColors.border),
+      padding: const EdgeInsets.only(top: 10, bottom: 6),
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: List.generate(_items.length, (i) {
@@ -193,19 +213,27 @@ class FormaBottomNav extends StatelessWidget {
           final color = selected ? AppColors.primary : AppColors.textMuted;
           return Expanded(
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
               onTap: () => onTap?.call(i),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(_items[i].$1, color: color, size: 26),
+                    Icon(_items[i].$1, color: color, size: 28),
                     const SizedBox(height: 4),
                     Text(
                       _items[i].$2,
-                      style: formaText(
-                          12, selected ? FontWeight.w800 : FontWeight.w600, color),
+                      style: formaText(12,
+                          selected ? FontWeight.w800 : FontWeight.w500, color),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: 52,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: selected ? AppColors.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ],
                 ),
@@ -236,6 +264,79 @@ class FormaLogo extends StatelessWidget {
   }
 }
 
+/// Circular avatar: photo if given, otherwise initials. Optional green ring
+/// and online dot, as in the home header of the design.
+class FormaAvatar extends StatelessWidget {
+  final String initials;
+  final ImageProvider? image;
+  final double size;
+  final bool ring;
+  final VoidCallback? onTap;
+  const FormaAvatar({
+    super.key,
+    required this.initials,
+    this.image,
+    this.size = 56,
+    this.ring = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final inner = CircleAvatar(
+      backgroundColor: ring ? AppColors.surfaceHigh : AppColors.primary,
+      backgroundImage: image,
+      child: image == null
+          ? Text(initials,
+              style: formaText(
+                  size * 0.3,
+                  FontWeight.w800,
+                  ring ? AppColors.textPrimary : AppColors.onPrimary))
+          : null,
+    );
+
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        width: size + 2,
+        height: size + 2,
+        child: Stack(
+          children: [
+            Container(
+              width: size,
+              height: size,
+              padding: ring ? const EdgeInsets.all(3) : EdgeInsets.zero,
+              decoration: ring
+                  ? BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.primary, width: 2),
+                    )
+                  : null,
+              child: inner,
+            ),
+            if (ring)
+              Positioned(
+                right: 0,
+                bottom: 2,
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.background, width: 2),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Labelled input in the Forma style, with optional error text, password
+/// show/hide, numeric filtering and keyboard actions.
 class FormaTextField extends StatefulWidget {
   final String label;
   final String hint;
@@ -244,7 +345,12 @@ class FormaTextField extends StatefulWidget {
   final TextInputType keyboardType;
   final String? errorText;
   final TextInputAction? textInputAction;
+  final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final Iterable<String>? autofillHints;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool enabled;
 
   const FormaTextField({
     super.key,
@@ -255,7 +361,12 @@ class FormaTextField extends StatefulWidget {
     this.keyboardType = TextInputType.text,
     this.errorText,
     this.textInputAction,
+    this.onChanged,
     this.onSubmitted,
+    this.autofillHints,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.enabled = true,
   });
 
   @override
@@ -276,22 +387,30 @@ class _FormaTextFieldState extends State<FormaTextField> {
         const SizedBox(height: 10),
         Container(
           height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.only(left: 20, right: 8),
           decoration: BoxDecoration(
             gradient: AppTheme.panelGradient,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
                 color: hasError ? AppColors.danger : AppColors.border),
           ),
+          alignment: Alignment.center,
           child: Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: widget.controller,
+                  enabled: widget.enabled,
                   keyboardType: widget.keyboardType,
                   obscureText: _hidden,
                   textInputAction: widget.textInputAction,
+                  onChanged: widget.onChanged,
                   onSubmitted: widget.onSubmitted,
+                  autofillHints: widget.autofillHints,
+                  textCapitalization: widget.textCapitalization,
+                  inputFormatters: widget.inputFormatters,
+                  enableSuggestions: !widget.obscureText,
+                  autocorrect: !widget.obscureText,
                   style: formaText(17, FontWeight.w500, AppColors.textPrimary),
                   decoration: InputDecoration(
                     hintText: widget.hint,
@@ -303,9 +422,9 @@ class _FormaTextFieldState extends State<FormaTextField> {
                 ),
               ),
               if (widget.obscureText)
-                GestureDetector(
-                  onTap: () => setState(() => _hidden = !_hidden),
-                  child: Icon(
+                IconButton(
+                  onPressed: () => setState(() => _hidden = !_hidden),
+                  icon: Icon(
                     _hidden
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
@@ -318,10 +437,34 @@ class _FormaTextFieldState extends State<FormaTextField> {
         ),
         if (hasError) ...[
           const SizedBox(height: 6),
-          Text(widget.errorText!,
-              style: formaText(13, FontWeight.w600, AppColors.danger)),
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Text(widget.errorText!,
+                style: formaText(13, FontWeight.w600, AppColors.danger)),
+          ),
         ],
       ],
+    );
+  }
+}
+
+/// Inline banner for server/form errors (e.g. "Email already registered").
+class FormaErrorBanner extends StatelessWidget {
+  final String message;
+  const FormaErrorBanner(this.message, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.danger),
+      ),
+      child: Text(message,
+          style: formaText(14, FontWeight.w600, AppColors.danger)),
     );
   }
 }
@@ -331,7 +474,8 @@ class FormaStepHeader extends StatelessWidget {
   final int totalSteps;
   final VoidCallback? onBack;
 
-  const FormaStepHeader({super.key, required this.step, this.totalSteps = 3, this.onBack});
+  const FormaStepHeader(
+      {super.key, required this.step, this.totalSteps = 3, this.onBack});
 
   @override
   Widget build(BuildContext context) {
@@ -344,7 +488,8 @@ class FormaStepHeader extends StatelessWidget {
               onTap: onBack ?? () => Navigator.maybePop(context),
             ),
             const Spacer(),
-            Text('Step $step of $totalSteps', style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+            Text('Step $step of $totalSteps',
+                style: formaText(16, FontWeight.w400, AppColors.textMuted)),
           ],
         ),
         const SizedBox(height: 14),
@@ -367,33 +512,73 @@ class FormaStepHeader extends StatelessWidget {
   }
 }
 
-// ───────────────────────── Shared building blocks ─────────────────────────
-// Use these instead of private copies inside screens.
 
-/// Selectable pill (goals, ranges, categories, reasons, gender...).
-class FormaChip extends StatelessWidget {
+// ───────────────────── Shared building blocks ─────────────────────
+// Every page uses these so titles, pills, tiles and menus look identical.
+
+/// Big page title used on tab pages (36 / w800).
+class FormaPageTitle extends StatelessWidget {
+  final String text;
+  final String? subtitle;
+  const FormaPageTitle(this.text, {super.key, this.subtitle});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: formaText(36, FontWeight.w800, AppColors.textPrimary,
+                  ls: -0.5)),
+          if (subtitle != null) ...[
+            const SizedBox(height: 4),
+            Text(subtitle!,
+                style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+          ],
+        ],
+      );
+}
+
+/// Small uppercase label above a group ("DAILY TARGET", "ACCOUNT"...).
+class FormaSectionLabel extends StatelessWidget {
+  final String text;
+  final Color color;
+  const FormaSectionLabel(this.text,
+      {super.key, this.color = AppColors.textMuted});
+
+  @override
+  Widget build(BuildContext context) => Text(text.toUpperCase(),
+      style: formaText(13, FontWeight.w700, color, ls: 1.2));
+}
+
+/// Selectable stadium pill (goal chips, range tabs, categories...).
+class FormaPill extends StatelessWidget {
   final String label;
   final bool selected;
-  final VoidCallback? onTap;
-  final Color unselectedColor;
+  final VoidCallback onTap;
+  final Color unselected;
   final double? height;
 
-  const FormaChip({
+  /// Smaller version used for range tabs.
+  final bool dense;
+  const FormaPill({
     super.key,
     required this.label,
-    this.selected = false,
-    this.onTap,
-    this.unselectedColor = AppColors.surface,
+    required this.selected,
+    required this.onTap,
+    this.unselected = AppColors.surface,
     this.height,
+    this.dense = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final text = Text(label,
-        style: formaText(16, FontWeight.w800,
+        style: formaText(dense ? 15 : 16, FontWeight.w800,
             selected ? AppColors.onPrimary : AppColors.textPrimary));
     return Material(
-      color: selected ? AppColors.primary : unselectedColor,
+      color: selected ? AppColors.primary : unselected,
       shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -401,7 +586,8 @@ class FormaChip extends StatelessWidget {
         child: height != null
             ? SizedBox(height: height, child: Center(child: text))
             : Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 17),
+                padding: EdgeInsets.symmetric(
+                    horizontal: dense ? 20 : 22, vertical: dense ? 13 : 17),
                 child: text,
               ),
       ),
@@ -409,103 +595,39 @@ class FormaChip extends StatelessWidget {
   }
 }
 
-/// Small green status pill with a dot ("Upcoming", "Online"...).
-class FormaStatusPill extends StatelessWidget {
-  final String label;
-  final bool dot;
-  const FormaStatusPill({super.key, required this.label, this.dot = true});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.primaryGlow,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (dot) ...[
-            Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                  color: AppColors.primary, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 6),
-          ],
-          Text(label,
-              style: formaText(13, FontWeight.w700, AppColors.primary)),
-        ],
-      ),
-    );
-  }
-}
-
-/// Section title with an optional widget on the right.
-class FormaSectionHeader extends StatelessWidget {
-  final String title;
-  final Widget? trailing;
-  const FormaSectionHeader(this.title, {super.key, this.trailing});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(title,
-              style: formaText(22, FontWeight.w800, AppColors.textPrimary)),
-        ),
-        ?trailing,
-      ],
-    );
-  }
-}
-
-/// Label + big value card (stats on Me, Progress, Workout complete...).
-class FormaStatCard extends StatelessWidget {
+/// Label + big value card (streak, workouts, sessions...).
+class FormaStatTile extends StatelessWidget {
   final String label;
   final String value;
-  final String? sub;
-  final IconData? icon;
+  final String? caption;
   final Color valueColor;
-
-  const FormaStatCard({
+  const FormaStatTile({
     super.key,
     required this.label,
     required this.value,
-    this.sub,
-    this.icon,
+    this.caption,
     this.valueColor = AppColors.primary,
   });
 
   @override
   Widget build(BuildContext context) {
     return FormaPanel(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(label,
-                    style: formaText(12, FontWeight.w700, AppColors.textMuted,
-                        ls: 1.2)),
-              ),
-              if (icon != null) Icon(icon, color: AppColors.primary, size: 20),
-            ],
-          ),
+          FormaSectionLabel(label),
           const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value, style: formaText(30, FontWeight.w800, valueColor)),
+            child: Text(value,
+                style: formaText(30, FontWeight.w800, valueColor)),
           ),
-          if (sub != null) ...[
+          if (caption != null) ...[
             const SizedBox(height: 2),
-            Text(sub!, style: formaText(15, FontWeight.w400, AppColors.textMuted)),
+            Text(caption!,
+                style: formaText(15, FontWeight.w400, AppColors.textMuted)),
           ],
         ],
       ),
@@ -513,21 +635,17 @@ class FormaStatCard extends StatelessWidget {
   }
 }
 
-/// Row with an icon box, title, subtitle and trailing text
-/// (exercise rows, plan days, menu items...).
-class FormaListTile extends StatelessWidget {
+/// Tappable menu row with an icon chip (More page, settings...).
+class FormaMenuTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
-  final String? trailing;
   final VoidCallback? onTap;
-
-  const FormaListTile({
+  const FormaMenuTile({
     super.key,
     required this.icon,
     required this.title,
     this.subtitle,
-    this.trailing,
     this.onTap,
   });
 
@@ -539,19 +657,19 @@ class FormaListTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         onTap: onTap,
         child: FormaPanel(
-          padding: const EdgeInsets.fromLTRB(16, 16, 18, 16),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: Row(
             children: [
               Container(
-                width: 56,
-                height: 56,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
                   color: AppColors.surfaceHigh,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Icon(icon, color: AppColors.primary, size: 22),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,15 +680,16 @@ class FormaListTile extends StatelessWidget {
                     if (subtitle != null) ...[
                       const SizedBox(height: 2),
                       Text(subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: formaText(
-                              15, FontWeight.w400, AppColors.textMuted)),
+                              14, FontWeight.w400, AppColors.textMuted)),
                     ],
                   ],
                 ),
               ),
-              if (trailing != null)
-                Text(trailing!,
-                    style: formaText(16, FontWeight.w600, AppColors.textMuted)),
+              const Icon(Icons.chevron_right_rounded,
+                  color: AppColors.textMuted),
             ],
           ),
         ),
@@ -579,21 +698,115 @@ class FormaListTile extends StatelessWidget {
   }
 }
 
-/// ─────── or ───────
-class FormaOrDivider extends StatelessWidget {
-  const FormaOrDivider({super.key});
+/// Centered spinner used while a screen's first data is loading.
+class FormaLoading extends StatelessWidget {
+  final String? label;
+  const FormaLoading({super.key, this.label});
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                  strokeWidth: 3, color: AppColors.primary),
+            ),
+            if (label != null) ...[
+              const SizedBox(height: 14),
+              Text(label!,
+                  style: formaText(15, FontWeight.w400, AppColors.textMuted)),
+            ],
+          ],
+        ),
+      );
+}
+
+/// "Could not load" card with a Retry button. Same look on every screen.
+class FormaRetryBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const FormaRetryBanner(
+      {super.key, required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => FormaPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.cloud_off_rounded,
+                    color: AppColors.warning, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(message,
+                      style: formaText(
+                          15, FontWeight.w500, AppColors.textPrimary)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            FormaSecondaryButton(label: 'Try again', onTap: onRetry),
+          ],
+        ),
+      );
+}
+
+/// - [value] + control for sets, reps, weight.
+class FormaStepper extends StatelessWidget {
+  final String label;
+  final String value;
+  final VoidCallback? onMinus;
+  final VoidCallback? onPlus;
+  const FormaStepper({
+    super.key,
+    required this.label,
+    required this.value,
+    this.onMinus,
+    this.onPlus,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    Widget btn(IconData i, VoidCallback? t) => Material(
+          color: AppColors.surfaceHigh,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: t,
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Icon(i,
+                  size: 20,
+                  color: t == null ? AppColors.textMuted : AppColors.textPrimary),
+            ),
+          ),
+        );
+    return Column(
       children: [
-        const Expanded(child: Divider(color: AppColors.border)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text('or',
-              style: formaText(14, FontWeight.w400, AppColors.textMuted)),
+        Text(label,
+            style: formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1)),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            btn(Icons.remove_rounded, onMinus),
+            SizedBox(
+              width: 72,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(value,
+                    style:
+                        formaText(26, FontWeight.w800, AppColors.textPrimary)),
+              ),
+            ),
+            btn(Icons.add_rounded, onPlus),
+          ],
         ),
-        const Expanded(child: Divider(color: AppColors.border)),
       ],
     );
   }

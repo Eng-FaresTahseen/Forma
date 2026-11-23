@@ -1,0 +1,46 @@
+/// Form validators. Each returns an error message, or null when valid.
+/// Rules mirror the backend: name and email are required (email is unique on
+/// the server, so the server may still reject duplicates).
+class Validators {
+  Validators._();
+
+  static final _email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  static String? name(String v) {
+    final t = v.trim();
+    if (t.isEmpty) return 'Enter your name';
+    if (t.length < 2) return 'Name is too short';
+    return null;
+  }
+
+  static String? email(String v) {
+    final t = v.trim();
+    if (t.isEmpty) return 'Enter your email';
+    if (!_email.hasMatch(t)) return 'Enter a valid email';
+    return null;
+  }
+
+  static String? newPassword(String v) {
+    if (v.isEmpty) return 'Enter a password';
+    if (v.length < 8) return 'Use at least 8 characters';
+    return null;
+  }
+
+  static String? password(String v) => v.isEmpty ? 'Enter your password' : null;
+
+  /// Integer in [min, max].
+  static String? intInRange(String v, String label, int min, int max) {
+    final n = int.tryParse(v.trim());
+    if (n == null) return 'Enter $label';
+    if (n < min || n > max) return '$min-$max';
+    return null;
+  }
+
+  /// Decimal in [min, max].
+  static String? numInRange(String v, String label, double min, double max) {
+    final n = double.tryParse(v.trim().replaceAll(',', '.'));
+    if (n == null) return 'Enter $label';
+    if (n < min || n > max) return '${min.round()}-${max.round()}';
+    return null;
+  }
+}

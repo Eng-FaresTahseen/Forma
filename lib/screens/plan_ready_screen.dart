@@ -51,7 +51,36 @@ class PlanReadyScreen extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: FormaStepHeader(step: 3, onBack: onBack),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    FormaSquareIconButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      onTap: onBack ?? () => Navigator.maybePop(context),
+                    ),
+                    const Spacer(),
+                    Text('Step 3 of 3',
+                        style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: List.generate(3, (i) {
+                    return Expanded(
+                      child: Container(
+                        height: 6,
+                        margin: EdgeInsets.only(left: i == 0 ? 0 : 10),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: SingleChildScrollView(

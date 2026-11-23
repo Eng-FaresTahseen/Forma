@@ -1,179 +1,385 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/plan_insights.dart';
 import '../core/widgets/forma_ui.dart';
+import '../core/widgets/insight_row.dart';
+import '../models/progress_models.dart';
+import '../models/workout_models.dart';
+import '../state/load_status.dart';
+import '../state/workout_plan_controller.dart';
 
-enum DayStatus { done, today, none }
+enum DayStatus { done, today, planned, none }
 
-class TrainPlanItem {
-  final String title;
-  final String subtitle;
-  final String day;
-  const TrainPlanItem(this.title, this.subtitle, this.day);
-}
+/// Workouts tab. Everything shown comes from the plan in [controller]:
+/// the week, today's session, a "Plan check" with one-tap fixes, the days,
+/// and weekly sets per muscle.
+class TrainScreen extends StatelessWidget {
+  final WorkoutPlanController controller;
 
-/// Design page 9: Train tab.
-class TrainScreen extends StatefulWidget {
-  final List<DayStatus> week;
-  final String todayTitle;
-  final String todaySubtitle;
-  final List<TrainPlanItem> plan;
-  final List<String> categories;
+  /// Weekdays (1 = Mon) already trained this week.
+  final GoalType goal;
+
+  /// Filters suggestions by the user's equipment (null = no filter).
+  final bool Function(ExerciseDef)? available;
+
   final VoidCallback? onOpenWorkout;
-  final ValueChanged<TrainPlanItem>? onPlanTap;
-  final ValueChanged<String>? onCategoryChanged;
+
+  /// Opens the plan editor on [day] (null = today). When [addExercise] is
+  /// true the exercise picker opens straight away.
+  final void Function(int? day, bool addExercise)? onEditPlan;
+
   final ValueChanged<int>? onNavTap;
   final int navIndex;
 
   const TrainScreen({
     super.key,
-    this.week = const [
-      DayStatus.done,
-      DayStatus.done,
-      DayStatus.none,
-      DayStatus.done,
-      DayStatus.today,
-      DayStatus.none,
-      DayStatus.none,
-    ],
-    this.todayTitle = 'Push Day',
-    this.todaySubtitle = 'Chest, shoulders, triceps · 55 min',
-    this.plan = const [
-      TrainPlanItem('Pull Day', 'Back and biceps', 'Wed'),
-      TrainPlanItem('Leg Day', 'Quads, hamstrings, glutes', 'Fri'),
-      TrainPlanItem('Upper Body', 'Chest, back, arms', 'Sat'),
-    ],
-    this.categories = const ['Strength', 'Hypertrophy', 'Cardio', 'Mobility'],
+    required this.controller,
+    this.goal = GoalType.buildMuscle,
+    this.available,
     this.onOpenWorkout,
-    this.onPlanTap,
-    this.onCategoryChanged,
+    this.onEditPlan,
     this.onNavTap,
-    this.navIndex = 1,
+    this.navIndex = FormaBottomNav.workoutsIndex,
   });
-
-  @override
-  State<TrainScreen> createState() => _TrainScreenState();
-}
-
-class _TrainScreenState extends State<TrainScreen> {
-  int _category = 0;
 
   static const _letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   @override
   Widget build(BuildContext context) {
     return FormaScaffold(
-      bottom: FormaBottomNav(
-          currentIndex: widget.navIndex, onTap: widget.onNavTap),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-        children: [
-          Text('Train',
-              style: formaText(36, FontWeight.w800, AppColors.textPrimary,
-                  ls: -0.5)),
-          const SizedBox(height: 14),
-
-          // Week tracker
-          FormaPanel(
-            padding: const EdgeInsets.fromLTRB(14, 18, 14, 16),
-            child: Row(
+      bottom: FormaBottomNav(currentIndex: navIndex, onTap: onNavTap),
+      body: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          if (controller.status == LoadStatus.loading &&
+              controller.plan.exercises.isEmpty) {
+            return const FormaLoading(label: 'Loading your plan');
+          }
+          if (controller.status == LoadStatus.error &&
+              controller.plan.exercises.isEmpty) {
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
               children: [
-                for (var i = 0; i < 7; i++)
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Text(_letters[i],
-                            style: formaText(
-                                16, FontWeight.w400, AppColors.textMuted)),
-                        const SizedBox(height: 10),
-                        _DayDot(
-                            status: i < widget.week.length
-                                ? widget.week[i]
-                                : DayStatus.none),
-                      ],
+                const FormaPageTitle('Workouts'),
+                const SizedBox(height: 16),
+                FormaRetryBanner(
+                    message: controller.error ?? 'Could not load your plan.',
+                    onRetry: controller.load),
+              ],
+            );
+          }
+          final completedDays = controller.completedDays;
+          final plan = controller.plan;
+          final today = DateTime.now().weekday;
+          final trainingToday = plan.isTrainingDay(today);
+          final insights = PlanInsights.generate(plan,
+              goal: goal, available: available);
+
+          DayStatus status(int d) {
+            if (completedDays.contains(d)) return DayStatus.done;
+            if (!plan.isTrainingDay(d)) return DayStatus.none;
+            return d == today ? DayStatus.today : DayStatus.planned;
+          }
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            children: [
+              Row(
+                children: [
+                  const Expanded(child: FormaPageTitle('Workouts')),
+                  Material(
+                    color: AppColors.primary,
+                    shape: const StadiumBorder(),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => onEditPlan?.call(null, false),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 20, 12),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.edit_rounded,
+                                size: 18, color: AppColors.onPrimary),
+                            const SizedBox(width: 6),
+                            Text('Edit plan',
+                                style: formaText(
+                                    15, FontWeight.w800, AppColors.onPrimary)),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
+                ],
+              ),
+              const SizedBox(height: 14),
 
-          // Today
-          FormaPanel(
-            highlighted: true,
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('TODAY',
-                    style: formaText(13, FontWeight.w700, AppColors.textMuted,
-                        ls: 1.2)),
-                const SizedBox(height: 8),
-                Text(widget.todayTitle,
-                    style:
-                        formaText(30, FontWeight.w800, AppColors.textPrimary)),
-                const SizedBox(height: 4),
-                Text(widget.todaySubtitle,
-                    style: formaText(16, FontWeight.w400, AppColors.textMuted)),
-                const SizedBox(height: 18),
-                FormaPrimaryButton(
-                    label: 'Open workout', onTap: widget.onOpenWorkout),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
+              // Week tracker (tap a day to edit it)
+              FormaPanel(
+                padding: const EdgeInsets.fromLTRB(10, 18, 10, 16),
+                child: Row(
+                  children: [
+                    for (var d = 1; d <= 7; d++)
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onEditPlan?.call(d, false),
+                          child: Column(
+                            children: [
+                              Text(_letters[d - 1],
+                                  style: formaText(
+                                      16,
+                                      d == today
+                                          ? FontWeight.w800
+                                          : FontWeight.w400,
+                                      d == today
+                                          ? AppColors.primary
+                                          : AppColors.textMuted)),
+                              const SizedBox(height: 10),
+                              _DayDot(status: status(d)),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
 
-          // My plan
+              // Today
+              if (trainingToday)
+                FormaPanel(
+                  highlighted: true,
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FormaSectionLabel('Today · ${kDayShort[today - 1]}'),
+                      const SizedBox(height: 8),
+                      Text(plan.dayTitle(today),
+                          style: formaText(
+                              30, FontWeight.w800, AppColors.textPrimary)),
+                      const SizedBox(height: 4),
+                      Text(
+                          '${plan.exercisesOn(today).length} exercises · '
+                          '${plan.setsOn(today)} sets · '
+                          '~${plan.minutesOn(today)} min',
+                          style: formaText(
+                              16, FontWeight.w400, AppColors.textMuted)),
+                      const SizedBox(height: 4),
+                      Text(plan.daySubtitle(today),
+                          style: formaText(
+                              15, FontWeight.w600, AppColors.primary)),
+                      const SizedBox(height: 18),
+                      FormaPrimaryButton(
+                          label: completedDays.contains(today)
+                              ? 'Train again'
+                              : 'Open workout',
+                          onTap: onOpenWorkout),
+                    ],
+                  ),
+                )
+              else
+                _RestCard(plan: plan, today: today),
+              const SizedBox(height: 14),
+
+              // Plan check
+              _PlanCheck(
+                insights: insights,
+                onApply: (p) {
+                  if (p.suggested != null && p.day != null) {
+                    controller.addExercises([p.suggested!], p.day!);
+                  }
+                },
+              ),
+              const SizedBox(height: 22),
+
+              // My plan
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('My plan',
+                        style: formaText(
+                            22, FontWeight.w800, AppColors.textPrimary)),
+                  ),
+                  Text(
+                      '${plan.trainingDays.length} days · ${plan.totalSets} sets',
+                      style:
+                          formaText(16, FontWeight.w400, AppColors.textMuted)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (plan.trainingDays.isEmpty)
+                FormaPanel(
+                  child: Text('No exercises yet. Tap Edit plan to start.',
+                      style:
+                          formaText(16, FontWeight.w400, AppColors.textMuted)),
+                ),
+              for (final d in plan.trainingDays) ...[
+                _PlanTile(
+                  day: d,
+                  title: plan.dayTitle(d),
+                  subtitle: plan.daySubtitle(d),
+                  detail:
+                      '${plan.setsOn(d)} sets · ~${plan.minutesOn(d)} min',
+                  done: completedDays.contains(d),
+                  onTap: () => onEditPlan?.call(d, false),
+                ),
+                const SizedBox(height: 12),
+              ],
+              FormaSecondaryButton(
+                  label: 'Add exercise',
+                  onTap: () => onEditPlan?.call(null, true)),
+              const SizedBox(height: 22),
+
+              // Muscle balance
+              _MuscleBalance(plan: plan),
+              const SizedBox(height: 8),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _RestCard extends StatelessWidget {
+  final WorkoutPlan plan;
+  final int today;
+  const _RestCard({required this.plan, required this.today});
+
+  @override
+  Widget build(BuildContext context) {
+    final next = plan.nextTrainingDay(today);
+    return FormaPanel(
+      highlighted: true,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FormaSectionLabel('Today · ${kDayShort[today - 1]}'),
+          const SizedBox(height: 8),
+          Text('Rest day',
+              style: formaText(30, FontWeight.w800, AppColors.textPrimary)),
+          const SizedBox(height: 4),
+          Text(
+              next == null
+                  ? 'Nothing is planned yet.'
+                  : 'Next: ${plan.dayTitle(next)} on ${kDayFull[next - 1]}. '
+                      'Recovery is when muscles grow.',
+              style: formaText(16, FontWeight.w400, AppColors.textMuted,
+                  h: 1.35)),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlanCheck extends StatelessWidget {
+  final List<PlanInsight> insights;
+  final ValueChanged<PlanInsight> onApply;
+  const _PlanCheck({required this.insights, required this.onApply});
+
+  @override
+  Widget build(BuildContext context) {
+    return FormaPanel(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Row(
             children: [
-              Expanded(
-                child: Text('My plan',
-                    style: formaText(22, FontWeight.w800, AppColors.textPrimary)),
-              ),
-              Text('${widget.plan.length} days',
-                  style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+              const Icon(Icons.auto_awesome, color: AppColors.primary, size: 20),
+              const SizedBox(width: 8),
+              Text('Plan check',
+                  style: formaText(19, FontWeight.w800, AppColors.primary)),
             ],
           ),
-          const SizedBox(height: 12),
-          for (final d in widget.plan) ...[
-            _PlanTile(day: d, onTap: () => widget.onPlanTap?.call(d)),
-            const SizedBox(height: 12),
-          ],
-          const SizedBox(height: 8),
-
-          // Browse
-          Text('Browse',
-              style: formaText(22, FontWeight.w800, AppColors.textPrimary)),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (var i = 0; i < widget.categories.length; i++)
-                Material(
-                  color: i == _category ? AppColors.primary : AppColors.surface,
-                  shape: const StadiumBorder(),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () {
-                      setState(() => _category = i);
-                      widget.onCategoryChanged?.call(widget.categories[i]);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 22, vertical: 17),
-                      child: Text(widget.categories[i],
-                          style: formaText(
-                              16,
-                              FontWeight.w800,
-                              i == _category
-                                  ? AppColors.onPrimary
-                                  : AppColors.textPrimary)),
+          const SizedBox(height: 14),
+          for (var i = 0; i < insights.length; i++) ...[
+            if (i > 0) const SizedBox(height: 16),
+            InsightRow(insight: insights[i].insight),
+            if (insights[i].suggested != null && insights[i].day != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 52, top: 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Material(
+                    color: AppColors.primaryGlow,
+                    shape: const StadiumBorder(),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => onApply(insights[i]),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 9),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.add_rounded,
+                                size: 18, color: AppColors.primary),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                  'Add ${insights[i].suggested!.name} to '
+                                  '${kDayShort[insights[i].day! - 1]}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: formaText(14, FontWeight.w800,
+                                      AppColors.primary)),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MuscleBalance extends StatelessWidget {
+  final WorkoutPlan plan;
+  const _MuscleBalance({required this.plan});
+
+  @override
+  Widget build(BuildContext context) {
+    final sets = plan.setsPerMuscle;
+    if (sets.isEmpty) return const SizedBox.shrink();
+    final keys = sets.keys.toList()..sort((a, b) => sets[b]!.compareTo(sets[a]!));
+    final peak = sets.values.fold<int>(1, math.max);
+
+    return FormaPanel(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const FormaSectionLabel('Weekly sets by muscle'),
+          const SizedBox(height: 14),
+          for (final m in keys) ...[
+            Row(
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(m.label,
+                      style: formaText(
+                          15, FontWeight.w500, AppColors.textMuted)),
+                ),
+                Expanded(child: FormaProgressBar(sets[m]! / peak)),
+                SizedBox(
+                  width: 34,
+                  child: Text('${sets[m]}',
+                      textAlign: TextAlign.right,
+                      style: formaText(
+                          16, FontWeight.w800, AppColors.textPrimary)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
         ],
       ),
     );
@@ -189,38 +395,60 @@ class _DayDot extends StatelessWidget {
     switch (status) {
       case DayStatus.done:
         return Container(
-          width: 40,
-          height: 40,
+          width: 38,
+          height: 38,
           decoration: const BoxDecoration(
               color: AppColors.primary, shape: BoxShape.circle),
           child: const Icon(Icons.check_rounded,
-              color: AppColors.onPrimary, size: 22),
+              color: AppColors.onPrimary, size: 21),
         );
       case DayStatus.today:
         return Container(
-          width: 40,
-          height: 40,
+          width: 38,
+          height: 38,
           decoration: BoxDecoration(
             color: AppColors.surfaceHigh,
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.primary, width: 2),
           ),
         );
-      case DayStatus.none:
+      case DayStatus.planned:
         return Container(
-          width: 40,
-          height: 40,
+          width: 38,
+          height: 38,
           decoration: const BoxDecoration(
               color: AppColors.surfaceHigh, shape: BoxShape.circle),
+          child: const Icon(Icons.fitness_center,
+              color: AppColors.textMuted, size: 16),
+        );
+      case DayStatus.none:
+        return Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.border),
+          ),
         );
     }
   }
 }
 
 class _PlanTile extends StatelessWidget {
-  final TrainPlanItem day;
+  final int day;
+  final String title;
+  final String subtitle;
+  final String detail;
+  final bool done;
   final VoidCallback? onTap;
-  const _PlanTile({required this.day, this.onTap});
+  const _PlanTile({
+    required this.day,
+    required this.title,
+    required this.subtitle,
+    required this.detail,
+    required this.done,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -236,30 +464,39 @@ class _PlanTile extends StatelessWidget {
               Container(
                 width: 56,
                 height: 56,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceHigh,
+                  color: done ? AppColors.primary : AppColors.surfaceHigh,
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Icon(Icons.fitness_center,
-                    color: AppColors.primary, size: 22),
+                child: done
+                    ? const Icon(Icons.check_rounded,
+                        color: AppColors.onPrimary, size: 26)
+                    : Text(kDayShort[day - 1],
+                        style: formaText(
+                            15, FontWeight.w800, AppColors.primary)),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(day.title,
+                    Text(title,
                         style: formaText(
                             20, FontWeight.w800, AppColors.textPrimary)),
                     const SizedBox(height: 2),
-                    Text(day.subtitle,
+                    Text(subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: formaText(
                             15, FontWeight.w400, AppColors.textMuted)),
                   ],
                 ),
               ),
-              Text(day.day,
-                  style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+              const SizedBox(width: 8),
+              Text(detail,
+                  textAlign: TextAlign.right,
+                  style: formaText(14, FontWeight.w500, AppColors.textMuted)),
             ],
           ),
         ),

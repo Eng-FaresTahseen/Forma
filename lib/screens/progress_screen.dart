@@ -1,230 +1,637 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/progress_insights.dart';
 import '../core/widgets/forma_ui.dart';
+import '../core/widgets/insight_row.dart';
+import '../models/progress_models.dart';
 
-/// Design page: Progress (opened from Me > Progress and stats).
-class ProgressScreen extends StatelessWidget {
-  final String rangeLabel;
-  final List<double> weights; // oldest -> newest, in kg
-  final List<double> weeklyVolume; // 0..1, Mon..Sun
-  final int highlightedDay;
-  final String volumeChange;
-  final String benchValue;
-  final String benchChange;
-  final String squatValue;
-  final String squatChange;
-  final String caloriesTarget;
-  final String proteinTarget;
-  final String waterTarget;
-  final double caloriesFill;
-  final double proteinFill;
-  final double waterFill;
-  final VoidCallback? onBack;
+/// Progress tab. Everything shown is calculated from [data]; the insight
+/// cards are goal-aware (see ProgressInsights).
+class ProgressScreen extends StatefulWidget {
+  final ProgressData data;
+
+  /// True during the very first load (nothing to show yet).
+  final bool loading;
+
+  /// Set when the first load failed.
+  final String? error;
+  final VoidCallback? onRetry;
+
+  /// Saves a weigh-in (POST /api/progress/weight). Throws on failure.
+  final Future<void> Function(double kg)? onLogWeight;
+  final VoidCallback? onAskCoach;
   final ValueChanged<int>? onNavTap;
   final int navIndex;
 
   const ProgressScreen({
     super.key,
-    this.rangeLabel = '30 days',
-    this.weights = const [79.6, 79.4, 79.45, 78.9, 78.7, 78.5, 78.4],
-    this.weeklyVolume = const [0.45, 0.62, 0.03, 0.75, 0.55, 0.9, 0.03],
-    this.highlightedDay = 5,
-    this.volumeChange = '+12%',
-    this.benchValue = '62.5 kg',
-    this.benchChange = '+5 kg',
-    this.squatValue = '90 kg',
-    this.squatChange = '+10 kg',
-    this.caloriesTarget = '2,200',
-    this.proteinTarget = '150 g',
-    this.waterTarget = '3 L',
-    this.caloriesFill = 0.75,
-    this.proteinFill = 0.75,
-    this.waterFill = 0.5,
-    this.onBack,
+    required this.data,
+    this.loading = false,
+    this.error,
+    this.onRetry,
+    this.onLogWeight,
+    this.onAskCoach,
     this.onNavTap,
-    this.navIndex = 4,
+    this.navIndex = FormaBottomNav.progressIndex,
   });
 
-  String get _current => weights.isEmpty ? '-' : '${weights.last} kg';
+  @override
+  State<ProgressScreen> createState() => _ProgressScreenState();
+}
 
-  String get _delta {
-    if (weights.length < 2) return '0 kg';
-    final d = weights.last - weights.first;
-    final sign = d > 0 ? '+' : '';
-    return '$sign${d.toStringAsFixed(1)} kg';
-  }
+class _ProgressScreenState extends State<ProgressScreen> {
+  static const _rangeDays = [7, 30, 90];
+  static const _rangeLabels = ['7 days', '30 days', '90 days'];
+  int _range = 1;
 
   @override
   Widget build(BuildContext context) {
+    final d = widget.data;
+    final now = DateTime.now();
+    final days = _rangeDays[_range];
+
+    final entries = ProgressInsights.inRange(d.weights, days, now);
+    final slope = ProgressInsights.slopePerWeek(entries);
+    final insights =
+        ProgressInsights.generate(d, rangeDays: days, now: now);
+
     return FormaScaffold(
-      // Show the bottom bar only when a handler is given (Me stays highlighted).
-      bottom: onNavTap == null
+      bottom: widget.onNavTap == null
           ? null
-          : FormaBottomNav(currentIndex: navIndex, onTap: onNavTap),
+          : FormaBottomNav(
+              currentIndex: widget.navIndex, onTap: widget.onNavTap),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
         children: [
-          // Header
           Row(
             children: [
-              FormaSquareIconButton(
-                icon: Icons.arrow_back_ios_new_rounded,
-                onTap: onBack ?? () => Navigator.maybePop(context),
-              ),
-              Expanded(
-                child: Center(
-                  child: Text('Progress',
-                      style: formaText(
-                          22, FontWeight.w800, AppColors.textPrimary)),
-                ),
-              ),
-              Text(rangeLabel,
-                  style: formaText(16, FontWeight.w400, AppColors.textMuted)),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          // Body weight
-          FormaPanel(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text('Body weight',
-                          style: formaText(
-                              20, FontWeight.w800, AppColors.textPrimary)),
+              const Expanded(child: FormaPageTitle('Progress')),
+              if (widget.onLogWeight != null)
+                Material(
+                  color: AppColors.primary,
+                  shape: const StadiumBorder(),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: _logWeight,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 11),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.add_rounded,
+                              size: 20, color: AppColors.onPrimary),
+                          const SizedBox(width: 4),
+                          Text('Weight',
+                              style: formaText(
+                                  15, FontWeight.w800, AppColors.onPrimary)),
+                        ],
+                      ),
                     ),
-                    Text(_delta,
-                        style: formaText(18, FontWeight.w800, AppColors.primary)),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 90,
-                  width: double.infinity,
-                  child: CustomPaint(painter: _LinePainter(weights)),
-                ),
-                const SizedBox(height: 16),
-                Text(_current,
-                    style:
-                        formaText(34, FontWeight.w800, AppColors.textPrimary)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Weekly volume
-          FormaPanel(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text('Weekly volume',
-                          style: formaText(
-                              20, FontWeight.w800, AppColors.textPrimary)),
-                    ),
-                    Text(volumeChange,
-                        style: formaText(18, FontWeight.w800, AppColors.primary)),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                _BarChart(values: weeklyVolume, highlighted: highlightedDay),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Bench and squat
-          Row(
-            children: [
-              Expanded(
-                  child: _LiftTile(
-                      label: 'BENCH PRESS',
-                      value: benchValue,
-                      change: benchChange)),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: _LiftTile(
-                      label: 'SQUAT', value: squatValue, change: squatChange)),
             ],
           ),
           const SizedBox(height: 14),
+          if (widget.loading)
+            const Padding(
+                padding: EdgeInsets.only(top: 80),
+                child: FormaLoading(label: 'Crunching your numbers'))
+          else if (widget.error != null)
+            FormaRetryBanner(
+                message: widget.error!, onRetry: widget.onRetry ?? () {})
+          else ..._sections(d, entries, slope, insights),
+        ],
+      ),
+    );
+  }
 
-          // Daily targets
-          FormaPanel(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('DAILY TARGETS',
-                    style: formaText(13, FontWeight.w700, AppColors.textMuted,
-                        ls: 1.2)),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                        child: _TargetColumn(
-                            label: 'Calories',
-                            value: caloriesTarget,
-                            fill: caloriesFill)),
-                    const SizedBox(width: 16),
-                    Expanded(
-                        child: _TargetColumn(
-                            label: 'Protein',
-                            value: proteinTarget,
-                            fill: proteinFill)),
-                    const SizedBox(width: 16),
-                    Expanded(
-                        child: _TargetColumn(
-                            label: 'Water',
-                            value: waterTarget,
-                            fill: waterFill)),
-                  ],
+  Future<void> _logWeight() {
+    final save = widget.onLogWeight;
+    if (save == null) return Future.value();
+    final last =
+        widget.data.weights.isEmpty ? null : widget.data.weights.last.kg;
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _WeightSheet(initial: last, onSave: save),
+    );
+  }
+
+  List<Widget> _sections(ProgressData d, List<WeightEntry> entries,
+      double? slope, List<Insight> insights) {
+    return [
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (var i = 0; i < _rangeLabels.length; i++)
+                FormaPill(
+                  dense: true,
+                  label: _rangeLabels[i],
+                  selected: i == _range,
+                  onTap: () => setState(() => _range = i),
                 ),
-              ],
-            ),
+            ],
           ),
+          const SizedBox(height: 16),
+
+          _InsightsPanel(insights: insights, onAskCoach: widget.onAskCoach),
+          const SizedBox(height: 14),
+
+          _WeightPanel(entries: entries, slopePerWeek: slope),
+          const SizedBox(height: 14),
+
+          _ConsistencyPanel(data: d),
+          const SizedBox(height: 14),
+
+          for (final lift in d.lifts) ...[
+            _LiftPanel(lift: lift),
+            const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 2),
+
+          _AdherencePanel(data: d),
           const SizedBox(height: 8),
+    ];
+  }
+}
+
+// ───────────────────────── Insights ─────────────────────────
+
+class _InsightsPanel extends StatelessWidget {
+  final List<Insight> insights;
+  final VoidCallback? onAskCoach;
+  const _InsightsPanel({required this.insights, this.onAskCoach});
+
+  @override
+  Widget build(BuildContext context) {
+    return FormaPanel(
+      highlighted: true,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.auto_awesome, color: AppColors.primary, size: 20),
+              const SizedBox(width: 8),
+              Text('Coach insights',
+                  style: formaText(19, FontWeight.w800, AppColors.primary)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (insights.isEmpty)
+            Text('Log a few workouts, meals and weigh-ins to unlock insights.',
+                style: formaText(16, FontWeight.w400, AppColors.textMuted,
+                    h: 1.4)),
+          for (var i = 0; i < insights.length; i++) ...[
+            if (i > 0) const SizedBox(height: 14),
+            InsightRow(insight: insights[i]),
+          ],
+          if (onAskCoach != null) ...[
+            const SizedBox(height: 16),
+            GestureDetector(
+              onTap: onAskCoach,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Ask your coach about this',
+                      style:
+                          formaText(15, FontWeight.w800, AppColors.primary)),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.arrow_forward_rounded,
+                      color: AppColors.primary, size: 18),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _LiftTile extends StatelessWidget {
-  final String label;
-  final String value;
-  final String change;
-  const _LiftTile(
-      {required this.label, required this.value, required this.change});
+// ───────────────────────── Body weight ─────────────────────────
+
+class _WeightPanel extends StatelessWidget {
+  final List<WeightEntry> entries;
+  final double? slopePerWeek;
+  const _WeightPanel({required this.entries, required this.slopePerWeek});
 
   @override
   Widget build(BuildContext context) {
+    final has = entries.isNotEmpty;
+    final change = entries.length >= 2 ? entries.last.kg - entries.first.kg : 0.0;
+    final sign = change > 0 ? '+' : '';
+
     return FormaPanel(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style:
-                  formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1.2)),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value,
-                style: formaText(30, FontWeight.w800, AppColors.primary)),
+          Row(
+            children: [
+              Expanded(
+                child: Text('Body weight',
+                    style:
+                        formaText(20, FontWeight.w800, AppColors.textPrimary)),
+              ),
+              if (entries.length >= 2)
+                Text('$sign${change.toStringAsFixed(1)} kg',
+                    style: formaText(18, FontWeight.w800, AppColors.primary)),
+            ],
           ),
-          const SizedBox(height: 2),
-          Text(change,
-              style: formaText(15, FontWeight.w400, AppColors.textMuted)),
+          const SizedBox(height: 16),
+          if (entries.length >= 2)
+            SizedBox(
+              height: 110,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _TrendPainter(
+                  raw: entries.map((e) => e.kg).toList(),
+                  smoothed: ProgressInsights.smooth(
+                      entries.map((e) => e.kg).toList()),
+                ),
+              ),
+            )
+          else
+            Text('Add a few weigh-ins to see your trend.',
+                style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(has ? '${fmt1(entries.last.kg)} kg' : '-',
+                  style: formaText(34, FontWeight.w800, AppColors.textPrimary)),
+              const Spacer(),
+              if (slopePerWeek != null)
+                Text(
+                    '${slopePerWeek! >= 0 ? '+' : ''}'
+                    '${slopePerWeek!.toStringAsFixed(2)} kg / week',
+                    style: formaText(15, FontWeight.w600, AppColors.textMuted)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TrendPainter extends CustomPainter {
+  final List<double> raw;
+  final List<double> smoothed;
+  _TrendPainter({required this.raw, required this.smoothed});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (raw.length < 2) return;
+    final lo = raw.reduce(math.min);
+    final hi = raw.reduce(math.max);
+    final span = (hi - lo) == 0 ? 1.0 : (hi - lo);
+    const pad = 8.0;
+    final stepX = size.width / (raw.length - 1);
+
+    Offset pt(int i, double v) => Offset(
+        i * stepX, pad + (size.height - pad * 2) * (1 - (v - lo) / span));
+
+    // area under the smoothed line
+    final line = Path()..moveTo(pt(0, smoothed[0]).dx, pt(0, smoothed[0]).dy);
+    for (var i = 1; i < smoothed.length; i++) {
+      final p = pt(i, smoothed[i]);
+      line.lineTo(p.dx, p.dy);
+    }
+    final area = Path.from(line)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.primaryGlow, Color(0x00000000)],
+        ).createShader(Offset.zero & size),
+    );
+
+    // raw weigh-ins as faint dots
+    final dot = Paint()..color = AppColors.textMuted.withValues(alpha: 0.6);
+    for (var i = 0; i < raw.length; i++) {
+      canvas.drawCircle(pt(i, raw[i]), 2.5, dot);
+    }
+
+    // smoothed trend
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = AppColors.primary
+        ..strokeWidth = 4
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // latest point
+    final last = pt(smoothed.length - 1, smoothed.last);
+    canvas.drawCircle(last, 9, Paint()..color = AppColors.primaryGlow);
+    canvas.drawCircle(last, 5, Paint()..color = AppColors.primary);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TrendPainter old) =>
+      old.raw != raw || old.smoothed != smoothed;
+}
+
+// ───────────────────────── Consistency + volume ─────────────────────────
+
+class _ConsistencyPanel extends StatelessWidget {
+  final ProgressData data;
+  const _ConsistencyPanel({required this.data});
+
+  static const _letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const _maxBar = 96.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final planned = data.plannedSessions;
+    final done = data.completedSessions;
+    final frac = planned == 0 ? 0.0 : done / planned;
+
+    final vNow = ProgressInsights.sum(data.volumeThisWeek);
+    final vPrev = ProgressInsights.sum(data.volumePrevWeek);
+    final change = vPrev > 0 ? (vNow - vPrev) / vPrev * 100 : null;
+
+    final peak = [...data.volumeThisWeek, ...data.volumePrevWeek]
+        .fold<double>(1, math.max);
+    final today = DateTime.now().weekday - 1; // Mon = 0
+
+    return FormaPanel(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 84,
+                height: 84,
+                child: CustomPaint(
+                  painter: _RingPainter(frac),
+                  child: Center(
+                    child: Text('$done/$planned',
+                        style: formaText(
+                            20, FontWeight.w800, AppColors.textPrimary)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const FormaSectionLabel('This week'),
+                    const SizedBox(height: 4),
+                    Text('Sessions done',
+                        style: formaText(
+                            20, FontWeight.w800, AppColors.textPrimary)),
+                    if (change != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                          'Volume ${change >= 0 ? '+' : ''}'
+                          '${change.round()}% vs last week',
+                          style: formaText(
+                              15,
+                              FontWeight.w700,
+                              change >= 0
+                                  ? AppColors.primary
+                                  : AppColors.warning)),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: _maxBar + 28,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Container(
+                            height: math.max(
+                                4,
+                                _maxBar *
+                                    (data.volumeThisWeek[i] / peak)
+                                        .clamp(0.0, 1.0)),
+                            decoration: BoxDecoration(
+                              color: i == today
+                                  ? AppColors.primary
+                                  : AppColors.surfaceHigh,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(_letters[i],
+                              style: formaText(
+                                  14, FontWeight.w400, AppColors.textMuted)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  final double progress;
+  _RingPainter(this.progress);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 10.0;
+    final c = size.center(Offset.zero);
+    final r = (size.shortestSide - stroke) / 2;
+    canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..color = AppColors.track);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      -math.pi / 2,
+      2 * math.pi * progress.clamp(0.0, 1.0),
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..color = AppColors.primary,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter old) => old.progress != progress;
+}
+
+// ───────────────────────── Lifts ─────────────────────────
+
+class _LiftPanel extends StatelessWidget {
+  final LiftHistory lift;
+  const _LiftPanel({required this.lift});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = lift.sessions;
+    if (s.isEmpty) return const SizedBox.shrink();
+    final values = s.map((e) => e.e1rm).toList();
+    final best = values.reduce(math.max);
+    final isPr = s.length >= 2 && values.last >= best && values.last > values.first;
+    final delta = values.last - values.first;
+
+    return FormaPanel(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(child: FormaSectionLabel(lift.name)),
+                    if (isPr) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryGlow,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text('PR',
+                            style: formaText(
+                                12, FontWeight.w800, AppColors.primary)),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text('${fmt1(values.last)} kg',
+                    style: formaText(30, FontWeight.w800, AppColors.primary)),
+                const SizedBox(height: 2),
+                Text(
+                    'Est. 1RM · ${delta >= 0 ? '+' : ''}${fmt1(delta)} kg',
+                    style: formaText(14, FontWeight.w400, AppColors.textMuted)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          SizedBox(
+            width: 110,
+            height: 56,
+            child: CustomPaint(painter: _SparkPainter(values)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SparkPainter extends CustomPainter {
+  final List<double> values;
+  _SparkPainter(this.values);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+    final lo = values.reduce(math.min);
+    final hi = values.reduce(math.max);
+    final span = (hi - lo) == 0 ? 1.0 : (hi - lo);
+    final step = size.width / (values.length - 1);
+    Offset pt(int i) => Offset(
+        i * step, 6 + (size.height - 12) * (1 - (values[i] - lo) / span));
+
+    final path = Path()..moveTo(pt(0).dx, pt(0).dy);
+    for (var i = 1; i < values.length; i++) {
+      path.lineTo(pt(i).dx, pt(i).dy);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.primary
+        ..strokeWidth = 3
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawCircle(pt(values.length - 1), 4.5, Paint()..color = AppColors.primary);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparkPainter old) => old.values != values;
+}
+
+// ───────────────────────── Nutrition adherence ─────────────────────────
+
+class _AdherencePanel extends StatelessWidget {
+  final ProgressData data;
+  const _AdherencePanel({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final cal = ProgressInsights.avg(data.caloriesLast7);
+    final pro = ProgressInsights.avg(data.proteinLast7);
+    final wat = ProgressInsights.avg(data.waterLast7);
+
+    double ratio(double a, double t) => t == 0 ? 0 : a / t;
+
+    return FormaPanel(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const FormaSectionLabel('7-day average vs target'),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                  child: _TargetColumn(
+                      label: 'Calories',
+                      value: '${cal.round()}',
+                      fill: ratio(cal, data.caloriesTarget))),
+              const SizedBox(width: 16),
+              Expanded(
+                  child: _TargetColumn(
+                      label: 'Protein',
+                      value: '${pro.round()} g',
+                      fill: ratio(pro, data.proteinTarget))),
+              const SizedBox(width: 16),
+              Expanded(
+                  child: _TargetColumn(
+                      label: 'Water',
+                      value: '${fmt1(wat)} L',
+                      fill: ratio(wat, data.waterGoalL))),
+            ],
+          ),
         ],
       ),
     );
@@ -245,93 +652,146 @@ class _TargetColumn extends StatelessWidget {
       children: [
         Text(label, style: formaText(15, FontWeight.w400, AppColors.textMuted)),
         const SizedBox(height: 4),
-        Text(value,
-            style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
-        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(value,
+              style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
+        ),
+        const SizedBox(height: 4),
+        Text('${(fill * 100).round()}%',
+            style: formaText(14, FontWeight.w800, AppColors.primary)),
+        const SizedBox(height: 6),
         FormaProgressBar(fill),
       ],
     );
   }
 }
 
-class _BarChart extends StatelessWidget {
-  final List<double> values; // each 0..1
-  final int highlighted;
-  const _BarChart({required this.values, required this.highlighted});
 
-  static const _letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  static const _maxBar = 130.0;
+// ───────────────────────── Log weight sheet ─────────────────────────
+
+class _WeightSheet extends StatefulWidget {
+  final double? initial;
+  final Future<void> Function(double kg) onSave;
+  const _WeightSheet({required this.initial, required this.onSave});
+
+  @override
+  State<_WeightSheet> createState() => _WeightSheetState();
+}
+
+class _WeightSheetState extends State<_WeightSheet> {
+  late final _c = TextEditingController(
+      text: widget.initial == null ? '' : formatKgText(widget.initial!));
+  String? _error;
+  bool _busy = false;
+
+  static String formatKgText(double v) =>
+      v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final kg = double.tryParse(_c.text.trim().replaceAll(',', '.'));
+    if (kg == null || kg < 20 || kg > 400) {
+      return setState(() => _error = 'Enter a weight between 20 and 400 kg');
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onSave(kg);
+      if (mounted) Navigator.of(context).pop();
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: _maxBar + 40,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < values.length; i++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Container(
-                      height: (_maxBar * values[i].clamp(0.0, 1.0)).toDouble(),
-                      decoration: BoxDecoration(
-                        color: i == highlighted
-                            ? AppColors.primary
-                            : AppColors.surfaceHigh,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(_letters[i % _letters.length],
-                        style: formaText(15, FontWeight.w400, AppColors.textMuted)),
-                  ],
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border.all(color: AppColors.border),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: AppColors.track,
+                      borderRadius: BorderRadius.circular(2)),
                 ),
               ),
-            ),
-        ],
+              const SizedBox(height: 18),
+              Text('Log your weight',
+                  style: formaText(24, FontWeight.w800, AppColors.textPrimary)),
+              const SizedBox(height: 6),
+              Text('Weigh yourself in the morning for the cleanest trend.',
+                  style: formaText(15, FontWeight.w400, AppColors.textMuted)),
+              const SizedBox(height: 18),
+              const FormaSectionLabel('WEIGHT (KG)'),
+              const SizedBox(height: 8),
+              Container(
+                height: 52,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                ),
+                alignment: Alignment.center,
+                child: TextField(
+                  controller: _c,
+                  autofocus: true,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  onSubmitted: (_) => _submit(),
+                  style: formaText(16, FontWeight.w500, AppColors.textPrimary),
+                  decoration: InputDecoration(
+                    hintText: '78.5',
+                    hintStyle:
+                        formaText(16, FontWeight.w400, AppColors.textMuted),
+                    border: InputBorder.none,
+                    isDense: true,
+                  ),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                FormaErrorBanner(_error!),
+              ],
+              const SizedBox(height: 20),
+              FormaPrimaryButton(
+                  label: 'Save',
+                  loading: _busy,
+                  onTap: _busy ? null : _submit),
+            ],
+          ),
+        ),
       ),
     );
   }
-}
-
-class _LinePainter extends CustomPainter {
-  final List<double> values;
-  _LinePainter(this.values);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (values.length < 2) return;
-
-    final minV = values.reduce(math.min);
-    final maxV = values.reduce(math.max);
-    final range = (maxV - minV) == 0 ? 1.0 : (maxV - minV);
-    final stepX = size.width / (values.length - 1);
-
-    final path = Path();
-    for (var i = 0; i < values.length; i++) {
-      final x = i * stepX;
-      final y = size.height - ((values[i] - minV) / range) * size.height;
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-
-    final paint = Paint()
-      ..color = AppColors.primary
-      ..strokeWidth = 4
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _LinePainter old) => old.values != values;
 }

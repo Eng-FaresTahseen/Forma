@@ -1,0 +1,429 @@
+import 'package:flutter/material.dart';
+import '../core/network/api_exception.dart';
+import '../core/widgets/forma_ui.dart';
+import '../models/progress_models.dart';
+import '../models/profile_models.dart';
+import '../models/user_model.dart';
+import '../models/workout_models.dart';
+import '../state/app_services.dart';
+import '../state/groups_controller.dart';
+import '../state/load_status.dart';
+import '../state/nutrition_controller.dart';
+import '../state/progress_controller.dart';
+import '../state/workout_plan_controller.dart';
+import 'coach_screen.dart';
+import 'coming_soon_screen.dart';
+import 'groups_screen.dart';
+import 'home_screen.dart';
+import 'more_screen.dart';
+import 'nutrition_screen.dart';
+import 'plan_editor_screen.dart';
+import 'profile_screen.dart';
+import 'progress_screen.dart';
+import 'swap_exercise_screen.dart';
+import 'today_workout_screen.dart';
+import 'train_screen.dart';
+import 'workout_complete_screen.dart';
+import 'workout_screen.dart';
+
+/// The 5 bottom-bar tabs (same order as [FormaBottomNav]):
+/// 0 Home, 1 Workouts, 2 AI Chat, 3 Progress, 4 More.
+/// Profile, Nutrition and Gym Crew open from More (or Home) as pages.
+///
+/// The shell owns one controller per feature. They live exactly as long as
+/// the signed-in user (the gate gives the shell a key per user id), so after
+/// a logout nothing of the previous account is left in memory.
+class MainShell extends StatefulWidget {
+  final AppServices services;
+  final UserModel user;
+  const MainShell({super.key, required this.services, required this.user});
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
+  int _index = FormaBottomNav.homeIndex;
+
+  late final WorkoutPlanController _plan =
+      WorkoutPlanController(widget.services.workout);
+  late final NutritionController _nutrition =
+      NutritionController(widget.services.nutrition);
+  late final ProgressController _progress =
+      ProgressController(widget.services.progress);
+  late final GroupsController _groups =
+      GroupsController(widget.services.groups);
+
+  UserProfile? _profile;
+
+  UserModel get _user => widget.user;
+  AppServices get _s => widget.services;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _plan.addListener(_showPlanSyncError);
+    _plan.load();
+    _nutrition.load();
+    _progress.load();
+    _loadProfile();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _plan.removeListener(_showPlanSyncError);
+    _plan.dispose();
+    _nutrition.dispose();
+    _progress.dispose();
+    _groups.dispose();
+    super.dispose();
+  }
+
+  /// Coming back to the app (maybe the next morning): refresh today.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _nutrition.load();
+      _plan.reloadStats();
+    }
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final p = await _s.profile.me();
+      if (mounted) setState(() => _profile = p);
+    } on ApiException {
+      // Not critical: the app works without it (no equipment filter).
+    }
+  }
+
+  void _showPlanSyncError() {
+    final e = _plan.takeSyncError();
+    if (e == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save your change. $e')));
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _goTab(int i) {
+    setState(() => _index = i);
+    if (i == FormaBottomNav.progressIndex) _progress.load();
+    if (i == FormaBottomNav.homeIndex) _nutrition.load();
+  }
+
+  /// Used by pages pushed above the shell: close them, then switch tab.
+  void _backToTab(int i) {
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _goTab(i);
+  }
+
+  bool Function(ExerciseDef)? get _available => _profile?.equipmentAvailable;
+  GoalType get _goal => _profile?.goal ?? _progress.data.goal;
+
+  // ── Workout flow: Today -> Active -> (Swap | Complete) ──────────────
+  void _openWorkout() {
+    final plan = _plan.plan;
+    final day = DateTime.now().weekday;
+    final items = plan.exercisesOn(day);
+    if (items.isEmpty) {
+      _goTab(FormaBottomNav.workoutsIndex); // rest day: show the plan
+      return;
+    }
+    final muscles = plan.topMuscles(day, n: 2).map((m) => m.label).toList();
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => TodayWorkoutScreen(
+        dayTitle: plan.dayTitle(day),
+        heading: muscles.join(' and '),
+        time: '${plan.minutesOn(day)} min',
+        sets: '${plan.setsOn(day)}',
+        exercises: [
+          for (final e in items)
+            WorkoutExercise(e.exercise.name,
+                '${e.exercise.primary.label} · ${e.exercise.equipment.label}',
+                e.setsLabel),
+        ],
+        onBack: () => Navigator.of(ctx).pop(),
+        onStart: () => _openActiveWorkout(ctx, day),
+      ),
+    ));
+  }
+
+  /// Open the plan editor on [day] (null = today), optionally with the
+  /// exercise picker already open.
+  void _openPlanEditor(int? day, bool addExercise) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => PlanEditorScreen(
+        controller: _plan,
+        initialDay: day ?? DateTime.now().weekday,
+        openPickerOnStart: addExercise,
+        available: _available,
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
+  void _openActiveWorkout(BuildContext ctx, int day) {
+    final items = _plan.plan.exercisesOn(day);
+    final title = _plan.plan.dayTitle(day);
+    Navigator.of(ctx).push(MaterialPageRoute(
+      builder: (c) => WorkoutScreen(
+        plan: items,
+        onBack: () => Navigator.of(c).pop(),
+        onSwap: (current) => _pickAlternative(c, current),
+        onFinish: (logged, seconds) async {
+          final result = await _s.workout.saveLog(WorkoutSessionLog(
+            title: title,
+            date: DateTime.now(),
+            durationSeconds: seconds,
+            exercises: logged,
+          ));
+          // Everything that depends on a finished workout is refreshed.
+          _plan.reloadStats();
+          _nutrition.load();
+          _progress.load();
+          if (c.mounted) _openWorkoutComplete(c, title, result);
+        },
+      ),
+    ));
+  }
+
+  /// Asks the server for alternatives; if it has none (or fails) falls back
+  /// to other exercises for the same muscle from the built-in library.
+  Future<ExerciseDef?> _pickAlternative(
+      BuildContext ctx, ExerciseDef current) async {
+    List<ExerciseAlternative> alts = const [];
+    try {
+      alts = await _s.workout.alternatives(current.id);
+    } on ApiException {
+      alts = const [];
+    }
+    alts = alts.where((a) => a.exercise.id != current.id).toList();
+    if (alts.isEmpty) {
+      alts = [
+        for (final e in ExerciseLibrary.all)
+          if (e.primary == current.primary &&
+              e.id != current.id &&
+              (_available?.call(e) ?? true))
+            ExerciseAlternative(e, '', '')
+      ];
+    }
+    if (alts.isEmpty) {
+      _toast('No alternatives found for ${current.name}.');
+      return null;
+    }
+    if (!ctx.mounted) return null;
+    return Navigator.of(ctx).push<ExerciseDef>(MaterialPageRoute(
+      builder: (c) => SwapExerciseScreen(
+        replacing: current.name,
+        alternatives: alts,
+        onBack: () => Navigator.of(c).pop(),
+        onConfirm: (a) => Navigator.of(c).pop(a.exercise),
+      ),
+    ));
+  }
+
+  void _openWorkoutComplete(
+      BuildContext ctx, String title, WorkoutLogResult r) {
+    String clock(int secs) =>
+        '${(secs ~/ 60).toString().padLeft(2, '0')}:${(secs % 60).toString().padLeft(2, '0')}';
+    String thousands(int v) {
+      final s = v.toString();
+      final b = StringBuffer();
+      for (var i = 0; i < s.length; i++) {
+        if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+        b.write(s[i]);
+      }
+      return b.toString();
+    }
+
+    Navigator.of(ctx).pushReplacement(MaterialPageRoute(
+      builder: (c) => WorkoutCompleteScreen(
+        userName: _user.firstName,
+        workoutName: title,
+        time: clock(r.durationSeconds),
+        volume: '${thousands(r.volumeKg.round())} kg',
+        sets: '${r.sets}',
+        newPrs: '${r.newPrs.length}',
+        onShareToGroup: () {
+          Navigator.of(c).popUntil((x) => x.isFirst);
+          _openGroups();
+        },
+        onBackToDashboard: () => _backToTab(FormaBottomNav.homeIndex),
+      ),
+    ));
+  }
+
+  // ── Pages opened from Home / More ───────────────────────────────────
+  void _openProfile() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => ListenableBuilder(
+        listenable: _plan,
+        builder: (_, _) => ProfileScreen(
+          user: _user,
+          levelAndGoal: _profile?.levelAndGoal ?? '',
+          streakDays: _plan.stats.streakDays,
+          workouts: _plan.stats.totalWorkouts,
+          onBack: () => Navigator.of(ctx).pop(),
+        ),
+      ),
+    ));
+  }
+
+  void _openNutrition() {
+    _nutrition.load();
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => NutritionScreen(
+        controller: _nutrition,
+        onBack: () => Navigator.of(ctx).pop(),
+        onSuggestDinner: () => _backToTab(FormaBottomNav.coachIndex),
+      ),
+    ));
+  }
+
+  void _openGroups() {
+    _groups.load();
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => GroupsScreen(
+        controller: _groups,
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
+  /// A real page instead of a SnackBar for features that are not built yet.
+  void _comingSoon(String title, IconData icon) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => ComingSoonScreen(
+        title: title,
+        icon: icon,
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
+  Future<void> _logOut() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('You will need to log in again.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Log out')),
+        ],
+      ),
+    );
+    if (ok == true) await _s.session.logout();
+    // The gate shows the login flow and clears every pushed page.
+  }
+
+  String _homeWorkoutTitle() {
+    final plan = _plan.plan;
+    final day = DateTime.now().weekday;
+    if (!plan.isTrainingDay(day)) return 'Rest day';
+    return plan.topMuscles(day, n: 2).map((m) => m.label).join(' & ');
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([_plan, _nutrition, _progress]),
+        builder: (_, _) => _buildTabs(),
+      );
+
+  Widget _buildTabs() {
+    final today = DateTime.now().weekday;
+    final day = _nutrition.day;
+    final goal = day.goal;
+    final nutritionFailed = _nutrition.status == LoadStatus.error;
+
+    // Every tab keeps its own ScaffoldMessenger. Tabs live side by side in an
+    // IndexedStack, and with a shared messenger one SnackBar was built in all
+    // five Scaffolds at once.
+    final tabs = <Widget>[
+      HomeScreen(
+        user: _user,
+        navIndex: FormaBottomNav.homeIndex,
+        onNavTap: _goTab,
+        calorieGoal: goal.calories,
+        eaten: day.eatenKcal,
+        protein: day.protein,
+        proteinTarget: goal.proteinG,
+        carbs: day.carbs,
+        carbsTarget: goal.carbsG,
+        fat: day.fat,
+        fatTarget: goal.fatG,
+        waterLiters: day.waterL,
+        waterGoalLiters: goal.waterL,
+        burned: day.burnedKcal,
+        workoutTitle: _homeWorkoutTitle(),
+        exerciseCount: _plan.plan.exercisesOn(today).length,
+        workoutMinutes: _plan.plan.minutesOn(today),
+        workoutDone: _plan.completedDays.contains(today),
+        onStartWorkout: _openWorkout,
+        onOpenNutrition: _openNutrition,
+        onWaterTap: _openNutrition,
+        onChatWithCoach: () => _goTab(FormaBottomNav.coachIndex),
+        onProfileTap: _openProfile,
+        onAddFood: _nutrition.addFood,
+        loadError: nutritionFailed ? _nutrition.error : null,
+        onRetry: _nutrition.load,
+      ),
+      TrainScreen(
+        controller: _plan,
+        goal: _goal,
+        available: _available,
+        navIndex: FormaBottomNav.workoutsIndex,
+        onNavTap: _goTab,
+        onOpenWorkout: _openWorkout,
+        onEditPlan: _openPlanEditor,
+      ),
+      CoachScreen(
+        user: _user,
+        navIndex: FormaBottomNav.coachIndex,
+        onNavTap: _goTab,
+        onAskCoach: _s.coach.chat,
+      ),
+      ProgressScreen(
+        data: _progress.data,
+        loading: _progress.status == LoadStatus.idle ||
+            _progress.status == LoadStatus.loading,
+        error: _progress.status == LoadStatus.error ? _progress.error : null,
+        onRetry: _progress.load,
+        onLogWeight: _progress.logWeight,
+        navIndex: FormaBottomNav.progressIndex,
+        onNavTap: _goTab,
+        onAskCoach: () => _goTab(FormaBottomNav.coachIndex),
+      ),
+      MoreScreen(
+        user: _user,
+        navIndex: FormaBottomNav.moreIndex,
+        onNavTap: _goTab,
+        onOpenProfile: _openProfile,
+        onOpenNutrition: _openNutrition,
+        onOpenGroups: _openGroups,
+        onGoalsAndPlan: () => _comingSoon('Goals and plan', Icons.flag_outlined),
+        onNotifications: () =>
+            _comingSoon('Notifications', Icons.notifications_none_rounded),
+        onUnitsAndLanguage: () =>
+            _comingSoon('Units and language', Icons.language_rounded),
+        onLogOut: _logOut,
+      ),
+    ];
+
+    return IndexedStack(
+      index: _index,
+      children: [for (final t in tabs) ScaffoldMessenger(child: t)],
+    );
+  }
+}

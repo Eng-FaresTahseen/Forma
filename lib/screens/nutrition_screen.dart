@@ -1,14 +1,12 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
-
-class MealEntry {
-  final String name;
-  final String items;
-  final int kcal;
-  const MealEntry(this.name, this.items, this.kcal);
-}
+import '../models/nutrition_models.dart';
+import '../state/load_status.dart';
+import '../state/nutrition_controller.dart';
+import 'add_food_sheet.dart';
 
 class MacroEntry {
   final String label;
@@ -17,47 +15,27 @@ class MacroEntry {
   const MacroEntry(this.label, this.current, this.target);
 }
 
-class NutritionScreen extends StatefulWidget {
-  final int calorieGoal;
-  final List<MealEntry> meals;
-  final List<MacroEntry> macros;
-  final double waterLiters;
-  final double waterGoalLiters;
+/// Today's food, macros and water. Everything comes from [controller]
+/// (GET /api/nutrition/summary) and every change goes back through it.
+class NutritionScreen extends StatelessWidget {
+  final NutritionController controller;
   final VoidCallback? onBack;
-  final ValueChanged<MealEntry>? onAddMeal;
   final VoidCallback? onSuggestDinner;
+
+  /// Set when shown as a tab: adds the bottom bar, hides Back.
+  final ValueChanged<int>? onNavTap;
+  final int navIndex;
 
   const NutritionScreen({
     super.key,
-    this.calorieGoal = 2200,
-    this.meals = const [
-      MealEntry('Breakfast', 'Oats, eggs, banana', 520),
-      MealEntry('Lunch', 'Chicken, rice, salad', 640),
-      MealEntry('Dinner', 'Nothing logged yet', 0),
-      MealEntry('Snacks', 'Shake, yogurt, nuts', 480),
-    ],
-    this.macros = const [
-      MacroEntry('Protein', 112, 150),
-      MacroEntry('Carbs', 170, 240),
-      MacroEntry('Fat', 48, 70),
-    ],
-    this.waterLiters = 1.5,
-    this.waterGoalLiters = 3,
+    required this.controller,
     this.onBack,
-    this.onAddMeal,
     this.onSuggestDinner,
+    this.onNavTap,
+    this.navIndex = FormaBottomNav.moreIndex,
   });
 
-  @override
-  State<NutritionScreen> createState() => _NutritionScreenState();
-}
-
-class _NutritionScreenState extends State<NutritionScreen> {
   static const double _glass = 0.25;
-  late double _water = widget.waterLiters;
-
-  int get _eaten => widget.meals.fold(0, (sum, m) => sum + m.kcal);
-  int get _left => math.max(0, widget.calorieGoal - _eaten);
 
   String _fmt(double v) {
     var s = v.toStringAsFixed(2);
@@ -66,40 +44,80 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return s;
   }
 
-  void _addGlass() {
-    setState(() => _water = math.min(widget.waterGoalLiters, _water + _glass));
+  /// Runs an API action and shows the server's message if it fails.
+  Future<void> _run(BuildContext context, Future<void> Function() job) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await job();
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final progress = widget.calorieGoal == 0 ? 0.0 : _eaten / widget.calorieGoal;
-
     return FormaScaffold(
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          Row(
-            children: [
+      bottom: onNavTap == null
+          ? null
+          : FormaBottomNav(currentIndex: navIndex, onTap: onNavTap),
+      body: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => _content(context),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final day = controller.day;
+    final goal = day.goal;
+    final progress = goal.calories == 0 ? 0.0 : day.eatenKcal / goal.calories;
+    final macros = [
+      MacroEntry('Protein', day.protein, goal.proteinG),
+      MacroEntry('Carbs', day.carbs, goal.carbsG),
+      MacroEntry('Fat', day.fat, goal.fatG),
+    ];
+    final loading = controller.status == LoadStatus.loading &&
+        day.goal.calories == 0 &&
+        day.foods.isEmpty;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        Row(
+          children: [
+            if (onNavTap == null)
               FormaSquareIconButton(
                 icon: Icons.arrow_back_ios_new_rounded,
-                onTap: widget.onBack ?? () => Navigator.maybePop(context),
+                onTap: onBack ?? () => Navigator.maybePop(context),
+              )
+            else
+              const SizedBox(width: 48),
+            Expanded(
+              child: Center(
+                child: Text('Nutrition',
+                    style:
+                        formaText(20, FontWeight.w800, AppColors.textPrimary)),
               ),
-              Expanded(
-                child: Center(
-                  child: Text('Nutrition',
-                      style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
-                ),
-              ),
-              SizedBox(
-                width: 48,
-                child: Text('Today',
-                    textAlign: TextAlign.right,
-                    style: formaText(14, FontWeight.w500, AppColors.textMuted)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
+            ),
+            SizedBox(
+              width: 48,
+              child: Text('Today',
+                  textAlign: TextAlign.right,
+                  style: formaText(14, FontWeight.w500, AppColors.textMuted)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (loading)
+          const Padding(
+            padding: EdgeInsets.only(top: 80),
+            child: FormaLoading(label: 'Loading your day'),
+          )
+        else if (controller.status == LoadStatus.error)
+          FormaRetryBanner(
+              message: controller.error ?? 'Could not load nutrition.',
+              onRetry: controller.load)
+        else ...[
           FormaPanel(
             highlighted: true,
             padding: const EdgeInsets.all(18),
@@ -121,7 +139,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text('$_left',
+                            Text('${day.remainingKcal}',
                                 style: formaText(
                                     30, FontWeight.w800, AppColors.primary)),
                             Text('left',
@@ -137,9 +155,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 Expanded(
                   child: Column(
                     children: [
-                      for (final m in widget.macros) ...[
-                        _MacroRow(macro: m),
-                        if (m != widget.macros.last) const SizedBox(height: 12),
+                      for (var i = 0; i < macros.length; i++) ...[
+                        _MacroRow(macro: macros[i]),
+                        if (i != macros.length - 1) const SizedBox(height: 12),
                       ],
                     ],
                   ),
@@ -148,45 +166,17 @@ class _NutritionScreenState extends State<NutritionScreen> {
             ),
           ),
           const SizedBox(height: 12),
-
-          for (final meal in widget.meals) ...[
-            FormaPanel(
-              padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(meal.name,
-                            style: formaText(
-                                20, FontWeight.w800, AppColors.textPrimary)),
-                        const SizedBox(height: 2),
-                        Text(meal.items,
-                            style: formaText(
-                                14, FontWeight.w400, AppColors.textMuted)),
-                      ],
-                    ),
-                  ),
-                  Text('${meal.kcal} kcal',
-                      style: formaText(16, FontWeight.w800, AppColors.textPrimary)),
-                  const SizedBox(width: 12),
-                  _AddButton(onTap: () {
-                    if (widget.onAddMeal != null) {
-                      widget.onAddMeal!(meal);
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                            content: Text('Add food to ${meal.name} (coming soon)')),
-                      );
-                    }
-                  }),
-                ],
-              ),
+          for (final type in MealType.values) ...[
+            _MealCard(
+              type: type,
+              foods: [for (final f in day.foods) if (f.meal == type) f],
+              onAdd: () => showAddFoodSheet(context,
+                  initialMeal: type, onSave: controller.addFood),
+              onRemove: (f) =>
+                  _run(context, () => controller.removeFood(f.id)),
             ),
             const SizedBox(height: 12),
           ],
-
           FormaPanel(
             padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
             child: Row(
@@ -196,11 +186,12 @@ class _NutritionScreenState extends State<NutritionScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Water',
-                          style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
+                          style: formaText(
+                              20, FontWeight.w800, AppColors.textPrimary)),
                       const SizedBox(height: 2),
-                      Text('${_fmt(_water)} of ${_fmt(widget.waterGoalLiters)} L',
-                          style:
-                              formaText(14, FontWeight.w400, AppColors.textMuted)),
+                      Text('${_fmt(day.waterL)} of ${_fmt(goal.waterL)} L',
+                          style: formaText(
+                              14, FontWeight.w400, AppColors.textMuted)),
                     ],
                   ),
                 ),
@@ -209,10 +200,11 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   borderRadius: BorderRadius.circular(24),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(24),
-                    onTap: _addGlass,
+                    onTap: () =>
+                        _run(context, () => controller.addWater(_glass)),
                     child: Padding(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 14),
                       child: Text('Add glass',
                           style: formaText(
                               15, FontWeight.w800, AppColors.onPrimary)),
@@ -223,12 +215,11 @@ class _NutritionScreenState extends State<NutritionScreen> {
             ),
           ),
           const SizedBox(height: 12),
-
           Material(
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(24),
-              onTap: widget.onSuggestDinner,
+              onTap: onSuggestDinner,
               child: FormaPanel(
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                 child: Row(
@@ -255,6 +246,79 @@ class _NutritionScreenState extends State<NutritionScreen> {
               ),
             ),
           ),
+        ],
+      ],
+    );
+  }
+}
+
+class _MealCard extends StatelessWidget {
+  final MealType type;
+  final List<FoodLog> foods;
+  final VoidCallback onAdd;
+  final ValueChanged<FoodLog> onRemove;
+  const _MealCard({
+    required this.type,
+    required this.foods,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final total = foods.fold(0, (a, f) => a + f.kcal);
+    return FormaPanel(
+      padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(type.label,
+                        style: formaText(
+                            20, FontWeight.w800, AppColors.textPrimary)),
+                    if (foods.isEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text('Nothing logged yet',
+                          style: formaText(
+                              14, FontWeight.w400, AppColors.textMuted)),
+                    ],
+                  ],
+                ),
+              ),
+              Text('$total kcal',
+                  style: formaText(16, FontWeight.w800, AppColors.textPrimary)),
+              const SizedBox(width: 12),
+              _AddButton(onTap: onAdd),
+            ],
+          ),
+          for (final f in foods) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(f.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: formaText(
+                          15, FontWeight.w500, AppColors.textPrimary)),
+                ),
+                Text('${f.kcal} kcal',
+                    style:
+                        formaText(14, FontWeight.w500, AppColors.textMuted)),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Remove',
+                  onPressed: () => onRemove(f),
+                  icon: const Icon(Icons.close_rounded,
+                      size: 18, color: AppColors.textMuted),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

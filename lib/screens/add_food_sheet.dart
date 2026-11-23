@@ -1,31 +1,38 @@
 import 'package:flutter/material.dart';
-import '../../models/food_entry.dart';
-import '../theme/app_colors.dart';
-import 'forma_ui.dart';
+import '../core/network/api_exception.dart';
+import '../core/theme/app_colors.dart';
+import '../core/widgets/forma_ui.dart';
+import '../models/nutrition_models.dart';
 
-/// Opens the "Add food" bottom sheet. Returns null if the user closes it.
-/// [initialMeal] pre-selects the meal chip ("Dinner", "Snacks"...).
-Future<FoodEntry?> showAddFoodSheet(BuildContext context, {String? initialMeal}) {
-  return showModalBottomSheet<FoodEntry>(
+/// Opens the "Add food" sheet. [onSave] does the real work (API call); the
+/// sheet shows a spinner while it runs, shows the server's error if it fails,
+/// and only closes when it succeeded. Returns true if a food was saved.
+Future<bool> showAddFoodSheet(
+  BuildContext context, {
+  required Future<void> Function(NewFood food) onSave,
+  MealType initialMeal = MealType.lunch,
+}) async {
+  final saved = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => AddFoodSheet(initialMeal: initialMeal),
+    builder: (_) => _AddFoodSheet(onSave: onSave, initialMeal: initialMeal),
   );
+  return saved ?? false;
 }
 
-// ───────────────────────── Add food bottom sheet ─────────────────────────
 
-class AddFoodSheet extends StatefulWidget {
-  final String? initialMeal;
-  const AddFoodSheet({super.key, this.initialMeal});
+class _AddFoodSheet extends StatefulWidget {
+  final Future<void> Function(NewFood) onSave;
+  final MealType initialMeal;
+  const _AddFoodSheet({required this.onSave, required this.initialMeal});
 
   @override
-  State<AddFoodSheet> createState() => _AddFoodSheetState();
+  State<_AddFoodSheet> createState() => _AddFoodSheetState();
 }
 
-class _AddFoodSheetState extends State<AddFoodSheet> {
-  static const _meals = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+class _AddFoodSheetState extends State<_AddFoodSheet> {
+  static const _meals = MealType.values;
 
   final _name = TextEditingController();
   final _kcal = TextEditingController();
@@ -33,15 +40,9 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
   final _carbs = TextEditingController();
   final _fat = TextEditingController();
 
-  late int _meal = _initialIndex();
-
-  int _initialIndex() {
-    final m = widget.initialMeal;
-    if (m == null) return 1;
-    final i = _meals.indexWhere((e) => m.startsWith(e));
-    return i == -1 ? 1 : i;
-  }
+  late int _meal = MealType.values.indexOf(widget.initialMeal);
   String? _error;
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -56,25 +57,40 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
   double _num(TextEditingController c) =>
       double.tryParse(c.text.trim()) ?? 0;
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_saving) return;
     final name = _name.text.trim();
     final kcal = int.tryParse(_kcal.text.trim()) ?? 0;
     if (name.isEmpty) {
       setState(() => _error = 'Enter the food name');
       return;
     }
-    if (kcal <= 0) {
-      setState(() => _error = 'Enter the calories');
+    if (kcal <= 0 || kcal > 10000) {
+      setState(() => _error = 'Enter the calories (1 - 10000)');
       return;
     }
-    Navigator.of(context).pop(FoodEntry(
-      name: name,
-      meal: _meals[_meal],
-      kcal: kcal,
-      protein: _num(_protein),
-      carbs: _num(_carbs),
-      fat: _num(_fat),
-    ));
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.onSave(NewFood(
+        name: name,
+        meal: _meals[_meal],
+        kcal: kcal,
+        proteinG: _num(_protein),
+        carbsG: _num(_carbs),
+        fatG: _num(_fat),
+      ));
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = e.message;
+        });
+      }
+    }
   }
 
   @override
@@ -123,7 +139,7 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 10),
-                          child: Text(_meals[i],
+                          child: Text(_meals[i].label,
                               style: formaText(
                                   14,
                                   FontWeight.w800,
@@ -171,12 +187,10 @@ class _AddFoodSheetState extends State<AddFoodSheet> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!,
-                    style: formaText(13, FontWeight.w600,
-                        Theme.of(context).colorScheme.error)),
+                FormaErrorBanner(_error!),
               ],
               const SizedBox(height: 20),
-              FormaPrimaryButton(label: 'Add food', onTap: _submit),
+              FormaPrimaryButton(label: 'Add food', loading: _saving, onTap: _saving ? null : _submit),
             ],
           ),
         ),

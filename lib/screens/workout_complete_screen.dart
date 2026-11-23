@@ -3,25 +3,27 @@ import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 
 class WorkoutCompleteScreen extends StatelessWidget {
+  /// First name of the signed-in user (UserModel.firstName).
   final String userName;
   final String workoutName;
   final String time;
   final String volume;
   final String sets;
   final String newPrs;
-  final String crewMessage;
+  /// Shown in the Gym Crew card; null hides the card (not in a crew).
+  final String? crewMessage;
   final VoidCallback? onShareToGroup;
   final VoidCallback? onBackToDashboard;
 
   const WorkoutCompleteScreen({
     super.key,
-    this.userName = 'Fares',
-    this.workoutName = 'Push Day',
-    this.time = '52:10',
-    this.volume = '6,840 kg',
-    this.sets = '18',
-    this.newPrs = '1',
-    this.crewMessage = '+120 pts, you are now 1st',
+    required this.userName,
+    required this.workoutName,
+    required this.time,
+    required this.volume,
+    required this.sets,
+    required this.newPrs,
+    this.crewMessage,
     this.onShareToGroup,
     this.onBackToDashboard,
   });
@@ -75,6 +77,7 @@ class WorkoutCompleteScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
+            if (crewMessage != null) ...[
             FormaPanel(
               highlighted: true,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -85,11 +88,12 @@ class WorkoutCompleteScreen extends StatelessWidget {
                       style: formaText(12, FontWeight.w700, AppColors.textMuted,
                           ls: 1.2)),
                   const SizedBox(height: 4),
-                  Text(crewMessage,
+                  Text(crewMessage!,
                       style: formaText(17, FontWeight.w700, AppColors.textPrimary)),
                 ],
               ),
             ),
+            ],
             const SizedBox(height: 16),
             FormaSecondaryButton(label: 'Share to group', onTap: onShareToGroup),
             const SizedBox(height: 14),

@@ -1,14 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
-
-class ExerciseAlternative {
-  final String name;
-  final String equipment;
-  final String note;
-  final String match;
-  const ExerciseAlternative(this.name, this.equipment, this.note, this.match);
-}
+import '../models/workout_models.dart';
 
 /// swap the current exercise for an alternative.
 class SwapExerciseScreen extends StatefulWidget {
@@ -21,16 +14,9 @@ class SwapExerciseScreen extends StatefulWidget {
 
   const SwapExerciseScreen({
     super.key,
-    this.replacing = 'Bench Press',
+    required this.replacing,
     this.reasons = const ['Bench is taken', 'No barbell', 'Injury'],
-    this.alternatives = const [
-      ExerciseAlternative('Dumbbell Press', 'Dumbbells',
-          'Closest movement. Try 3 x 10.', '94% match'),
-      ExerciseAlternative('Machine Chest Press', 'Machine',
-          'Stable and easy to load.', '88% match'),
-      ExerciseAlternative('Push-ups', 'Bodyweight',
-          'Add a pause for more difficulty.', '75% match'),
-    ],
+    required this.alternatives,
     this.onBack,
     this.onConfirm,
     this.onReasonChanged,
@@ -67,7 +53,7 @@ class _SwapExerciseScreenState extends State<SwapExerciseScreen> {
             ),
             const SizedBox(height: 26),
             Text('Replace ${widget.replacing}',
-                style: formaText(34, FontWeight.w800, AppColors.textPrimary,
+                style: formaText(36, FontWeight.w800, AppColors.textPrimary,
                     ls: -0.5)),
             const SizedBox(height: 6),
             Text('Same muscle group, different equipment.',
@@ -79,7 +65,7 @@ class _SwapExerciseScreenState extends State<SwapExerciseScreen> {
                 children: [
                   for (var i = 0; i < widget.reasons.length; i++) ...[
                     if (i > 0) const SizedBox(width: 10),
-                    _Pill(
+                    FormaPill(unselected: AppColors.surfaceHigh, 
                       label: widget.reasons[i],
                       selected: i == _reason,
                       onTap: () {
@@ -110,34 +96,6 @@ class _SwapExerciseScreenState extends State<SwapExerciseScreen> {
               onTap: () => widget.onConfirm?.call(chosen),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _Pill(
-      {required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.primary : AppColors.surfaceHigh,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 17),
-          child: Text(label,
-              style: formaText(
-                  16,
-                  FontWeight.w800,
-                  selected ? AppColors.onPrimary : AppColors.textPrimary)),
         ),
       ),
     );
@@ -181,6 +139,7 @@ class _AlternativeCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (alt.match.isNotEmpty)
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

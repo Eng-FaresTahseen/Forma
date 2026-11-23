@@ -1,11 +1,25 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import 'app/app_root.dart';
+import 'core/network/api_config.dart';
 import 'core/theme/app_theme.dart';
-import 'data/auth_repository.dart';
-import 'state/app_session.dart';
+import 'screens/auth_flow.dart';
+import 'screens/main_shell.dart';
+import 'screens/onboarding_flow.dart';
+import 'screens/splash_screen.dart';
+import 'state/app_services.dart';
+import 'state/session_controller.dart';
 
-void main() => runApp(const FormaApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Tokens must never travel over plain http in a real build.
+  if (kReleaseMode && !ApiConfig.baseUrl.startsWith('https://')) {
+    throw StateError(
+        'Release builds must use https. Build with '
+        '--dart-define=API_BASE_URL=https://your-domain');
+  }
+  runApp(const FormaApp());
+}
 
 class FormaApp extends StatefulWidget {
   const FormaApp({super.key});
@@ -15,13 +29,33 @@ class FormaApp extends StatefulWidget {
 }
 
 class _FormaAppState extends State<FormaApp> {
-  // Swap FakeAuthRepository for the Spring-backed repository when the API is ready.
-  late final AppSession _session = AppSession(FakeAuthRepository());
+  final _navKey = GlobalKey<NavigatorState>();
+  late final AppServices _services = AppServices.create();
+  SessionStatus? _lastStatus;
+
+  @override
+  void initState() {
+    super.initState();
+    _services.session.addListener(_onSessionChanged);
+    _services.session.boot();
+  }
 
   @override
   void dispose() {
-    _session.dispose();
+    _services.session.removeListener(_onSessionChanged);
     super.dispose();
+  }
+
+  /// When the session changes (login, logout, expired refresh token) the gate
+  /// swaps the root screen. Pages that were pushed on top (login form,
+  /// profile, a workout in progress...) must go away too.
+  void _onSessionChanged() {
+    final s = _services.session.status;
+    if (s == _lastStatus) return;
+    _lastStatus = s;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _navKey.currentState?.popUntil((r) => r.isFirst);
+    });
   }
 
   @override
@@ -30,7 +64,42 @@ class _FormaAppState extends State<FormaApp> {
       title: 'Forma',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
-      home: AppRoot(session: _session),
+      navigatorKey: _navKey,
+      home: _SessionGate(services: _services),
+    );
+  }
+}
+
+/// Decides what the user sees from the session state:
+/// unknown -> splash, signed out -> welcome/login, new account -> onboarding,
+/// signed in -> the app.
+class _SessionGate extends StatelessWidget {
+  final AppServices services;
+  const _SessionGate({required this.services});
+
+  @override
+  Widget build(BuildContext context) {
+    final session = services.session;
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        switch (session.status) {
+          case SessionStatus.unknown:
+            return SplashScreen(error: session.bootError, onRetry: session.boot);
+          case SessionStatus.unauthenticated:
+            return AuthFlow(session: session);
+          case SessionStatus.onboarding:
+            return OnboardingFlow(
+                key: ValueKey('onboarding-${session.user?.id}'),
+                session: session,
+                profile: services.profile);
+          case SessionStatus.authenticated:
+            return MainShell(
+                key: ValueKey('shell-${session.user!.id}'),
+                services: services,
+                user: session.user!);
+        }
+      },
     );
   }
 }

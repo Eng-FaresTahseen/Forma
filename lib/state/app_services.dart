@@ -1,0 +1,41 @@
+import '../core/network/api_client.dart';
+import '../core/network/token_storage.dart';
+import '../data/auth_repository.dart';
+import '../data/coach_repository.dart';
+import '../data/groups_repository.dart';
+import '../data/nutrition_repository.dart';
+import '../data/profile_repository.dart';
+import '../data/progress_repository.dart';
+import '../data/workout_repository.dart';
+import 'session_controller.dart';
+
+/// Builds every long-lived object once, at app start (simple manual DI).
+class AppServices {
+  AppServices._(this.tokens, this.api)
+      : auth = AuthRepository(api, tokens),
+        profile = ProfileRepository(api),
+        workout = WorkoutRepository(api),
+        nutrition = NutritionRepository(api),
+        progress = ProgressRepository(api),
+        coach = CoachRepository(api),
+        groups = GroupsRepository(api) {
+    session = SessionController(auth, () => tokens.hasSession);
+    api.onSessionExpired = session.expire;
+  }
+
+  factory AppServices.create() {
+    final tokens = TokenStorage();
+    return AppServices._(tokens, ApiClient(tokens: tokens));
+  }
+
+  final TokenStorage tokens;
+  final ApiClient api;
+  final AuthRepository auth;
+  final ProfileRepository profile;
+  final WorkoutRepository workout;
+  final NutritionRepository nutrition;
+  final ProgressRepository progress;
+  final CoachRepository coach;
+  final GroupsRepository groups;
+  late final SessionController session;
+}

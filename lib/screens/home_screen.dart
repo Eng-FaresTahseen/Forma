@@ -1,13 +1,14 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
-import '../core/widgets/add_food_sheet.dart';
 import '../core/widgets/forma_ui.dart';
-import '../models/food_entry.dart';
+import '../models/nutrition_models.dart';
+import '../models/user_model.dart';
+import 'add_food_sheet.dart';
 
 /// Home dashboard (new design).
 class HomeScreen extends StatefulWidget {
-  final String userName;
+  final UserModel user;
   final ImageProvider? avatar; // e.g. AssetImage('assets/images/me.jpg')
 
   final int calorieGoal;
@@ -32,13 +33,21 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback? onOpenNutrition;
   final VoidCallback? onWaterTap;
   final VoidCallback? onBurnedTap;
-  final ValueChanged<FoodEntry>? onFoodAdded;
+  /// Saves a food (API). Throws on failure (the sheet shows the message).
+  final Future<void> Function(NewFood food)? onAddFood;
+
+  /// Today's workout is already logged.
+  final bool workoutDone;
+
+  /// Shown instead of the cards when the first load failed.
+  final String? loadError;
+  final VoidCallback? onRetry;
   final ValueChanged<int>? onNavTap;
   final int navIndex;
 
   const HomeScreen({
     super.key,
-    this.userName = 'Fares',
+    required this.user,
     this.avatar,
     this.calorieGoal = 2400,
     this.eaten = 1650,
@@ -61,9 +70,12 @@ class HomeScreen extends StatefulWidget {
     this.onOpenNutrition,
     this.onWaterTap,
     this.onBurnedTap,
-    this.onFoodAdded,
+    this.onAddFood,
+    this.workoutDone = false,
+    this.loadError,
+    this.onRetry,
     this.onNavTap,
-    this.navIndex = 0,
+    this.navIndex = FormaBottomNav.homeIndex,
   });
 
   @override
@@ -71,7 +83,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Values come from the parent (AppSession), so Home and Nutrition always match.
   int get _eaten => widget.eaten;
   double get _protein => widget.protein;
   double get _carbs => widget.carbs;
@@ -84,19 +95,6 @@ class _HomeScreenState extends State<HomeScreen> {
     if (h < 12) return 'Good morning';
     if (h < 18) return 'Good afternoon';
     return 'Good evening';
-  }
-
-  String get _initials {
-    final parts = widget.userName
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) {
-      return parts.first.substring(0, math.min(2, parts.first.length)).toUpperCase();
-    }
-    return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 
   String _n(int v) {
@@ -115,17 +113,31 @@ class _HomeScreenState extends State<HomeScreen> {
   double _ratio(num a, num b) => b == 0 ? 0 : (a / b).toDouble();
 
   Future<void> _openAddFood() async {
-    final entry = await showAddFoodSheet(context);
-    if (entry == null || !mounted) return;
-    widget.onFoodAdded?.call(entry);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${entry.name} added to ${entry.meal}')),
+    final save = widget.onAddFood;
+    if (save == null) return;
+    final saved = await showAddFoodSheet(context, onSave: save);
+    if (!saved || !mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Food added')));
+  }
+
+  void _showBurned() {
+    final custom = widget.onBurnedTap;
+    if (custom != null) return custom();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _BurnedSheet(eaten: _eaten, burned: widget.burned),
     );
   }
 
   Widget _insightText() {
     final base = formaText(16, FontWeight.w400, AppColors.textPrimary, h: 1.4);
     if (widget.insight != null) return Text(widget.insight!, style: base);
+    if (widget.proteinTarget <= 0) {
+      return Text('Log your first meal and I will track your protein.',
+          style: base);
+    }
     final gap = (widget.proteinTarget - _protein).round();
     if (gap <= 0) {
       return Text('Great job! You hit your protein target today.', style: base);
@@ -155,20 +167,32 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: formaText(26, FontWeight.w800, AppColors.primary,
                       ls: 1.2)),
               const Spacer(),
-              _Avatar(
-                  initials: _initials,
+              FormaAvatar(
+                  initials: widget.user.initials,
                   image: widget.avatar,
+                  ring: true,
                   onTap: widget.onProfileTap),
             ],
           ),
           const SizedBox(height: 14),
-          Text('$_greeting!',
-              style: formaText(42, FontWeight.w800, AppColors.textPrimary,
-                  ls: -1)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text('$_greeting, ${widget.user.firstName}!',
+                style: formaText(42, FontWeight.w800, AppColors.textPrimary,
+                    ls: -1)),
+          ),
           const SizedBox(height: 2),
           Text('Ready to reach your goals?',
               style: formaText(18, FontWeight.w400, AppColors.textMuted)),
           const SizedBox(height: 20),
+
+          if (widget.loadError != null) ...[
+            FormaRetryBanner(
+                message: widget.loadError!,
+                onRetry: widget.onRetry ?? () {}),
+            const SizedBox(height: 16),
+          ],
 
           // ── Calories consumed ──
           GestureDetector(
@@ -320,7 +344,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                       shape: BoxShape.circle),
                                 ),
                                 const SizedBox(width: 6),
-                                Text('Upcoming',
+                                Text(
+                                    widget.workoutDone
+                                        ? 'Done'
+                                        : (widget.exerciseCount == 0
+                                            ? 'Rest'
+                                            : 'Upcoming'),
                                     style: formaText(13, FontWeight.w700,
                                         AppColors.primary)),
                               ],
@@ -339,7 +368,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           const Icon(Icons.schedule_rounded,
                               size: 18, color: AppColors.textMuted),
                           const SizedBox(width: 6),
-                          Text('${widget.workoutMinutes} min',
+                          Text(widget.workoutMinutes == 0 ? '-- min' : '${widget.workoutMinutes} min',
                               style: formaText(
                                   15, FontWeight.w500, AppColors.textMuted)),
                           Container(
@@ -360,7 +389,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       FractionallySizedBox(
                         widthFactor: 0.74,
                         alignment: Alignment.centerLeft,
-                        child: _StartButton(onTap: widget.onStartWorkout),
+                        child: _StartButton(
+                            label: widget.exerciseCount == 0
+                                ? 'Plan workout'
+                                : (widget.workoutDone
+                                    ? 'Train again'
+                                    : 'Start Workout'),
+                            onTap: widget.onStartWorkout),
                       ),
                     ],
                   ),
@@ -402,8 +437,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.local_fire_department_rounded,
                   iconColor: AppColors.primary,
                   label: 'Calories Burned',
-                  value: '${widget.burned} kcal',
-                  onTap: widget.onBurnedTap,
+                  value: '${_n(widget.burned)} kcal',
+                  onTap: _showBurned,
                 ),
               ),
             ],
@@ -470,59 +505,6 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 // ───────────────────────── Small widgets ─────────────────────────
-
-class _Avatar extends StatelessWidget {
-  final String initials;
-  final ImageProvider? image;
-  final VoidCallback? onTap;
-  const _Avatar({required this.initials, this.image, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: 58,
-        height: 58,
-        child: Stack(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.primary, width: 2),
-              ),
-              child: CircleAvatar(
-                backgroundColor: AppColors.surfaceHigh,
-                backgroundImage: image,
-                child: image == null
-                    ? Text(initials,
-                        style: formaText(
-                            16, FontWeight.w800, AppColors.textPrimary))
-                    : null,
-              ),
-            ),
-            Positioned(
-              right: 0,
-              bottom: 2,
-              child: Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.background, width: 2),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _AddFoodButton extends StatelessWidget {
   final VoidCallback onTap;
@@ -604,8 +586,9 @@ class _MacroCard extends StatelessWidget {
 }
 
 class _StartButton extends StatelessWidget {
+  final String label;
   final VoidCallback? onTap;
-  const _StartButton({this.onTap});
+  const _StartButton({required this.label, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -633,7 +616,7 @@ class _StartButton extends StatelessWidget {
                   const Icon(Icons.play_arrow_rounded,
                       color: AppColors.onPrimary, size: 26),
                   const SizedBox(width: 8),
-                  Text('Start Workout',
+                  Text(label,
                       style:
                           formaText(16, FontWeight.w800, AppColors.onPrimary)),
                 ],
@@ -646,6 +629,8 @@ class _StartButton extends StatelessWidget {
   }
 }
 
+/// Small stat tile (water, calories burned). Label and value always fit:
+/// both scale down instead of being cut with "...".
 class _InfoTile extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
@@ -662,35 +647,133 @@ class _InfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: FormaPanel(
-        padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-        child: Row(
-          children: [
-            Icon(icon, color: iconColor, size: 32),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: FormaPanel(
+          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Text(label,
-                      overflow: TextOverflow.ellipsis,
-                      style: formaText(13, FontWeight.w500, AppColors.textMuted)),
-                  const SizedBox(height: 2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(value,
-                        style: formaText(
-                            21, FontWeight.w800, AppColors.textPrimary)),
-                  ),
+                  Icon(icon, color: iconColor, size: 28),
+                  const Spacer(),
+                  if (onTap != null)
+                    const Icon(Icons.chevron_right_rounded,
+                        color: AppColors.textMuted, size: 22),
                 ],
               ),
+              const SizedBox(height: 10),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(label,
+                    maxLines: 1,
+                    style:
+                        formaText(14, FontWeight.w500, AppColors.textMuted)),
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(value,
+                    maxLines: 1,
+                    style:
+                        formaText(22, FontWeight.w800, AppColors.textPrimary)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens from the "Calories Burned" tile: eaten vs burned for today.
+class _BurnedSheet extends StatelessWidget {
+  final int eaten;
+  final int burned;
+  const _BurnedSheet({required this.eaten, required this.burned});
+
+  String _n(int v) {
+    final s = v.abs().toString();
+    final b = StringBuffer(v < 0 ? '-' : '');
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+      b.write(s[i]);
+    }
+    return b.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final net = eaten - burned;
+    Widget row(String label, String value, {bool strong = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(label,
+                    style: formaText(
+                        16,
+                        strong ? FontWeight.w800 : FontWeight.w500,
+                        strong ? AppColors.textPrimary : AppColors.textMuted)),
+              ),
+              Text('$value kcal',
+                  style: formaText(
+                      18,
+                      FontWeight.w800,
+                      strong ? AppColors.primary : AppColors.textPrimary)),
+            ],
+          ),
+        );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border.all(color: AppColors.border),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                    color: AppColors.track,
+                    borderRadius: BorderRadius.circular(2)),
+              ),
             ),
-            const Icon(Icons.chevron_right_rounded,
-                color: AppColors.textMuted, size: 22),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                const Icon(Icons.local_fire_department_rounded,
+                    color: AppColors.primary, size: 28),
+                const SizedBox(width: 10),
+                Text('Calories today',
+                    style: formaText(24, FontWeight.w800, AppColors.textPrimary)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            row('Eaten', _n(eaten)),
+            row('Burned by training', _n(burned)),
+            const Divider(color: AppColors.border, height: 24),
+            row('Net', _n(net), strong: true),
+            const SizedBox(height: 6),
+            Text(
+                burned == 0
+                    ? 'Finish a workout and the calories you burn will show here.'
+                    : 'Net = eaten minus burned. Your daily goal already accounts for your normal activity.',
+                style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.4)),
           ],
         ),
       ),

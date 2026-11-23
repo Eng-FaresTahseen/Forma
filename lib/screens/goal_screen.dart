@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
+import '../models/progress_models.dart';
 
 class GoalData {
   final String title;
   final String subtitle;
   final String letter;
-  const GoalData(this.title, this.subtitle, this.letter);
+  final GoalType type;
+  const GoalData(this.title, this.subtitle, this.letter, this.type);
 }
 
 class GoalScreen extends StatefulWidget {
@@ -23,10 +25,10 @@ class _GoalScreenState extends State<GoalScreen> {
   int _selected = 0;
 
   final List<GoalData> _goals = const [
-    GoalData('Build muscle', 'Hypertrophy focused plan', 'B'),
-    GoalData('Lose fat', 'Calorie deficit and cardio', 'L'),
-    GoalData('Get stronger', 'Heavy compound lifts', 'G'),
-    GoalData('Stay active', 'Balanced routine', 'S'),
+    GoalData('Build muscle', 'Hypertrophy focused plan', 'B', GoalType.buildMuscle),
+    GoalData('Lose fat', 'Calorie deficit and cardio', 'L', GoalType.loseFat),
+    GoalData('Get stronger', 'Heavy compound lifts', 'G', GoalType.getStronger),
+    GoalData('Stay active', 'Balanced routine', 'S', GoalType.stayActive),
   ];
 
   @override
@@ -44,7 +46,7 @@ class _GoalScreenState extends State<GoalScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('What is your main goal?', style: formaText(32, FontWeight.w800, AppColors.textPrimary, ls: -0.5)),
+                  Text('What is your main goal?', style: formaText(36, FontWeight.w800, AppColors.textPrimary, ls: -0.5)),
                   const SizedBox(height: 6),
                   Text('We will tailor your plan and calories to it.', style: formaText(16, FontWeight.w400, AppColors.textMuted)),
                   const SizedBox(height: 24),
