@@ -13,7 +13,7 @@ enum ExperienceLevel {
 enum EquipmentAccess {
   fullGym('Full gym'),
   dumbbells('Dumbbells'),
-  bodyweight('Bodyweight');
+  bodyWeight('Bodyweight'); // API: BODY_WEIGHT
 
   final String label;
   const EquipmentAccess(this.label);
@@ -23,7 +23,7 @@ enum EquipmentAccess {
 /// request later, and are validated before [AboutYouScreen.onBuildPlan] fires.
 class AboutYouData {
   final Gender gender;
-  final int age;
+  final DateTime birthDate;
   final double heightCm;
   final double weightKg;
   final int daysPerWeek;
@@ -31,11 +31,23 @@ class AboutYouData {
   final EquipmentAccess equipment;
   const AboutYouData({
     required this.gender,
-    required this.age,
+    required this.birthDate,
     required this.heightCm,
     required this.weightKg,
     required this.daysPerWeek,
     required this.experience,
     required this.equipment,
   });
+
+  int get age => ageOn(birthDate);
+}
+
+/// Whole years between [birth] and today.
+int ageOn(DateTime birth, [DateTime? today]) {
+  final t = today ?? DateTime.now();
+  var a = t.year - birth.year;
+  if (t.month < birth.month || (t.month == birth.month && t.day < birth.day)) {
+    a--;
+  }
+  return a;
 }

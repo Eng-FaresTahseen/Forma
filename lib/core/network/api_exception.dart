@@ -61,3 +61,18 @@ class ApiException implements Exception {
     return ApiException(message, statusCode: code, fieldErrors: fields);
   }
 }
+
+/// For features that cannot work without internet (AI coach, Gym Crew).
+extension OnlineOnly<T> on Future<T> {
+  /// Turns "cannot reach the server" into a clear message naming [feature].
+  Future<T> onlineOnly(String feature) async {
+    try {
+      return await this;
+    } on ApiException catch (e) {
+      if (!e.isNetwork) rethrow;
+      throw ApiException(
+          '$feature needs an internet connection. Connect and try again.',
+          isNetwork: true);
+    }
+  }
+}

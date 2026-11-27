@@ -3,10 +3,10 @@
 ///   {API_BASE_URL}/api/{feature}/{part}
 ///   e.g. https://example.com/api/workout/plan
 ///
-/// Set the server per build, never in code:
-///   flutter run --dart-define=API_BASE_URL=https://api.example.com
-/// The default only works for the Android emulator talking to a backend on
-/// the same computer (10.0.2.2 = the host machine).
+/// The default is the deployed server. To test against a backend running on
+/// your own computer, override it for that run only:
+///   flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+/// (10.0.2.2 = the host machine, as seen from the Android emulator)
 class ApiConfig {
   ApiConfig._();
 

@@ -1,12 +1,28 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../core/network/api_exception.dart';
+import '../core/sync/drain_watcher.dart';
+import '../core/sync/sync_engine.dart';
+import '../core/utils/json_utils.dart';
+import '../data/nutrition_local_store.dart';
 import '../data/nutrition_repository.dart';
+import '../data/nutrition_sync.dart';
 import '../models/nutrition_models.dart';
 import 'load_status.dart';
 
+/// Today's nutrition. Offline-first like the workout plan: every change is
+/// applied to the phone's copy and queued; the server's numbers are only
+/// taken when nothing is waiting to be sent.
 class NutritionController extends ChangeNotifier {
-  NutritionController(this._repo) : _day = NutritionDay.empty(_today());
+  NutritionController(this._repo, this._store, this._sync)
+      : _day = NutritionDay.empty(_today()) {
+    _drain = DrainWatcher(_sync, () => unawaited(refreshFromServer()));
+  }
+
   final NutritionRepository _repo;
+  final NutritionLocalStore _store;
+  final SyncEngine _sync;
+  late final DrainWatcher _drain;
 
   NutritionDay _day;
   LoadStatus _status = LoadStatus.idle;
@@ -30,21 +46,44 @@ class NutritionController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _drain.dispose();
     super.dispose();
   }
 
-  /// Loads "today". Also used when the app returns to the foreground, so a
-  /// new calendar day starts fresh.
+  /// Shows today from the phone at once, then refreshes from the server.
+  /// Also used when the app returns to the foreground, so a new calendar day
+  /// starts fresh.
   Future<void> load() async {
     final today = _today();
     if (_status != LoadStatus.ready || _day.date != today) {
-      _status = LoadStatus.loading;
+      final cached = await _store.loadDay(today);
+      if (cached != null) {
+        _day = cached;
+        _status = LoadStatus.ready;
+      } else {
+        // New day, never seen: start empty with the last known targets.
+        final goal = await _store.loadGoal();
+        _day = NutritionDay.empty(today)
+            .copyWith(goal: goal ?? _day.goal);
+        _status = goal != null ? LoadStatus.ready : LoadStatus.loading;
+      }
       notifyListeners();
     }
+    await refreshFromServer();
+  }
+
+  Future<void> refreshFromServer() async {
     _error = null;
+    await _sync.flush();
+    if (await _sync.pendingCount() > 0) return; // offline: keep the local copy
+    final requested = _day.date;
     try {
-      _day = await _repo.summary(today);
+      final fresh = await _repo.summary(requested);
+      // Ignore the answer if a change was made while we were waiting.
+      if (await _sync.pendingCount() > 0 || requested != _day.date) return;
+      _day = fresh;
       _status = LoadStatus.ready;
+      await _store.saveDay(fresh);
     } on ApiException catch (e) {
       _error = e.message;
       if (_status != LoadStatus.ready) _status = LoadStatus.error;
@@ -52,40 +91,40 @@ class NutritionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Waits for the server (we need its id and totals). Throws [ApiException].
+  void _changed(NutritionDay d) {
+    _day = d;
+    unawaited(_store.saveDay(d));
+    notifyListeners();
+  }
+
+  /// Adds macros to today's totals (works offline).
   Future<void> addFood(NewFood food) async {
-    final saved = await _repo.addFood(food, _day.date);
-    _day = _day.copyWith(foods: [..._day.foods, saved]);
-    notifyListeners();
+    final d = _day;
+    _changed(d.copyWith(
+        protein: d.protein + food.proteinG,
+        carbs: d.carbs + food.carbsG,
+        fat: d.fat + food.fatG));
+    await _sync.enqueue(NutritionOps.food, food.toJson(d.date));
   }
 
-  /// Optimistic; restores the list if the server refuses.
-  Future<void> removeFood(String id) async {
-    final before = _day;
-    _day = _day.copyWith(foods: _day.foods.where((f) => f.id != id).toList());
-    notifyListeners();
-    try {
-      await _repo.removeFood(id);
-    } on ApiException {
-      _day = before;
-      notifyListeners();
-      rethrow;
-    }
+  /// Sets today's macros back to zero (water is kept). Items cannot be
+  /// deleted one by one because the database stores only the day's totals.
+  Future<void> resetFood() async {
+    final d = _day;
+    _changed(d.copyWith(protein: 0, carbs: 0, fat: 0));
+    await _sync.enqueue(NutritionOps.reset, {'date': dateKey(d.date)});
   }
 
-  /// Adds water (optimistic); the server returns the real day total.
-  Future<void> addWater(double liters) async {
-    final before = _day;
-    _day = _day.copyWith(waterL: _day.waterL + liters);
-    notifyListeners();
-    try {
-      final total = await _repo.addWater(_day.date, liters);
-      _day = _day.copyWith(waterL: total);
-      notifyListeners();
-    } on ApiException {
-      _day = before;
-      notifyListeners();
-      rethrow;
-    }
+  Future<void> addWater(int ml) async {
+    final d = _day;
+    _changed(d.copyWith(waterMl: d.waterMl + ml));
+    await _sync.enqueue(
+        NutritionOps.water, {'date': dateKey(d.date), 'ml': ml});
+  }
+
+  /// Rough estimate shown until the server recalculates (MET 5.5).
+  void addBurnedEstimate(int kcal) {
+    if (kcal <= 0) return;
+    _changed(_day.copyWith(burnedKcal: _day.burnedKcal + kcal));
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/network/api_exception.dart';
+import '../core/sync/sync_status.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/progress_models.dart';
 import '../models/profile_models.dart';
@@ -10,6 +11,7 @@ import '../state/groups_controller.dart';
 import '../state/load_status.dart';
 import '../state/nutrition_controller.dart';
 import '../state/progress_controller.dart';
+import '../state/user_scope.dart';
 import '../state/workout_plan_controller.dart';
 import 'coach_screen.dart';
 import 'coming_soon_screen.dart';
@@ -45,12 +47,13 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = FormaBottomNav.homeIndex;
 
-  late final WorkoutPlanController _plan =
-      WorkoutPlanController(widget.services.workout);
-  late final NutritionController _nutrition =
-      NutritionController(widget.services.nutrition);
-  late final ProgressController _progress =
-      ProgressController(widget.services.progress);
+  late final UserScope _scope = UserScope(widget.services, widget.user);
+  late final WorkoutPlanController _plan = WorkoutPlanController(
+      widget.services.workout, _scope.workoutStore, _scope.sync);
+  late final NutritionController _nutrition = NutritionController(
+      widget.services.nutrition, _scope.nutritionStore, _scope.sync);
+  late final ProgressController _progress = ProgressController(
+      widget.services.progress, _scope.progressStore, _scope.sync);
   late final GroupsController _groups =
       GroupsController(widget.services.groups);
 
@@ -64,6 +67,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _plan.addListener(_showPlanSyncError);
+    _scope.start();
     _plan.load();
     _nutrition.load();
     _progress.load();
@@ -75,6 +79,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _plan.removeListener(_showPlanSyncError);
     _plan.dispose();
+    _scope.dispose();
     _nutrition.dispose();
     _progress.dispose();
     _groups.dispose();
@@ -86,7 +91,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _nutrition.load();
+      _scope.sync.flush();
       _plan.reloadStats();
+    } else if (state == AppLifecycleState.paused) {
+      _plan.flushPendingEdits();
     }
   }
 
@@ -178,20 +186,26 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onBack: () => Navigator.of(c).pop(),
         onSwap: (current) => _pickAlternative(c, current),
         onFinish: (logged, seconds) async {
-          final result = await _s.workout.saveLog(WorkoutSessionLog(
+          // Saved on the phone at once; sent to the server when online.
+          final result = await _plan.completeWorkout(WorkoutSessionLog(
             title: title,
             date: DateTime.now(),
             durationSeconds: seconds,
             exercises: logged,
           ));
-          // Everything that depends on a finished workout is refreshed.
-          _plan.reloadStats();
-          _nutrition.load();
+          _nutrition.addBurnedEstimate(_burnedEstimate(seconds));
           _progress.load();
           if (c.mounted) _openWorkoutComplete(c, title, result);
         },
       ),
     ));
+  }
+
+  /// kcal = MET 5.5 x body weight x hours (same formula as the server).
+  int _burnedEstimate(int seconds) {
+    final weights = _progress.data.weights;
+    final kg = weights.isEmpty ? 75.0 : weights.last.kg;
+    return (5.5 * kg * seconds / 3600).round();
   }
 
   /// Asks the server for alternatives; if it has none (or fails) falls back
@@ -200,7 +214,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       BuildContext ctx, ExerciseDef current) async {
     List<ExerciseAlternative> alts = const [];
     try {
-      alts = await _s.workout.alternatives(current.id);
+      alts = await _s.workout.alternatives(current.name);
     } on ApiException {
       alts = const [];
     }
@@ -308,12 +322,34 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     ));
   }
 
+  /// "Sync now": try to send the queue and refresh from the server.
+  Future<void> _syncNow() async {
+    _toast('Syncing...');
+    await _scope.sync.flush();
+    if (await _scope.sync.pendingCount() == 0) {
+      await Future.wait([
+        _plan.refreshFromServer(),
+        _nutrition.refreshFromServer(),
+        _progress.refreshFromServer(),
+      ]);
+      _toast('Everything is up to date.');
+    } else {
+      _toast('Still offline. Your changes are safe on this phone.');
+    }
+  }
+
   Future<void> _logOut() async {
+    final unsynced = await _s.session.unsyncedChanges();
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Log out?'),
-        content: const Text('You will need to log in again.'),
+        content: Text(unsynced > 0
+            ? '$unsynced change${unsynced == 1 ? '' : 's'} made offline '
+                'have not been sent yet and will be LOST if you log out. '
+                'Connect to the internet first to keep them.'
+            : 'You will need to log in again.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(c, false),
@@ -337,7 +373,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([_plan, _nutrition, _progress]),
+        listenable: Listenable.merge([_plan, _nutrition, _progress, _scope.sync]),
         builder: (_, _) => _buildTabs(),
       );
 
@@ -346,6 +382,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final day = _nutrition.day;
     final goal = day.goal;
     final nutritionFailed = _nutrition.status == LoadStatus.error;
+    final sync = SyncStatusText.of(_scope.sync);
 
     // Every tab keeps its own ScaffoldMessenger. Tabs live side by side in an
     // IndexedStack, and with a shared messenger one SnackBar was built in all
@@ -377,6 +414,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onProfileTap: _openProfile,
         onAddFood: _nutrition.addFood,
         loadError: nutritionFailed ? _nutrition.error : null,
+        syncNotice: sync.needsAttention ? sync.title : null,
         onRetry: _nutrition.load,
       ),
       TrainScreen(
@@ -418,6 +456,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onUnitsAndLanguage: () =>
             _comingSoon('Units and language', Icons.language_rounded),
         onLogOut: _logOut,
+        syncTitle: sync.title,
+        syncDetail: sync.detail,
+        onSyncNow: _syncNow,
       ),
     ];
 

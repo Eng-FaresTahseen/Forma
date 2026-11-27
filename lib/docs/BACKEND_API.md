@@ -1,350 +1,184 @@
-# Forma: backend API contract
+# Forma API: required endpoints and outputs
 
-Everything the Flutter app calls, in the form
+Every endpoint is `https://forma-ft.vercel.app/api/{feature}/{part}`.
+JSON in and out. All except the first four auth endpoints need
+`Authorization: Bearer <accessToken>` (access token 1 hour, refresh token 90 days, rotated).
 
-    {DOMAIN}/api/{feature}/{part}
+* Errors: any non-2xx returns `{ "message": "...", "errors": { "field": "..." } }`.
+  The app shows `message` as-is. `401` = bad/expired token (the app then calls refresh).
+* Dates: the app sends calendar days as `yyyy-MM-dd` (the user's local day) and the
+  server returns instants as ISO-8601 UTC. Enums are your Java enums exactly
+  (`BUILD_MUSCLE`, `FULL_GYM`, `BODY_WEIGHT`, ...).
+* "UserDto" = `{ id, publicId, name, email, createdAt }` (never the entity, never `passwordHash`).
 
-The app reads the domain from `--dart-define=API_BASE_URL=https://api.example.com`.
-This document is the contract: build the Spring controllers to match it and
-the app works without further changes.
+## auth  (tables `users`, `refresh_tokens`)
 
-## 1. Conventions
-
-| Topic | Rule |
-|---|---|
-| Format | JSON, UTF-8. Send `Content-Type: application/json`. |
-| Auth | `Authorization: Bearer <accessToken>` on every endpoint except `auth/register`, `auth/login`, `auth/refresh`, `auth/logout`. |
-| Instants | ISO-8601 in UTC, e.g. `2026-11-22T10:15:30Z` (Java `Instant`). |
-| Calendar days | The app sends `date` as `yyyy-MM-dd` **in the user's local time zone**. The server never guesses a day boundary from UTC. |
-| Enums | `UPPER_SNAKE_CASE` strings (`BUILD_MUSCLE`, `FULL_GYM`). The app accepts any case on input. |
-| IDs | UUID strings. |
-| Errors | Any non-2xx returns `{ "message": "Human readable", "errors": { "field": "problem" } }`. `errors` is optional. `message` is shown to the user as-is, so keep it friendly and never leak stack traces or SQL. |
-| Empty answers | `204 No Content` for deletes / reorder / logout. |
-| Unknown fields | Ignore them (so the app and server can evolve separately). |
-
-Status codes the app understands: `400/422` validation, `401` bad/expired token
-(or wrong login), `403` forbidden, `404`, `409` conflict (email already used),
-`429` rate limited, `5xx`.
-
-## 2. Authentication (JWT)
-
-* **Access token**: JWT, **1 hour**. Claims: `sub` = user id, `iat`, `exp`, `typ=access`.
-* **Refresh token**: **90 days**, **rotated on every use**. The app stores both in the
-  Android Keystore / iOS Keychain.
-* The app never refreshes on a timer. It refreshes **only after a `401`**, once even
-  if several requests fail together, then replays the request.
-* If `POST /api/auth/refresh` answers `400/401/403` the app logs the user out.
-  A network error or `5xx` never logs the user out.
-
-### Endpoints
-
-| Method | Path | Body | Response |
+| Endpoint | Function | Request | Response |
 |---|---|---|---|
-| POST | `/api/auth/register` | `{name,email,password}` | `201` AuthResponse |
-| POST | `/api/auth/login` | `{email,password}` | `200` AuthResponse |
-| POST | `/api/auth/refresh` | `{refreshToken}` | `200` `{accessToken,refreshToken}` |
-| POST | `/api/auth/logout` | `{refreshToken}` | `204` |
-| GET | `/api/auth/me` | none | User |
+| `POST /api/auth/signup` | Create account, return tokens | `{name,email,password}` | `201 {user, accessToken, refreshToken}` |
+| `POST /api/auth/login` | Log in | `{email,password}` | `200 {user, accessToken, refreshToken}` |
+| `POST /api/auth/refresh` | Swap a refresh token for a new pair (old one is revoked) | `{refreshToken}` | `{accessToken, refreshToken}` |
+| `POST /api/auth/logout` | Revoke the refresh token | `{refreshToken}` | `204` |
+| `GET /api/auth/me` | Current user | none | `UserDto` |
+
+`409` when the email exists. Store only `SHA-256(refreshToken)` in `refresh_tokens.tokenHash`.
+
+## profile  (table `profiles`)  — decides if onboarding is shown
+
+| Endpoint | Function | Request | Response |
+|---|---|---|---|
+| `GET /api/profile/me` | The user's profile. **Must answer `404` until onboarding is done** (the app uses this to decide between onboarding and Home) | none | `Profile` |
+| `POST /api/profile/onboarding` | Create the profile, nutrition goal and workout plan in one transaction (calling it again replaces them) | `OnboardingRequest` | `{profile, nutritionGoal, workoutPlan}` |
 
 ```json
-// AuthResponse
-{
-  "user": {
-    "id": "6f1c...-uuid",
-    "publicId": "FRM4K9Q2",
-    "name": "Fares Tarek",
-    "email": "fares@example.com",
-    "createdAt": "2026-09-01T08:00:00Z",
-    "onboardingCompleted": false
-  },
-  "accessToken": "eyJ...",
-  "refreshToken": "..."
-}
+// OnboardingRequest / Profile
+{ "goal": "BUILD_MUSCLE", "gender": "MALE", "birthDate": "2002-05-14",
+  "weightKg": 76.5, "heightCm": 178, "daysPerWeek": 4,
+  "experience": "INTERMEDIATE", "equipment": "FULL_GYM" }
 ```
+(`weightKg`/`heightCm` map to the entity's `weight`/`height`.) The server generates the
+`nutrition_goals` row (protein/carbs/fat grams, `waterMl`) and a `workout_plans` tree from these values.
 
-`onboardingCompleted` is how the app resumes onboarding after a restart.
-Derive it from "this user has a Profile row" (or keep a boolean column).
+## workout  (tables `workout_plans`, `workout_days`, `workout_exercises`, `workout_sets`, `workout_logs`)
 
-Never return `passwordHash`. Validation the app also does: name 2+ chars,
-valid email, password 8+ chars.
+`dayNumber` (and `day` in requests) = **0 = Saturday, 1 = Sunday, 2 = Monday, 3 = Tuesday, 4 = Wednesday, 5 = Thursday, 6 = Friday**. A day with no exercises has no row. `WorkoutDay.dayNumber` must allow 0 (use `@PositiveOrZero`, or `@Min(0) @Max(6)`, not `@Positive`).
 
-## 3. Profile
-
-| Method | Path | Body | Response |
+| Endpoint | Function | Request | Response |
 |---|---|---|---|
-| GET | `/api/profile/me` | none | UserProfile |
-| POST | `/api/profile/onboarding` | OnboardingRequest | OnboardingResult |
-
-```json
-// OnboardingRequest  (the three onboarding screens in ONE call)
-{
-  "goal": "BUILD_MUSCLE",          // BUILD_MUSCLE | LOSE_FAT | GET_STRONGER | STAY_ACTIVE
-  "gender": "MALE",                // MALE | FEMALE
-  "age": 24,
-  "heightCm": 178,
-  "weightKg": 76.5,
-  "daysPerWeek": 4,                // 1..7
-  "experience": "INTERMEDIATE",    // BEGINNER | INTERMEDIATE | ADVANCED
-  "equipment": "FULL_GYM"          // FULL_GYM | DUMBBELLS | BODYWEIGHT
-}
-
-// OnboardingResult
-{
-  "profile": { ...same fields as the request..., "targetWeightKg": null },
-  "nutritionGoal": { "calories": 2420, "proteinG": 170, "carbsG": 260, "fatG": 72, "waterL": 2.5 },
-  "workoutPlan": { ...WorkoutPlan, see section 4... }
-}
-```
-
-Do it in **one transaction** (profile + nutrition goal + plan + first weight entry),
-and make it **idempotent**: calling it again replaces the previous result (the user can
-go back from "Plan ready" and press "Build my plan" again).
-
-Suggested maths: BMR (Mifflin-St Jeor) x activity factor from `daysPerWeek`, then
-+10 % for BUILD_MUSCLE / GET_STRONGER, -20 % for LOSE_FAT; protein ~2.0 g/kg,
-fat ~0.9 g/kg, rest carbs; water ~35 ml/kg. Generate the plan from `daysPerWeek`,
-`experience`, `equipment`, `goal`.
-
-## 4. Workout
-
-A plan is: **WorkoutPlan -> exercises -> sets -> (reps, weight)**.
-Each plan exercise also has a weekday `day` (1 = Mon ... 7 = Sun) and an order
-inside that day.
-
-| Method | Path | Body | Response |
-|---|---|---|---|
-| GET | `/api/workout/plan` | none | WorkoutPlan |
-| POST | `/api/workout/plan/exercises` | `{exerciseCode, day, sets:[{reps,weightKg}]}` | PlannedExercise (`201`) |
-| PUT | `/api/workout/plan/exercises/{id}` | `{day?, sets?}` (send only what changed) | PlannedExercise or `204` |
-| DELETE | `/api/workout/plan/exercises/{id}` | none | `204` |
-| PUT | `/api/workout/plan/days/{day}/order` | `{entryIds:[id,...]}` | `204` |
-| GET | `/api/workout/exercises/{code}/alternatives?reason=` | none | `[Alternative]` |
-| POST | `/api/workout/logs` | WorkoutSessionLog | WorkoutLogResult |
-| GET | `/api/workout/stats` | none | WorkoutStats |
+| `GET /api/workout/plan` | Whole plan | none | `WorkoutPlan` |
+| `POST /api/workout/plan/exercises` | Add an exercise to a weekday (create the day if missing, order = last + 1) | `{exerciseName, day, sets:[{reps,weightKg}]}` | `201 PlanExercise` |
+| `PUT /api/workout/plan/exercises/{id}` | Replace its sets and/or move it to another day | `{day?, sets?}` | `204` |
+| `DELETE /api/workout/plan/exercises/{id}` | Remove it (delete the day if it becomes empty) | none | `204` |
+| `PUT /api/workout/plan/days/{dayNumber}/order` | Reorder a day's exercises | `{entryIds:[id,...]}` | `204` |
+| `GET /api/workout/alternatives?exerciseName=&reason=` | Swap suggestions (optional: on error/empty the app uses its own list) | none | `[{exerciseName, note?, matchPercent?}]` |
+| `POST /api/workout/logs` | Save a finished session: **one `workout_logs` row per set** | `WorkoutSessionLog` | `WorkoutLogResult` |
+| `GET /api/workout/stats?offsetMinutes=120` | Streak, total workouts, weekdays trained this week | none | `WorkoutStats` |
 
 ```json
 // WorkoutPlan
-{ "name": "Push / Pull / Legs / Upper",
-  "exercises": [
-    { "id": "uuid", "exerciseCode": "bench_press", "name": "Barbell Bench Press",
-      "muscle": "CHEST", "equipment": "BARBELL", "day": 1, "position": 0,
-      "sets": [ { "reps": 8, "weightKg": 60.0 }, { "reps": 8, "weightKg": 60.0 } ] }
-  ] }
-```
-Return `exercises` ordered by `day`, then `position`. The app trusts that order.
+{ "name": "Push / Pull / Legs", "days": [
+  { "dayNumber": 2, "name": "Push Day", "exercises": [
+    { "id": "uuid", "exerciseName": "Barbell Bench Press", "exerciseOrder": 1,
+      "sets": [ { "setNumber": 1, "reps": 8, "weightKg": 60.0 } ] } ] } ] }
 
-```json
-// Alternative  (optional endpoint; if it fails/empty the app falls back to the library)
-{ "exerciseCode": "db_bench", "name": "Dumbbell Bench Press", "muscle": "CHEST",
-  "equipment": "DUMBBELL", "note": "Closest movement. Try 3 x 10.", "matchPercent": 94 }
+// WorkoutSessionLog (POST)
+{ "workoutDayName": "Push Day", "performedAt": "2026-11-23T09:30:00Z", "date": "2026-11-23",
+  "durationSeconds": 3130,
+  "exercises": [ { "exerciseName": "Barbell Bench Press", "sets": [ { "reps": 8, "weightKg": 60 } ] } ] }
+// -> rows: workoutName = plan name, workoutDayName, exerciseName, exerciseOrder = index+1,
+//    setNumber = index+1, reps, weightKg, performedAt
 
-// WorkoutSessionLog (POST /api/workout/logs)
-{ "title": "Push Day", "date": "2026-11-22", "durationSeconds": 3130,
-  "exercises": [ { "exerciseCode": "bench_press",
-                   "sets": [ { "reps": 8, "weightKg": 60 }, { "reps": 8, "weightKg": 62.5 } ] } ] }
-
-// WorkoutLogResult  (the server computes everything shown on "Workout complete")
-{ "volumeKg": 6840, "sets": 18, "durationSeconds": 3130,
-  "newPrs": ["Barbell Bench Press"], "streakDays": 7 }
+// WorkoutLogResult
+{ "volumeKg": 6840, "sets": 18, "durationSeconds": 3130, "newPrs": ["Barbell Bench Press"], "streakDays": 7 }
 
 // WorkoutStats
-{ "streakDays": 7, "totalWorkouts": 48, "completedDaysThisWeek": [1, 3, 5] }
+{ "streakDays": 7, "totalWorkouts": 48, "completedDaysThisWeek": [2, 4, 6], "lastWorkoutDate": "2026-11-22" }   // same 0 = Saturday ... 6 = Friday numbering
 ```
+Exercises are matched by **name**. Use the app's names when you generate plans
+(list at the end); other names still work, they just have no muscle info.
 
-Exercise library: the app ships these exercises and identifies them by `code`.
-**Seed the same codes in your `Exercise` table** (the server may add more; the app
-builds an unknown code from the `name/muscle/equipment` fields in the response).
+## nutrition  (tables `nutrition_goals`, `nutrition_logs` = ONE row per user per day)
 
-| code | name | muscle | equipment | compound |
-|---|---|---|---|---|
-| `bench_press` | Barbell Bench Press | CHEST | BARBELL | yes |
-| `incline_db_press` | Incline Dumbbell Press | CHEST | DUMBBELL | yes |
-| `db_bench` | Dumbbell Bench Press | CHEST | DUMBBELL | yes |
-| `machine_chest_press` | Machine Chest Press | CHEST | MACHINE | no |
-| `cable_fly` | Cable Fly | CHEST | CABLE | no |
-| `push_up` | Push-ups | CHEST | BODYWEIGHT | yes |
-| `pull_up` | Pull-ups | BACK | BODYWEIGHT | yes |
-| `barbell_row` | Barbell Row | BACK | BARBELL | yes |
-| `lat_pulldown` | Lat Pulldown | BACK | CABLE | yes |
-| `seated_row` | Seated Cable Row | BACK | CABLE | no |
-| `db_row` | One-arm Dumbbell Row | BACK | DUMBBELL | yes |
-| `ohp` | Overhead Press | SHOULDERS | BARBELL | yes |
-| `db_shoulder_press` | Dumbbell Shoulder Press | SHOULDERS | DUMBBELL | yes |
-| `lateral_raise` | Lateral Raise | SHOULDERS | DUMBBELL | no |
-| `face_pull` | Face Pull | SHOULDERS | CABLE | no |
-| `barbell_curl` | Barbell Curl | BICEPS | BARBELL | no |
-| `hammer_curl` | Hammer Curl | BICEPS | DUMBBELL | no |
-| `triceps_pushdown` | Triceps Pushdown | TRICEPS | CABLE | no |
-| `skull_crusher` | Skull Crusher | TRICEPS | BARBELL | no |
-| `dips` | Dips | TRICEPS | BODYWEIGHT | yes |
-| `squat` | Barbell Squat | QUADS | BARBELL | yes |
-| `leg_press` | Leg Press | QUADS | MACHINE | yes |
-| `goblet_squat` | Goblet Squat | QUADS | DUMBBELL | yes |
-| `lunge` | Walking Lunge | QUADS | DUMBBELL | yes |
-| `leg_extension` | Leg Extension | QUADS | MACHINE | no |
-| `rdl` | Romanian Deadlift | HAMSTRINGS | BARBELL | yes |
-| `leg_curl` | Leg Curl | HAMSTRINGS | MACHINE | no |
-| `hip_thrust` | Hip Thrust | GLUTES | BARBELL | yes |
-| `glute_bridge` | Glute Bridge | GLUTES | BODYWEIGHT | no |
-| `calf_raise` | Standing Calf Raise | CALVES | MACHINE | no |
-| `plank` | Plank | CORE | BODYWEIGHT | no |
-| `cable_crunch` | Cable Crunch | CORE | CABLE | no |
-| `hanging_leg_raise` | Hanging Leg Raise | CORE | BODYWEIGHT | no |
-Muscles: `CHEST BACK SHOULDERS BICEPS TRICEPS QUADS HAMSTRINGS GLUTES CALVES CORE`.
-Equipment: `BARBELL DUMBBELL MACHINE CABLE BODYWEIGHT`.
+The database keeps daily totals only, so the app adds **macros** (grams) to today's row.
+Calories are not stored: the app computes `4·protein + 4·carbs + 9·fat`.
 
-## 5. Nutrition
-
-| Method | Path | Body | Response |
+| Endpoint | Function | Request | Response |
 |---|---|---|---|
-| GET | `/api/nutrition/summary?date=2026-11-22` | none | NutritionSummary |
-| POST | `/api/nutrition/logs` | NewFood | FoodLog (`201`) |
-| DELETE | `/api/nutrition/logs/{id}` | none | `204` |
-| POST | `/api/nutrition/water` | `{date, amountL}` | `{waterL}` (the new total for that day) |
+| `GET /api/nutrition/summary?date=` | Goal + that day's totals (zeros if no row) | none | `{goal, intake, burnedKcal}` |
+| `POST /api/nutrition/logs` | **Add** macros to the day (create the row if missing) | `{date,proteinG,carbsG,fatG}` | `DayTotals` |
+| `DELETE /api/nutrition/logs?date=` | Reset the day's macros to 0 (water kept) | none | `DayTotals` |
+| `POST /api/nutrition/water` | **Add** water to the day | `{date,amountMl}` | `DayTotals` |
 
 ```json
-// NutritionSummary
-{ "goal": { "calories": 2420, "proteinG": 170, "carbsG": 260, "fatG": 72, "waterL": 2.5 },
-  "foods": [ { "id": "uuid", "name": "Chicken and rice", "meal": "LUNCH", "kcal": 640,
-               "proteinG": 45, "carbsG": 70, "fatG": 12, "loggedAt": "2026-11-22T10:15:30Z" } ],
-  "waterL": 1.5,
-  "burnedKcal": 320 }
-
-// NewFood
-{ "date": "2026-11-22", "name": "Chicken and rice", "meal": "LUNCH",   // BREAKFAST|LUNCH|DINNER|SNACK
-  "kcal": 640, "proteinG": 45, "carbsG": 70, "fatG": 12 }
+// goal   = { "proteinG": 170, "carbsG": 260, "fatG": 72, "waterMl": 2500 }
+// intake = DayTotals = { "proteinG": 95, "carbsG": 140, "fatG": 30, "waterMl": 1500 }
+// burnedKcal: estimate from that day's workout_logs (e.g. MET 5.5 x weightKg x hours), not stored
 ```
-The app derives eaten calories and macros by summing `foods`, so totals can never
-disagree with the list. `burnedKcal` = estimate from that day's workout logs
-(for example MET 5-6 x weightKg x hours trained).
 
-## 6. Progress
+## progress  (derived from `workout_logs`, `nutrition_logs`, `profiles` + new `weight_logs`)
 
-| Method | Path | Body | Response |
+| Endpoint | Function | Request | Response |
 |---|---|---|---|
-| GET | `/api/progress/overview?days=90` | none | ProgressData |
-| POST | `/api/progress/weight` | `{date, kg}` | `201` (body ignored) |
+| `GET /api/progress/overview?days=90&offsetMinutes=120` | Everything the Progress tab needs | none | `ProgressData` |
+| `POST /api/progress/weight` | Log a weigh-in (one per day, update if it exists) and update `Profile.weight` | `{date,kg}` | `201` |
 
 ```json
-// ProgressData. Arrays of 7 numbers are Monday..Sunday (volume) or the last 7 days
-// oldest -> newest (calories/protein/water).
-{ "goal": "BUILD_MUSCLE", "targetWeightKg": 80,
-  "weights": [ { "date": "2026-09-01T00:00:00Z", "kg": 76.0 } ],
-  "volumeThisWeek": [3200,4100,0,5200,3800,6840,0],
-  "volumePrevWeek": [3000,3900,0,4600,3500,5200,0],
-  "plannedSessions": 5, "completedSessions": 4,
+{ "goal": "BUILD_MUSCLE", "targetWeightKg": null,
+  "weights": [ { "date": "2026-09-01T00:00:00Z", "kg": 76.0 } ],          // oldest -> newest
+  "volumeThisWeek": [3200,4100,0,5200,3800,6840,0],  "volumePrevWeek": [3000,3900,0,4600,3500,5200,0], // array order Monday..Sunday, kg lifted
+  "plannedSessions": 5, "completedSessions": 4,                           // days in plan / distinct days trained this week
   "lifts": [ { "name": "Barbell Bench Press",
-               "sessions": [ { "date": "2026-11-15T00:00:00Z", "kg": 62.5, "reps": 9 } ] } ],
-  "caloriesTarget": 2420, "caloriesLast7": [2250,2400,2300,1900,2420,2380,2300],
-  "proteinTarget": 170,   "proteinLast7":  [140,150,128,110,145,135,112],
-  "waterGoalL": 2.5,      "waterLast7":    [2.2,2.5,1.8,2.0,2.4,1.9,1.5] }
+               "sessions": [ { "date": "2026-11-15T00:00:00Z", "kg": 62.5, "reps": 9 } ] } ], // best set of each session
+  "caloriesTarget": 2420, "caloriesLast7": [..7 numbers..],               // from macros
+  "proteinTarget": 170,   "proteinLast7":  [..7..],
+  "waterGoalL": 2.5,      "waterLast7":    [..7.. litres] }               // last 7 days, oldest -> newest
 ```
-`lifts`: for each main lift, the **best set of each session** (heaviest weight,
-reps at that weight). The insight engine (plateaus, PRs, trend) runs on the device
-from this data. One weight per day: a second POST for the same date should
-update, not duplicate.
 
-## 7. Coach
+## coach
 
-| Method | Path | Body | Response |
+| Endpoint | Function | Request | Response |
 |---|---|---|---|
-| POST | `/api/coach/chat` | `{message}` | `{reply}` |
+| `POST /api/coach/chat` | Ask the AI coach (key stays on the server; prompt built from profile, plan, recent logs) | `{message}` | `{reply}` |
 
-Keep the AI provider key **on the server only**. Build the prompt from the user's
-profile, plan and recent logs. Limit message length (e.g. 1000 chars) and rate-limit
-per user. The chat history is kept only on the phone for now.
+## groups ("Gym Crew", not in your entities yet)
 
-## 8. Groups ("Gym Crew")
-
-The app has a Gym Crew page (More > Gym Crew). Your current schema only has `User`,
-so this feature needs new tables:
-
-```
-Group        (id, name, joinCode UNIQUE, ownerId -> User, createdAt)
-GroupMember  (groupId, userId, joinedAt, PRIMARY KEY (groupId, userId))
-PointEvent   (id, userId, points, reason, sourceId UNIQUE, createdAt)   -- ledger
-```
-
-| Method | Path | Body | Response |
+| Endpoint | Function | Request | Response |
 |---|---|---|---|
-| GET | `/api/groups/mine` | none | `[Crew]` |
-| POST | `/api/groups` | `{name}` | Crew (`201`) |
-| POST | `/api/groups/join` | `{joinCode}` | Crew |
-| POST | `/api/groups/{id}/leave` | none | `204` |
-| GET | `/api/groups/{id}/leaderboard?range=week\|month\|all` | none | Leaderboard |
+| `GET /api/groups/mine` | My crews | none | `[Crew]` |
+| `POST /api/groups` | Create a crew (caller = owner and member) | `{name}` | `201 Crew` |
+| `POST /api/groups/join` | Join with the secret code | `{joinCode}` | `Crew` |
+| `POST /api/groups/{id}/leave` | Leave | none | `204` |
+| `GET /api/groups/{id}/leaderboard?range=week\|month\|all` | Members ranked by points | none | `{entries:[{rank,userId,name,points,isYou}], challenge?:{title,done,goal}}` |
 
-```json
-// Crew
-{ "id": "uuid", "name": "Iron Squad", "joinCode": "K7Q2-9XMA", "memberCount": 4, "isOwner": true }
+`Crew = { id, name, joinCode, memberCount, isOwner }`. Join by a random secret `joinCode`,
+never by `publicId`. Tables to add: `groups(id,name,joinCode UNIQUE,owner)`,
+`group_members(groupId,userId)`, `point_events(id,userId,points,sourceId UNIQUE,createdAt)`;
+award points inside the same transaction that saves a workout log.
 
-// Leaderboard  (entries sorted by points desc; `rank` starts at 1; `isYou` is computed per caller)
-{ "entries": [ { "rank": 1, "userId": "uuid", "name": "Omar", "points": 1420, "isYou": false } ],
-  "challenge": { "title": "5 workouts in 7 days", "done": 4, "goal": 5 } }   // challenge optional
-```
+## Database changes the app needs
 
-* Join by a **secret `joinCode`**, not by a user's `publicId`. `publicId` is shown to
-  friends, so it can be guessed or collected. Make codes random (8+ chars from an
-  unambiguous alphabet), unique, and rate-limit `join`.
-* Award points in the same transaction that saves a `WorkoutLog`, using the log id as
-  `sourceId` (UNIQUE) so retries cannot double-count. Leaderboard =
-  `SUM(points)` of the crew's members in the range.
-* Cap the members per crew and the crews per user.
+1. **`weight_logs`** (id, user, logDate, weightKg, UNIQUE(user, logDate)): this is the user's own BODY weight. `workout_logs.weightKg` is the weight lifted, which the app already uses for lift charts and PRs, but it cannot give a body-weight history (`Profile.weight` is one number). Entity provided in `backend/`.
+2. Optional `Profile.targetWeightKg` (nullable). Optional `workout_logs.sessionId` (+ duration) so one session = one id instead of "distinct day".
+3. The three group tables above (entities provided in `backend/`).
+4. Nothing else: calories, streaks, volume, PRs, burned calories and "onboarding done" are all computed.
 
-## 9. Backend design cautions (read this before coding)
+## Watch out for
 
-**Tokens**
-1. Store refresh tokens **hashed** (SHA-256 is enough for a random 256-bit token) in a
-   `refresh_token` table: `id, userId, familyId, tokenHash, expiresAt, revokedAt, replacedBy`.
-2. **Rotate** on every refresh, and detect reuse: if an already-used token comes
-   back, revoke the whole family (someone copied it). The app handles the resulting
-   `401` by logging out.
-3. A concurrent double refresh from the same phone can look like reuse. The app
-   already sends only one refresh at a time; still, allow a short grace window
-   (~10 s) for the previous token before treating it as reuse.
-4. Access tokens are stateless, so after logout one may still work for up to 1 hour.
-   Accept that, or keep a small deny list keyed by `jti`.
-5. Sign with a strong secret or an RSA/EC key from configuration, never from the repo.
-   Pin the algorithm on verification. Keep access tokens small (`sub`, `exp`, `iat`).
-6. Return **401** for missing/invalid/expired access token (so the app refreshes) and
-   **403** for authenticated-but-not-allowed (so it does not).
-7. The refresh endpoint must be public (no access token) but strictly rate-limited.
+* `GET /api/profile/me` **404 before onboarding**, 200 after. This single rule drives the onboarding screens.
+* Ownership: every `{id}` must belong to the caller (404 otherwise).
+* `workout_exercises` has `UNIQUE(day, exercise_order)` and `workout_days` `UNIQUE(plan, day_number)` (day numbers 0-6): when you delete or reorder, renumber in one transaction (move to temporary orders first).
+* `nutrition_logs` has `UNIQUE(user, log_date)`: upsert, and use the `date` the client sends (never "today" from the server).
+* Rotate refresh tokens; a revoked token coming back means theft, revoke all of that user's tokens. Rate-limit login, refresh and join.
+* Normalise email to lower case; BCrypt the password; `passwordHash` is nullable so reject password login when it is null.
+* Return DTOs, not entities. HTTPS only.
 
-**Accounts**
-8. Normalise email (trim + lower-case) before saving **and** before login, and put a
-   UNIQUE index on it. Answer `409` on duplicates.
-9. Hash passwords with BCrypt (cost 10-12) or Argon2. `passwordHash` is nullable in
-   your entity, which is correct for Google accounts: login must reject users whose
-   hash is null instead of crashing.
-10. Use the same message for "unknown email" and "wrong password", and rate-limit
-    login per IP and per email (Spring: Bucket4j or a gateway). Return `429`.
-11. Never serialise the `User` entity directly. Use DTOs so `passwordHash` and
-    internal ids cannot leak.
+## Exercise names the app ships (use them when generating plans)
+* **Chest**: Barbell Bench Press, Incline Dumbbell Press, Dumbbell Bench Press, Machine Chest Press, Cable Fly, Push-ups
+* **Back**: Pull-ups, Barbell Row, Lat Pulldown, Seated Cable Row, One-arm Dumbbell Row
+* **Shoulders**: Overhead Press, Dumbbell Shoulder Press, Lateral Raise, Face Pull
+* **Biceps**: Barbell Curl, Hammer Curl
+* **Triceps**: Triceps Pushdown, Skull Crusher, Dips
+* **Quads**: Barbell Squat, Leg Press, Goblet Squat, Walking Lunge, Leg Extension
+* **Hamstrings**: Romanian Deadlift, Leg Curl
+* **Glutes**: Hip Thrust, Glute Bridge
+* **Calves**: Standing Calf Raise
+* **Core**: Plank, Cable Crunch, Hanging Leg Raise
 
-**Data safety**
-12. **Ownership checks on every id** (`/plan/exercises/{id}`, `/nutrition/logs/{id}`,
-    `/groups/{id}`): load by `id AND userId`, and return `404` when it is not the
-    caller's. This is the most common real-world API bug (IDOR).
-13. Validate on the server even though the app validates too: ranges for age, height,
-    weight, kcal, reps, weight, `day` 1..7, list sizes, string lengths.
-14. Time zones: store instants in UTC, store calendar days as `LocalDate` using the
-    `date` the client sent. "Today" for streaks, nutrition and the week bars is
-    always the client's date.
-15. Plan edits are sent one by one and quickly (the app debounces set changes).
-    Make `PUT` idempotent, keep `position` consistent when an exercise is added,
-    deleted or moved to another day, and run the reorder in a transaction.
-16. Use `BigDecimal` or round to 1 decimal for kg and litres; never compare doubles
-    with `==`.
-17. Make "log a workout" and "award points" **atomic** and idempotent. Consider an
-    optional `Idempotency-Key` header for `POST /workout/logs` and `POST /nutrition/logs`
-    so a retry after a flaky connection cannot save it twice.
-18. Paginate or cap anything that can grow (logs, weights). `overview?days=` should
-    allow at most ~365.
 
-**Platform**
-19. **HTTPS only** in production (the app refuses release builds on plain http).
-    Enable HSTS. CORS is irrelevant for the mobile app; do not open it with `*`.
-20. One error shape everywhere (`{message, errors}`): add a `@RestControllerAdvice`
-    that maps validation, not-found, conflict and unexpected exceptions to it.
-21. Log request ids, never tokens, passwords or full request bodies.
-22. Version the API early (for example keep a `X-Min-App-Version` check) so you can
-    force-update old apps when you change a contract.
+## Offline-first rules (what the backend must guarantee)
+
+### Workout (replayed changes)
+- Every POST/PUT/DELETE of the workout feature may carry an `Idempotency-Key` header. Store the key with the created
+  result (unique per user); if the same key arrives again, return the ORIGINAL response and do not create a second row.
+- `POST /api/workout/logs`: `performedAt` is the real moment the workout ended (can be hours/days old when it was done offline).
+- `GET /api/workout/stats` must also return `lastWorkoutDate` (`yyyy-MM-dd` in the user's `offsetMinutes`).
+- Streak rule (the app uses the same one offline): a session continues the streak when the gap to the previous
+  session is at most 2 calendar days; the streak is 0 when the last session is older. "This week" = Monday..Sunday
+  (returned in the 0 = Saturday numbering).
+
+### Nutrition, weight and cached reads
+- Nutrition and weight requests are replayed later, so each carries the day the user logged it (`date`) and an `Idempotency-Key`.
+  `POST /api/nutrition/logs` ADDS macros once per key; `POST /api/nutrition/water` adds water once per key;
+  `POST /api/progress/weight` with the same `date` replaces that day's weight.
+- `burnedKcal` = MET 5.5 x body weight (kg) x workout hours (sum of that day's sessions); the app shows the same estimate until the server answers.
+- The app keeps the last `GET /api/progress/overview` and `GET /api/nutrition/summary` answers on the phone and replaces them only when nothing is waiting to be sent.

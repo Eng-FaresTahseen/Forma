@@ -1,16 +1,28 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../core/network/api_exception.dart';
 import '../data/auth_repository.dart';
+import '../data/profile_repository.dart';
+import '../data/session_cache.dart';
+import '../core/storage/app_database.dart';
 import '../models/user_model.dart';
 
 /// Where the app is in its life: decides which screen the gate shows.
 enum SessionStatus { unknown, unauthenticated, onboarding, authenticated }
 
 class SessionController extends ChangeNotifier {
-  SessionController(this._auth, this._hasStoredSession);
+  SessionController(this._auth, this._profile, this._cache, this._database,
+      this._hasStoredSession);
 
   final AuthRepository _auth;
+  final ProfileRepository _profile;
+  final SessionCache _cache;
+  final AppDatabase _database;
   final Future<bool> Function() _hasStoredSession;
+
+  static const _needInternet =
+      'Signing in needs an internet connection. After the first sign in, '
+      'Forma works offline.';
 
   SessionStatus _status = SessionStatus.unknown;
   UserModel? _user;
@@ -29,17 +41,29 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// App start: is there a stored refresh token, and is it still good?
+  /// App start. Offline-first: a remembered user opens the app at once from
+  /// the phone; the server is asked in the background only to confirm.
   Future<void> boot() async {
     _bootError = null;
     if (!await _hasStoredSession()) {
+      await _cache.clear();
       return _set(SessionStatus.unauthenticated);
     }
+    final cached = await _cache.load();
+    if (cached != null) {
+      _set(
+          cached.onboardingCompleted == true
+              ? SessionStatus.authenticated
+              : SessionStatus.onboarding,
+          user: cached);
+      unawaited(_confirmInBackground());
+      return;
+    }
+    // Signed in but nothing remembered (e.g. updated from an older version).
     try {
-      _enter(await _auth.me());
+      await _enter(await _auth.me());
     } on ApiException catch (e) {
       if (e.isNetwork || (e.statusCode ?? 0) >= 500) {
-        // Do NOT log out because the network is down.
         _bootError = e.message;
         _set(SessionStatus.unknown);
       } else {
@@ -48,28 +72,106 @@ class SessionController extends ChangeNotifier {
     }
   }
 
-  void _enter(UserModel u) => _set(
-      u.onboardingCompleted
-          ? SessionStatus.authenticated
-          : SessionStatus.onboarding,
-      user: u);
+  /// Refreshes the remembered user. Network trouble is ignored (we are
+  /// simply offline); a rejected session is handled by the API client
+  /// (it calls [expire]).
+  Future<void> _confirmInBackground() async {
+    try {
+      final fresh = await _auth.me();
+      final current = _user;
+      if (current == null || fresh.id != current.id) return;
+      final updated = fresh.copyWith(
+          onboardingCompleted: fresh.onboardingCompleted ??
+              current.onboardingCompleted);
+      _user = updated;
+      await _cache.save(updated);
+      notifyListeners();
+    } on ApiException {
+      // offline or server down: keep working with the local copy
+    }
+  }
+
+  /// Decides between onboarding and the app.
+  ///  * a brand-new account ([isNew]) has no profile yet -> onboarding;
+  ///  * if the server said so in the user object, believe it;
+  ///  * otherwise ask: GET /api/profile/me answers 404 until onboarding is
+  ///    done. (We never assume "done" - that skipped onboarding before.)
+  Future<void> _enter(UserModel u, {bool isNew = false}) async {
+    var done = isNew ? false : u.onboardingCompleted;
+    done ??= await _hasProfile();
+    final user = u.copyWith(onboardingCompleted: done);
+    await _cache.save(user);
+    _set(done ? SessionStatus.authenticated : SessionStatus.onboarding,
+        user: user);
+  }
+
+  Future<bool> _hasProfile() async {
+    try {
+      await _profile.me();
+      return true;
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return false;
+      rethrow;
+    }
+  }
 
   /// Throws [ApiException] so the form can show the message.
-  Future<void> login(LoginData d) async => _enter(await _auth.login(d));
+  Future<void> login(LoginData d) async {
+    final UserModel u;
+    try {
+      u = await _auth.login(d);
+    } on ApiException catch (e) {
+      throw _offlineAware(e);
+    }
+    try {
+      await _enter(u);
+    } on ApiException catch (e) {
+      await _auth.discardLocalSession(); // do not stay half logged in
+      // The password was right; the call AFTER login failed. Say so.
+      throw ApiException(
+          'Signed in, but the server refused the next request '
+          '(${e.statusCode ?? 'no response'}): ${e.message}',
+          statusCode: e.statusCode,
+          isNetwork: e.isNetwork);
+    }
+  }
 
-  Future<void> register(SignUpData d) async => _enter(await _auth.register(d));
+  Future<void> register(SignUpData d) async {
+    final UserModel u;
+    try {
+      u = await _auth.register(d);
+    } on ApiException catch (e) {
+      throw _offlineAware(e);
+    }
+    await _enter(u, isNew: true);
+  }
+
+  ApiException _offlineAware(ApiException e) => e.isNetwork
+      ? ApiException(_needInternet, isNetwork: true)
+      : e;
 
   /// Called after POST /profile/onboarding succeeded and the user tapped
   /// "Go to dashboard".
   void finishOnboarding() {
     final u = _user;
     if (u == null) return;
-    _set(SessionStatus.authenticated,
-        user: u.copyWith(onboardingCompleted: true));
+    final done = u.copyWith(onboardingCompleted: true);
+    _cache.save(done);
+    _set(SessionStatus.authenticated, user: done);
+  }
+
+  /// Changes made offline that the server has not received yet. Show this
+  /// to the user before logging out: logging out deletes them.
+  Future<int> unsyncedChanges() async {
+    final u = _user;
+    return u == null ? 0 : _database.pendingCount(u.id);
   }
 
   Future<void> logout() async {
+    final id = _user?.id;
     await _auth.logout();
+    await _cache.clear();
+    if (id != null) await _database.wipeOwner(id);
     _set(SessionStatus.unauthenticated, clearUser: true);
   }
 
@@ -77,6 +179,9 @@ class SessionController extends ChangeNotifier {
   /// (expired after 90 days, revoked, or reuse detected).
   void expire() {
     if (_status == SessionStatus.unauthenticated) return;
+    // Keep the user's local data: they may sign in again and still have
+    // unsynced changes. Only the remembered session is dropped.
+    _cache.clear();
     _set(SessionStatus.unauthenticated, clearUser: true);
   }
 }

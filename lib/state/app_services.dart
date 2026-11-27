@@ -1,5 +1,7 @@
 import '../core/network/api_client.dart';
 import '../core/network/token_storage.dart';
+import '../core/storage/app_database.dart';
+import '../data/session_cache.dart';
 import '../data/auth_repository.dart';
 import '../data/coach_repository.dart';
 import '../data/groups_repository.dart';
@@ -11,7 +13,7 @@ import 'session_controller.dart';
 
 /// Builds every long-lived object once, at app start (simple manual DI).
 class AppServices {
-  AppServices._(this.tokens, this.api)
+  AppServices._(this.tokens, this.api, this.database)
       : auth = AuthRepository(api, tokens),
         profile = ProfileRepository(api),
         workout = WorkoutRepository(api),
@@ -19,17 +21,19 @@ class AppServices {
         progress = ProgressRepository(api),
         coach = CoachRepository(api),
         groups = GroupsRepository(api) {
-    session = SessionController(auth, () => tokens.hasSession);
+    session = SessionController(
+        auth, profile, SessionCache(database), database, () => tokens.hasSession);
     api.onSessionExpired = session.expire;
   }
 
   factory AppServices.create() {
     final tokens = TokenStorage();
-    return AppServices._(tokens, ApiClient(tokens: tokens));
+    return AppServices._(tokens, ApiClient(tokens: tokens), AppDatabase());
   }
 
   final TokenStorage tokens;
   final ApiClient api;
+  final AppDatabase database;
   final AuthRepository auth;
   final ProfileRepository profile;
   final WorkoutRepository workout;

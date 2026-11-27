@@ -4,50 +4,43 @@ import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/nutrition_models.dart';
 
-/// Opens the "Add food" sheet. [onSave] does the real work (API call); the
-/// sheet shows a spinner while it runs, shows the server's error if it fails,
-/// and only closes when it succeeded. Returns true if a food was saved.
+/// Opens the "Add food" sheet. The database keeps only the day's macro
+/// totals, so the user enters grams of protein / carbs / fat and the sheet
+/// shows the calories it adds (4 / 4 / 9 per gram).
+///
+/// [onSave] does the real work (API call); the sheet shows a spinner while it
+/// runs, shows the server's error if it fails, and closes only on success.
+/// Returns true if something was saved.
 Future<bool> showAddFoodSheet(
   BuildContext context, {
   required Future<void> Function(NewFood food) onSave,
-  MealType initialMeal = MealType.lunch,
 }) async {
   final saved = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _AddFoodSheet(onSave: onSave, initialMeal: initialMeal),
+    builder: (_) => _AddFoodSheet(onSave: onSave),
   );
   return saved ?? false;
 }
 
-
 class _AddFoodSheet extends StatefulWidget {
   final Future<void> Function(NewFood) onSave;
-  final MealType initialMeal;
-  const _AddFoodSheet({required this.onSave, required this.initialMeal});
+  const _AddFoodSheet({required this.onSave});
 
   @override
   State<_AddFoodSheet> createState() => _AddFoodSheetState();
 }
 
 class _AddFoodSheetState extends State<_AddFoodSheet> {
-  static const _meals = MealType.values;
-
-  final _name = TextEditingController();
-  final _kcal = TextEditingController();
   final _protein = TextEditingController();
   final _carbs = TextEditingController();
   final _fat = TextEditingController();
-
-  late int _meal = MealType.values.indexOf(widget.initialMeal);
   String? _error;
   bool _saving = false;
 
   @override
   void dispose() {
-    _name.dispose();
-    _kcal.dispose();
     _protein.dispose();
     _carbs.dispose();
     _fat.dispose();
@@ -55,18 +48,21 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   }
 
   double _num(TextEditingController c) =>
-      double.tryParse(c.text.trim()) ?? 0;
+      double.tryParse(c.text.trim().replaceAll(',', '.')) ?? 0;
+
+  NewFood get _food => NewFood(
+      proteinG: _num(_protein), carbsG: _num(_carbs), fatG: _num(_fat));
 
   Future<void> _submit() async {
     if (_saving) return;
-    final name = _name.text.trim();
-    final kcal = int.tryParse(_kcal.text.trim()) ?? 0;
-    if (name.isEmpty) {
-      setState(() => _error = 'Enter the food name');
+    final f = _food;
+    final big = f.proteinG > 1000 || f.carbsG > 2000 || f.fatG > 1000;
+    if (f.kcal <= 0) {
+      setState(() => _error = 'Enter at least one of protein, carbs or fat');
       return;
     }
-    if (kcal <= 0 || kcal > 10000) {
-      setState(() => _error = 'Enter the calories (1 - 10000)');
+    if (big) {
+      setState(() => _error = 'Those amounts look too large. Check the grams.');
       return;
     }
     setState(() {
@@ -74,14 +70,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
       _error = null;
     });
     try {
-      await widget.onSave(NewFood(
-        name: name,
-        meal: _meals[_meal],
-        kcal: kcal,
-        proteinG: _num(_protein),
-        carbsG: _num(_carbs),
-        fatG: _num(_fat),
-      ));
+      await widget.onSave(f);
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (mounted) {
@@ -96,7 +85,8 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -104,94 +94,83 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
           border: Border.all(color: AppColors.border),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.track,
-                    borderRadius: BorderRadius.circular(2),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                        color: AppColors.track,
+                        borderRadius: BorderRadius.circular(2)),
                   ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Text('Add food',
-                  style: formaText(24, FontWeight.w800, AppColors.textPrimary)),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (var i = 0; i < _meals.length; i++)
-                    Material(
-                      color: i == _meal
-                          ? AppColors.primary
-                          : AppColors.surfaceHigh,
-                      shape: const StadiumBorder(),
-                      child: InkWell(
-                        customBorder: const StadiumBorder(),
-                        onTap: () => setState(() => _meal = i),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 10),
-                          child: Text(_meals[i].label,
-                              style: formaText(
-                                  14,
-                                  FontWeight.w800,
-                                  i == _meal
-                                      ? AppColors.onPrimary
-                                      : AppColors.textPrimary)),
-                        ),
+                const SizedBox(height: 18),
+                Text('Add food',
+                    style:
+                        formaText(24, FontWeight.w800, AppColors.textPrimary)),
+                const SizedBox(height: 6),
+                Text('Enter the grams. Calories are calculated for you.',
+                    style: formaText(15, FontWeight.w400, AppColors.textMuted)),
+                const SizedBox(height: 18),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                        child: _SheetField(
+                            label: 'PROTEIN (G)',
+                            hint: '40',
+                            controller: _protein,
+                            onChanged: () => setState(() {}))),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: _SheetField(
+                            label: 'CARBS (G)',
+                            hint: '60',
+                            controller: _carbs,
+                            onChanged: () => setState(() {}))),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: _SheetField(
+                            label: 'FAT (G)',
+                            hint: '15',
+                            controller: _fat,
+                            onChanged: () => setState(() {}))),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                FormaPanel(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text('Adds',
+                            style: formaText(
+                                15, FontWeight.w500, AppColors.textMuted)),
                       ),
-                    ),
+                      Text('${_food.kcal} kcal',
+                          style: formaText(
+                              22, FontWeight.w800, AppColors.primary)),
+                    ],
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  FormaErrorBanner(_error!),
                 ],
-              ),
-              const SizedBox(height: 18),
-              _SheetField(
-                  label: 'FOOD NAME',
-                  hint: 'e.g. Chicken and rice',
-                  controller: _name,
-                  numeric: false),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                      child: _SheetField(
-                          label: 'CALORIES (KCAL)',
-                          hint: '450',
-                          controller: _kcal)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: _SheetField(
-                          label: 'PROTEIN (G)',
-                          hint: '35',
-                          controller: _protein)),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                      child: _SheetField(
-                          label: 'CARBS (G)', hint: '50', controller: _carbs)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: _SheetField(
-                          label: 'FAT (G)', hint: '12', controller: _fat)),
-                ],
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                FormaErrorBanner(_error!),
+                const SizedBox(height: 18),
+                FormaPrimaryButton(
+                    label: 'Add food',
+                    loading: _saving,
+                    onTap: _saving ? null : _submit),
               ],
-              const SizedBox(height: 20),
-              FormaPrimaryButton(label: 'Add food', loading: _saving, onTap: _saving ? null : _submit),
-            ],
+            ),
           ),
         ),
       ),
@@ -203,12 +182,12 @@ class _SheetField extends StatelessWidget {
   final String label;
   final String hint;
   final TextEditingController controller;
-  final bool numeric;
+  final VoidCallback onChanged;
   const _SheetField({
     required this.label,
     required this.hint,
     required this.controller,
-    this.numeric = true,
+    required this.onChanged,
   });
 
   @override
@@ -230,11 +209,8 @@ class _SheetField extends StatelessWidget {
           alignment: Alignment.center,
           child: TextField(
             controller: controller,
-            keyboardType: numeric
-                ? const TextInputType.numberWithOptions(decimal: true)
-                : TextInputType.text,
-            textCapitalization:
-                numeric ? TextCapitalization.none : TextCapitalization.sentences,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => onChanged(),
             style: formaText(16, FontWeight.w500, AppColors.textPrimary),
             decoration: InputDecoration(
               hintText: hint,

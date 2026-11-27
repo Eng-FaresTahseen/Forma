@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
-import '../models/nutrition_models.dart';
 import '../state/load_status.dart';
 import '../state/nutrition_controller.dart';
 import 'add_food_sheet.dart';
@@ -35,7 +34,7 @@ class NutritionScreen extends StatelessWidget {
     this.navIndex = FormaBottomNav.moreIndex,
   });
 
-  static const double _glass = 0.25;
+  static const int _glassMl = 250;
 
   String _fmt(double v) {
     var s = v.toStringAsFixed(2);
@@ -51,6 +50,28 @@ class NutritionScreen extends StatelessWidget {
       await job();
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  Future<void> _confirmReset(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Reset today?'),
+        content: const Text(
+            'Protein, carbs and fat for today go back to zero. Water is kept.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Reset')),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) {
+      await _run(context, controller.resetFood);
     }
   }
 
@@ -78,7 +99,7 @@ class NutritionScreen extends StatelessWidget {
     ];
     final loading = controller.status == LoadStatus.loading &&
         day.goal.calories == 0 &&
-        day.foods.isEmpty;
+        !day.hasFood;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -166,17 +187,44 @@ class NutritionScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          for (final type in MealType.values) ...[
-            _MealCard(
-              type: type,
-              foods: [for (final f in day.foods) if (f.meal == type) f],
-              onAdd: () => showAddFoodSheet(context,
-                  initialMeal: type, onSave: controller.addFood),
-              onRemove: (f) =>
-                  _run(context, () => controller.removeFood(f.id)),
+          FormaPanel(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Eaten today',
+                          style: formaText(
+                              20, FontWeight.w800, AppColors.textPrimary)),
+                    ),
+                    Text('${day.eatenKcal} kcal',
+                        style: formaText(
+                            18, FontWeight.w800, AppColors.textPrimary)),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                    day.hasFood
+                        ? '${day.protein.round()} g protein · ${day.carbs.round()} g carbs · ${day.fat.round()} g fat'
+                        : 'Nothing logged yet',
+                    style: formaText(14, FontWeight.w400, AppColors.textMuted)),
+                const SizedBox(height: 14),
+                FormaPrimaryButton(
+                    label: 'Add food',
+                    onTap: () => showAddFoodSheet(context,
+                        onSave: controller.addFood)),
+                if (day.hasFood) ...[
+                  const SizedBox(height: 10),
+                  FormaSecondaryButton(
+                      label: 'Reset today',
+                      onTap: () => _confirmReset(context)),
+                ],
+              ],
             ),
-            const SizedBox(height: 12),
-          ],
+          ),
+          const SizedBox(height: 12),
           FormaPanel(
             padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
             child: Row(
@@ -201,7 +249,7 @@ class NutritionScreen extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(24),
                     onTap: () =>
-                        _run(context, () => controller.addWater(_glass)),
+                        _run(context, () => controller.addWater(_glassMl)),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 20, vertical: 14),
@@ -252,79 +300,6 @@ class NutritionScreen extends StatelessWidget {
   }
 }
 
-class _MealCard extends StatelessWidget {
-  final MealType type;
-  final List<FoodLog> foods;
-  final VoidCallback onAdd;
-  final ValueChanged<FoodLog> onRemove;
-  const _MealCard({
-    required this.type,
-    required this.foods,
-    required this.onAdd,
-    required this.onRemove,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final total = foods.fold(0, (a, f) => a + f.kcal);
-    return FormaPanel(
-      padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(type.label,
-                        style: formaText(
-                            20, FontWeight.w800, AppColors.textPrimary)),
-                    if (foods.isEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text('Nothing logged yet',
-                          style: formaText(
-                              14, FontWeight.w400, AppColors.textMuted)),
-                    ],
-                  ],
-                ),
-              ),
-              Text('$total kcal',
-                  style: formaText(16, FontWeight.w800, AppColors.textPrimary)),
-              const SizedBox(width: 12),
-              _AddButton(onTap: onAdd),
-            ],
-          ),
-          for (final f in foods) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(f.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: formaText(
-                          15, FontWeight.w500, AppColors.textPrimary)),
-                ),
-                Text('${f.kcal} kcal',
-                    style:
-                        formaText(14, FontWeight.w500, AppColors.textMuted)),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: 'Remove',
-                  onPressed: () => onRemove(f),
-                  icon: const Icon(Icons.close_rounded,
-                      size: 18, color: AppColors.textMuted),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class _MacroRow extends StatelessWidget {
   final MacroEntry macro;
   const _MacroRow({required this.macro});
@@ -344,28 +319,6 @@ class _MacroRow extends StatelessWidget {
         const SizedBox(height: 6),
         FormaProgressBar(macro.target == 0 ? 0 : macro.current / macro.target),
       ],
-    );
-  }
-}
-
-class _AddButton extends StatelessWidget {
-  final VoidCallback? onTap;
-  const _AddButton({this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.primary,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: const SizedBox(
-          width: 48,
-          height: 48,
-          child: Icon(Icons.add_rounded, color: AppColors.onPrimary, size: 26),
-        ),
-      ),
     );
   }
 }

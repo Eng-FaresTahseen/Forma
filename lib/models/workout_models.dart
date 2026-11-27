@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../core/utils/day_codec.dart';
 import '../core/utils/json_utils.dart';
 
 /// Mirrors the backend shape:
@@ -71,16 +72,16 @@ class ExerciseDef {
   const ExerciseDef(this.id, this.name, this.primary, this.equipment,
       {this.compound = false});
 
-  /// `id` is the exercise `code` slug the server stores (e.g. "bench_press").
-  /// Known codes use the built-in definition; an unknown one (added later on
-  /// the server) is built from the JSON so the app never crashes on it.
+  /// The database stores only the exercise NAME (table workout_exercises,
+  /// column exercise_name). Known names use the built-in definition (muscle,
+  /// equipment); an unknown name still works, it just has no muscle info.
   factory ExerciseDef.fromJson(Map<String, dynamic> j) {
-    final code = asString(j['exerciseCode'] ?? j['code']);
-    final known = ExerciseLibrary.maybeById(code);
+    final name = asString(j['exerciseName'] ?? j['name']).trim();
+    final known = ExerciseLibrary.maybeByName(name);
     if (known != null) return known;
     return ExerciseDef(
-      code,
-      asString(j['name'], code),
+      name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_'),
+      name.isEmpty ? 'Exercise' : name,
       parseEnum(MuscleGroup.values, j['muscle'], MuscleGroup.core),
       parseEnum(Equipment.values, j['equipment'], Equipment.bodyweight),
       compound: asBool(j['compound']),
@@ -163,12 +164,24 @@ class WorkoutPlan {
   const WorkoutPlan({required this.name, required this.exercises});
 
   /// Order inside each day is the order of the list (server `position`).
-  factory WorkoutPlan.fromJson(Map<String, dynamic> j) => WorkoutPlan(
-        name: asString(j['name'], 'My plan'),
-        exercises: [
-          for (final e in asObjects(j['exercises'])) PlannedExercise.fromJson(e)
-        ],
-      );
+  /// Server shape (tables workout_plans > workout_days > workout_exercises >
+  /// workout_sets): {name, days:[{dayNumber, exercises:[{id, exerciseName,
+  /// sets:[{reps, weightKg}]}]}]}. dayNumber: 0 = Saturday ... 6 = Friday (converted here to
+  /// the app's 1 = Monday ... 7 = Sunday).
+  /// The app keeps a flat list where each exercise knows its day.
+  factory WorkoutPlan.fromJson(Map<String, dynamic> j) {
+    final days = asObjects(j['days']);
+    int wd(Map<String, dynamic> d) => weekdayFromServer(asInt(d['dayNumber']));
+    days.sort((a, b) => wd(a).compareTo(wd(b)));
+    return WorkoutPlan(
+      name: asString(j['name'], 'My plan'),
+      exercises: [
+        for (final d in days)
+          for (final e in asObjects(d['exercises']))
+            PlannedExercise.fromJson({...e, 'day': wd(d)})
+      ],
+    );
+  }
 
   factory WorkoutPlan.empty() =>
       const WorkoutPlan(name: 'My plan', exercises: []);
@@ -312,6 +325,14 @@ class ExerciseLibrary {
 
   static ExerciseDef byId(String id) => all.firstWhere((e) => e.id == id);
 
+  static ExerciseDef? maybeByName(String name) {
+    final n = name.trim().toLowerCase();
+    for (final e in all) {
+      if (e.name.toLowerCase() == n) return e;
+    }
+    return null;
+  }
+
   static ExerciseDef? maybeById(String id) {
     for (final e in all) {
       if (e.id == id) return e;
@@ -362,7 +383,7 @@ class LoggedExercise {
   const LoggedExercise(this.exercise, this.sets);
 
   Map<String, dynamic> toJson() => {
-        'exerciseCode': exercise.id,
+        'exerciseName': exercise.name,
         'sets': [for (final s in sets) s.toJson()],
       };
 }
@@ -370,7 +391,7 @@ class LoggedExercise {
 /// Body of POST /api/workout/logs.
 class WorkoutSessionLog {
   final String? title;
-  final DateTime date; // local calendar day the user trained
+  final DateTime date; // the moment the workout ended (local time)
   final int durationSeconds;
   final List<LoggedExercise> exercises;
   const WorkoutSessionLog({
@@ -384,8 +405,14 @@ class WorkoutSessionLog {
       0.0, (t, e) => t + e.sets.fold(0.0, (a, s) => a + s.reps * s.weightKg));
   int get setCount => exercises.fold(0, (t, e) => t + e.sets.length);
 
+  /// The server writes one workout_logs row per set (exercise name, order,
+  /// set number, reps, weight). Only the day name and the time are needed
+  /// besides the sets. [durationSeconds] is not stored, it is echoed back.
   Map<String, dynamic> toJson() => {
-        if (title != null) 'title': title,
+        'workoutDayName': title ?? 'Workout',
+        // Fixed when the workout ends, NOT when it is sent, so a session
+        // saved offline keeps its real time.
+        'performedAt': date.toUtc().toIso8601String(),
         'date': dateKey(date),
         'durationSeconds': durationSeconds,
         'exercises': [for (final e in exercises) e.toJson()],
@@ -418,16 +445,31 @@ class WorkoutLogResult {
 }
 
 /// GET /api/workout/stats
+///
+/// Streak rule (shared by server and app): sessions count towards the
+/// streak while the gap between two sessions is at most 2 calendar days
+/// (one rest day is allowed). The streak is 0 when the last session is
+/// older than that.
 class WorkoutStats {
   final int streakDays;
   final int totalWorkouts;
 
-  /// Weekdays (1 = Mon) already trained this week.
+  /// Weekdays (1 = Mon) already trained this week (week = Monday..Sunday).
   final Set<int> completedDaysThisWeek;
+
+  /// `yyyy-MM-dd` (user's calendar) of the latest session, if any.
+  final String? lastWorkoutDate;
+
+  /// Day these numbers were computed on; lets the app notice that a stored
+  /// "this week" belongs to a past week.
+  final String? asOf;
+
   const WorkoutStats({
     this.streakDays = 0,
     this.totalWorkouts = 0,
     this.completedDaysThisWeek = const {},
+    this.lastWorkoutDate,
+    this.asOf,
   });
 
   factory WorkoutStats.fromJson(Map<String, dynamic> j) => WorkoutStats(
@@ -437,7 +479,40 @@ class WorkoutStats {
           for (final d in (j['completedDaysThisWeek'] is List
               ? j['completedDaysThisWeek'] as List
               : const []))
+            weekdayFromServer(asInt(d))
+        },
+        lastWorkoutDate: j['lastWorkoutDate'] is String
+            ? j['lastWorkoutDate'] as String
+            : null,
+      );
+
+  /// Local copy format (weekdays stay in the app's 1..7 numbering).
+  factory WorkoutStats.fromCacheJson(Map<String, dynamic> j) => WorkoutStats(
+        streakDays: asInt(j['streakDays']),
+        totalWorkouts: asInt(j['totalWorkouts']),
+        completedDaysThisWeek: {
+          for (final d in (j['completedDays'] is List
+              ? j['completedDays'] as List
+              : const []))
             asInt(d)
         },
+        lastWorkoutDate: j['lastWorkoutDate'] as String?,
+        asOf: j['asOf'] as String?,
+      );
+
+  Map<String, dynamic> toCacheJson() => {
+        'streakDays': streakDays,
+        'totalWorkouts': totalWorkouts,
+        'completedDays': completedDaysThisWeek.toList(),
+        'lastWorkoutDate': lastWorkoutDate,
+        'asOf': asOf,
+      };
+
+  WorkoutStats copyWith({String? asOf}) => WorkoutStats(
+        streakDays: streakDays,
+        totalWorkouts: totalWorkouts,
+        completedDaysThisWeek: completedDaysThisWeek,
+        lastWorkoutDate: lastWorkoutDate,
+        asOf: asOf ?? this.asOf,
       );
 }

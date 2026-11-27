@@ -15,6 +15,11 @@ class MoreScreen extends StatelessWidget {
   final VoidCallback? onNotifications;
   final VoidCallback? onUnitsAndLanguage;
   final VoidCallback? onLogOut;
+
+  /// Offline sync: status line and the "Sync now" action.
+  final String syncTitle;
+  final String syncDetail;
+  final VoidCallback? onSyncNow;
   final ValueChanged<int>? onNavTap;
   final int navIndex;
 
@@ -28,6 +33,9 @@ class MoreScreen extends StatelessWidget {
     this.onNotifications,
     this.onUnitsAndLanguage,
     this.onLogOut,
+    this.syncTitle = 'All changes saved',
+    this.syncDetail = '',
+    this.onSyncNow,
     this.onNavTap,
     this.navIndex = FormaBottomNav.moreIndex,
   });
@@ -64,6 +72,15 @@ class MoreScreen extends StatelessWidget {
               title: 'Gym Crew',
               subtitle: 'Leaderboard and challenges',
               onTap: onOpenGroups),
+          const SizedBox(height: 22),
+
+          const FormaSectionLabel('Data'),
+          const SizedBox(height: 10),
+          FormaMenuTile(
+              icon: Icons.sync_rounded,
+              title: syncTitle,
+              subtitle: syncDetail.isEmpty ? 'Tap to sync now' : '$syncDetail Tap to sync now.',
+              onTap: onSyncNow),
           const SizedBox(height: 22),
 
           const FormaSectionLabel('Settings'),

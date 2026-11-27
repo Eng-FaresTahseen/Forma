@@ -1,46 +1,58 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../core/network/api_exception.dart';
+import '../core/storage/outbox.dart';
+import '../core/sync/drain_watcher.dart';
+import '../core/sync/sync_engine.dart';
+import '../core/utils/json_utils.dart';
+import '../core/utils/local_workout_stats.dart';
+import '../data/workout_local_store.dart';
 import '../data/workout_repository.dart';
+import '../data/workout_sync.dart';
 import '../models/workout_models.dart';
 import 'load_status.dart';
 
-/// Holds the user's plan and every edit to it.
+/// Holds the user's plan, their stats and every change to them.
 ///
-/// Edits are OPTIMISTIC: the UI changes instantly, then the change is sent
-/// to the server through ONE sequential queue (so "add" always finishes
-/// before "edit" or "delete" of the same item). Set edits are debounced so
-/// tapping + / - quickly sends one request. If any request fails the plan is
-/// reloaded from the server, so the screen never stays wrong.
+/// Offline-first rules:
+///  * The screen always shows the LOCAL copy (loaded from the phone first).
+///  * Every edit changes the local copy at once, is saved on the phone and
+///    put in the [SyncEngine] queue; nothing here waits for the network.
+///  * The server copy is only applied when no change is waiting to be sent,
+///    otherwise it would erase the user's unsent edits.
 class WorkoutPlanController extends ChangeNotifier {
-  WorkoutPlanController(this._repo);
+  WorkoutPlanController(this._repo, this._store, this._sync) {
+    _drain = DrainWatcher(_sync, () => unawaited(refreshFromServer()));
+    _sync.onDropped(_onDropped);
+  }
+
   final WorkoutRepository _repo;
+  final WorkoutLocalStore _store;
+  final SyncEngine _sync;
 
   WorkoutPlan _plan = WorkoutPlan.empty();
   WorkoutStats _stats = const WorkoutStats();
   LoadStatus _status = LoadStatus.idle;
   String? _error;
   String? _syncError;
-
-  int _uid = 0;
-  final _idMap = <String, String>{}; // local id -> server id
-  final _debounce = <String, Timer>{};
-  Future<void> _queue = Future.value();
+  late final DrainWatcher _drain;
   bool _disposed = false;
 
+  int _uid = 0;
+  final _debounce = <String, Timer>{};
+
   WorkoutPlan get plan => _plan;
-  WorkoutStats get stats => _stats;
+  WorkoutStats get stats => statsForToday(_stats, DateTime.now());
   LoadStatus get status => _status;
   String? get error => _error;
+  Set<int> get completedDays => stats.completedDaysThisWeek;
 
-  /// Last background-sync problem (shown once as a message, then cleared).
+  /// Last "server refused a change" message (shown once, then cleared).
   String? takeSyncError() {
     final e = _syncError;
     _syncError = null;
     return e;
   }
-
-  Set<int> get completedDays => _stats.completedDaysThisWeek;
 
   @override
   void notifyListeners() {
@@ -49,38 +61,75 @@ class WorkoutPlanController extends ChangeNotifier {
 
   @override
   void dispose() {
+    flushPendingEdits();
     _disposed = true;
-    for (final t in _debounce.values) {
-      t.cancel();
-    }
+    _drain.dispose();
     super.dispose();
   }
 
+  // ── loading ─────────────────────────────────────────────────────────
+  /// Shows the phone's copy immediately, then refreshes from the server.
   Future<void> load() async {
-    _status = LoadStatus.loading;
-    _error = null;
-    notifyListeners();
+    if (_status == LoadStatus.idle || _status == LoadStatus.error) {
+      _status = LoadStatus.loading;
+      _error = null;
+      notifyListeners();
+      final cachedPlan = await _store.loadPlan();
+      final cachedStats = await _store.loadStats();
+      if (cachedPlan != null) {
+        _plan = cachedPlan;
+        _stats = cachedStats ?? _stats;
+        _status = LoadStatus.ready;
+        notifyListeners();
+      }
+    }
+    await refreshFromServer(showError: _status != LoadStatus.ready);
+  }
+
+  /// Replaces the local copy with the server's, but only when nothing is
+  /// waiting to be sent (see class comment).
+  Future<void> refreshFromServer({bool showError = false}) async {
+    await _sync.flush();
+    if (await _sync.pendingCount() > 0) return; // still offline: keep local
     try {
-      final results = await Future.wait([_repo.plan(), _repo.stats()]);
-      _plan = results[0] as WorkoutPlan;
-      _stats = results[1] as WorkoutStats;
-      _idMap.clear();
+      final plan = await _repo.plan();
+      final stats = (await _repo.stats()).copyWith(asOf: _today());
+      // An edit may have been made while we were waiting for the answer.
+      if (await _sync.pendingCount() > 0 || _debounce.isNotEmpty) return;
+      _plan = plan;
+      _stats = stats;
       _status = LoadStatus.ready;
+      await _store.clearIds(); // every id is a server id now
+      await _store.savePlan(plan);
+      await _store.saveStats(stats);
     } on ApiException catch (e) {
-      _error = e.message;
-      _status = LoadStatus.error;
+      if (showError) {
+        _error = e.message;
+        _status = LoadStatus.error;
+      }
     }
     notifyListeners();
   }
 
-  /// Refresh only the stats (after finishing a workout).
+  /// Refreshes only the stats (after a workout), unless changes are queued.
   Future<void> reloadStats() async {
+    if (await _sync.pendingCount() > 0) return;
     try {
-      _stats = await _repo.stats();
+      _stats = (await _repo.stats()).copyWith(asOf: _today());
+      await _store.saveStats(_stats);
       notifyListeners();
     } on ApiException {
-      // keep the old numbers
+      // offline: keep the local numbers
     }
+  }
+
+  String _today() => dateKey(DateTime.now());
+
+  /// The server refused one of our changes for good: show the truth again.
+  void _onDropped(OutboxOp op, ApiException e) {
+    if (!op.kind.startsWith('workout.')) return;
+    _syncError = e.message;
+    unawaited(refreshFromServer());
   }
 
   PlannedExercise? find(String id) {
@@ -90,28 +139,31 @@ class WorkoutPlanController extends ChangeNotifier {
     return null;
   }
 
-  String _newId() => 'local${_uid++}';
-  String _server(String id) => _idMap[id] ?? id;
+  // ── helpers ─────────────────────────────────────────────────────────
+  String _newId() => 'local${DateTime.now().microsecondsSinceEpoch}_${_uid++}';
 
-  void _set(WorkoutPlan p) {
+  /// Local change: update the screen and save the plan on the phone.
+  void _apply(WorkoutPlan p) {
     _plan = p;
+    unawaited(_store.savePlan(p));
     notifyListeners();
   }
 
-  void _enqueue(Future<void> Function() job) {
-    _queue = _queue.then((_) async {
-      if (_disposed) return;
-      try {
-        await job();
-      } on ApiException catch (e) {
-        _syncError = e.message;
-        await load(); // resync with the truth
-      } catch (_) {
-        // Never let one unexpected error kill the queue for good.
-        _syncError = 'Something went wrong.';
-        await load();
-      }
-    });
+  /// Sends any set edits still waiting for their 600 ms pause, right now.
+  /// Called when the app goes to the background and on dispose.
+  void flushPendingEdits() {
+    final ids = _debounce.keys.toList();
+    for (final id in ids) {
+      _debounce.remove(id)?.cancel();
+      _enqueueSets(id);
+    }
+  }
+
+  void _enqueueSets(String id) {
+    final e = find(id);
+    if (e == null) return;
+    unawaited(_sync.enqueue(WorkoutOps.sets,
+        {'id': id, 'sets': [for (final s in e.sets) s.toJson()]}));
   }
 
   // ── edits ───────────────────────────────────────────────────────────
@@ -121,54 +173,40 @@ class WorkoutPlanController extends ChangeNotifier {
       for (final d in defs)
         PlannedExercise(id: _newId(), exercise: d, sets: d.defaultSets, day: day)
     ];
-    _set(_plan.copyWith(exercises: [..._plan.exercises, ...added]));
-
+    _apply(_plan.copyWith(exercises: [..._plan.exercises, ...added]));
     for (final a in added) {
-      _enqueue(() async {
-        final current = find(a.id);
-        if (current == null) return; // removed before it was sent
-        final saved = await _repo.addExercise(
-            current.exercise.id, current.day, current.sets);
-        _idMap[a.id] = saved.id;
-      });
+      unawaited(_sync.enqueue(WorkoutOps.add, {
+        'id': a.id,
+        'exerciseName': a.exercise.name,
+        'day': a.day,
+        'sets': [for (final s in a.sets) s.toJson()],
+      }));
     }
   }
 
   void remove(String id) {
     _debounce.remove(id)?.cancel();
-    _set(_plan.copyWith(
+    _apply(_plan.copyWith(
         exercises: _plan.exercises.where((e) => e.id != id).toList()));
-    _enqueue(() async {
-      final sid = _idMap[id];
-      if (sid == null && id.startsWith('local')) return; // never reached server
-      await _repo.removeExercise(sid ?? id);
-      _idMap.remove(id);
-    });
+    unawaited(_sync.enqueue(WorkoutOps.remove, {'id': id}));
   }
 
   void updateSets(String id, List<PlannedSet> sets) {
-    _set(_plan.copyWith(exercises: [
+    _apply(_plan.copyWith(exercises: [
       for (final e in _plan.exercises) e.id == id ? e.copyWith(sets: sets) : e
     ]));
     _debounce[id]?.cancel();
     _debounce[id] = Timer(const Duration(milliseconds: 600), () {
       _debounce.remove(id);
-      _enqueue(() async {
-        final e = find(id);
-        if (e == null) return;
-        await _repo.updateExercise(_server(id), sets: e.sets);
-      });
+      _enqueueSets(id);
     });
   }
 
   void moveToDay(String id, int day) {
-    _set(_plan.copyWith(exercises: [
+    _apply(_plan.copyWith(exercises: [
       for (final e in _plan.exercises) e.id == id ? e.copyWith(day: day) : e
     ]));
-    _enqueue(() async {
-      if (find(id) == null) return;
-      await _repo.updateExercise(_server(id), day: day);
-    });
+    unawaited(_sync.enqueue(WorkoutOps.move, {'id': id, 'day': day}));
   }
 
   /// Reorders inside one day. [newIndex] is the index after removal.
@@ -188,11 +226,33 @@ class WorkoutPlanController extends ChangeNotifier {
     for (var i = 0; i < all.length; i++) {
       if (all[i].day == day) all[i] = dayItems[k++];
     }
-    _set(_plan.copyWith(exercises: all));
+    _apply(_plan.copyWith(exercises: all));
+    unawaited(_sync.enqueue(
+        WorkoutOps.reorder, {'day': day, 'ids': [for (final e in dayItems) e.id]}));
+  }
 
-    final order = [for (final e in dayItems) e.id];
-    _enqueue(() async {
-      await _repo.reorderDay(day, [for (final id in order) _server(id)]);
-    });
+  // ── finished workouts ───────────────────────────────────────────────
+  /// Saves a finished session: it is stored in the queue (so it is never
+  /// lost) and the result screen is computed on the phone, instantly and
+  /// without internet. Totals may differ slightly from the server's once it
+  /// recalculates; the next refresh replaces them.
+  Future<WorkoutLogResult> completeWorkout(WorkoutSessionLog log) async {
+    flushPendingEdits();
+    final bests = await _store.loadBests();
+    final prs = recordPersonalBests(bests, log.exercises);
+    await _store.saveBests(bests);
+
+    _stats = statsAfterSession(stats, log.date);
+    await _store.saveStats(_stats);
+    notifyListeners();
+
+    await _sync.enqueue(WorkoutOps.log, log.toJson());
+    return WorkoutLogResult(
+      volumeKg: log.volumeKg,
+      sets: log.setCount,
+      durationSeconds: log.durationSeconds,
+      newPrs: prs,
+      streakDays: _stats.streakDays,
+    );
   }
 }

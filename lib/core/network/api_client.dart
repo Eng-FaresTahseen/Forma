@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'api_config.dart';
 import 'api_exception.dart';
 import 'token_storage.dart';
@@ -20,6 +21,32 @@ class ApiClient {
       onRequest: _onRequest,
       onError: _onError,
     ));
+    // Debug builds only: one line per request (method, path, status). It never
+    // prints bodies or tokens. Look for "[api]" in the Flutter console.
+    if (kDebugMode) {
+      _dio.interceptors.add(InterceptorsWrapper(
+        onResponse: (r, h) {
+          debugPrint('[api] ${r.requestOptions.method} ${r.requestOptions.path} -> ${r.statusCode}');
+          h.next(r);
+        },
+        onError: (e, h) {
+          debugPrint('[api] ${e.requestOptions.method} ${e.requestOptions.path} -> '
+              '${e.response?.statusCode ?? e.type.name}');
+          h.next(e);
+        },
+      ));
+      _bare.interceptors.add(InterceptorsWrapper(
+        onResponse: (r, h) {
+          debugPrint('[api] ${r.requestOptions.method} ${r.requestOptions.path} -> ${r.statusCode}');
+          h.next(r);
+        },
+        onError: (e, h) {
+          debugPrint('[api] ${e.requestOptions.method} ${e.requestOptions.path} -> '
+              '${e.response?.statusCode ?? e.type.name}');
+          h.next(e);
+        },
+      ));
+    }
   }
 
   final TokenStorage tokens;
@@ -44,23 +71,46 @@ class ApiClient {
           {Map<String, dynamic>? query, bool auth = true}) =>
       _send('GET', path, query: query, auth: auth);
 
-  Future<dynamic> post(String path, {Object? body, bool auth = true}) =>
-      _send('POST', path, body: body, auth: auth);
+  /// [idempotencyKey]: the server must treat a repeated key as the same
+  /// request (used when replaying changes saved while offline).
+  Future<dynamic> post(String path,
+          {Object? body, bool auth = true, String? idempotencyKey}) =>
+      _send('POST', path,
+          body: body, auth: auth, idempotencyKey: idempotencyKey);
 
-  Future<dynamic> put(String path, {Object? body, bool auth = true}) =>
-      _send('PUT', path, body: body, auth: auth);
+  Future<dynamic> put(String path,
+          {Object? body, bool auth = true, String? idempotencyKey}) =>
+      _send('PUT', path,
+          body: body, auth: auth, idempotencyKey: idempotencyKey);
 
-  Future<dynamic> delete(String path, {bool auth = true}) =>
-      _send('DELETE', path, auth: auth);
+  Future<dynamic> delete(String path,
+          {bool auth = true, String? idempotencyKey}) =>
+      _send('DELETE', path, auth: auth, idempotencyKey: idempotencyKey);
+
+  Future<dynamic> deleteWithQuery(String path,
+          {Map<String, dynamic>? query,
+          bool auth = true,
+          String? idempotencyKey}) =>
+      _send('DELETE', path,
+          query: query, auth: auth, idempotencyKey: idempotencyKey);
 
   Future<dynamic> _send(String method, String path,
-      {Map<String, dynamic>? query, Object? body, bool auth = true}) async {
+      {Map<String, dynamic>? query,
+      Object? body,
+      bool auth = true,
+      String? idempotencyKey}) async {
     try {
       final r = await _dio.request<dynamic>(
         path,
         data: body,
         queryParameters: query,
-        options: Options(method: method, extra: {'auth': auth}),
+        options: Options(
+          method: method,
+          extra: {'auth': auth},
+          headers: {
+            if (idempotencyKey != null) 'Idempotency-Key': idempotencyKey,
+          },
+        ),
       );
       return r.data;
     } on DioException catch (e) {

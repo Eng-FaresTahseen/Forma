@@ -25,7 +25,8 @@ class AboutYouScreen extends StatefulWidget {
 }
 
 class _AboutYouScreenState extends State<AboutYouScreen> {
-  final _age = TextEditingController();
+  final _dob = TextEditingController();
+  DateTime? _birth;
   final _height = TextEditingController();
   final _weight = TextEditingController();
   final _days = TextEditingController();
@@ -34,26 +35,48 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
   ExperienceLevel _exp = ExperienceLevel.intermediate;
   EquipmentAccess _equip = EquipmentAccess.fullGym;
 
-  String? _ageErr, _heightErr, _weightErr, _daysErr;
+  String? _dobErr, _heightErr, _weightErr, _daysErr;
 
   @override
   void dispose() {
-    _age.dispose();
+    _dob.dispose();
     _height.dispose();
     _weight.dispose();
     _days.dispose();
     super.dispose();
   }
 
+  Future<void> _pickBirth() async {
+    FocusScope.of(context).unfocus();
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birth ?? DateTime(now.year - 24, 1, 1),
+      firstDate: DateTime(now.year - 100, 1, 1),
+      lastDate: DateTime(now.year - 14, now.month, now.day),
+      helpText: 'Date of birth',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _birth = DateTime(picked.year, picked.month, picked.day);
+      _dob.text =
+          '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+      _dobErr = null;
+    });
+  }
+
   void _submit() {
     FocusScope.of(context).unfocus();
     setState(() {
-      _ageErr = Validators.intInRange(_age.text, 'age', 14, 100);
+      final a = _birth == null ? null : ageOn(_birth!);
+      _dobErr = a == null
+          ? 'Choose your date of birth'
+          : (a < 14 || a > 100 ? 'Age must be between 14 and 100' : null);
       _heightErr = Validators.numInRange(_height.text, 'height', 100, 250);
       _weightErr = Validators.numInRange(_weight.text, 'weight', 30, 300);
       _daysErr = Validators.intInRange(_days.text, 'days', 1, 7);
     });
-    if ([_ageErr, _heightErr, _weightErr, _daysErr].any((e) => e != null)) {
+    if ([_dobErr, _heightErr, _weightErr, _daysErr].any((e) => e != null)) {
       return;
     }
 
@@ -62,7 +85,7 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
 
     widget.onBuildPlan?.call(AboutYouData(
       gender: _gender,
-      age: int.parse(_age.text.trim()),
+      birthDate: _birth!,
       heightCm: d(_height),
       weightKg: d(_weight),
       daysPerWeek: int.parse(_days.text.trim()),
@@ -125,15 +148,16 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: FormaTextField(
-                          label: 'AGE',
-                          hint: '24',
-                          controller: _age,
-                          errorText: _ageErr,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: digits,
-                          textInputAction: TextInputAction.next,
-                          onChanged: (_) => setState(() => _ageErr = null),
+                        child: GestureDetector(
+                          onTap: _pickBirth,
+                          child: AbsorbPointer(
+                            child: FormaTextField(
+                              label: 'DATE OF BIRTH',
+                              hint: '2002-05-14',
+                              controller: _dob,
+                              errorText: _dobErr,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 16),

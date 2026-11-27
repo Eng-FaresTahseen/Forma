@@ -16,7 +16,7 @@ class OnboardingRequest {
   Map<String, dynamic> toJson() => {
         'goal': apiName(goal),
         'gender': apiName(about.gender),
-        'age': about.age,
+        'birthDate': dateKey(about.birthDate),
         'heightCm': about.heightCm,
         'weightKg': about.weightKg,
         'daysPerWeek': about.daysPerWeek,
@@ -28,7 +28,7 @@ class OnboardingRequest {
 class UserProfile {
   final GoalType goal;
   final Gender gender;
-  final int age;
+  final DateTime birthDate;
   final double heightCm, weightKg;
   final int daysPerWeek;
   final ExperienceLevel experience;
@@ -37,7 +37,7 @@ class UserProfile {
   const UserProfile({
     required this.goal,
     required this.gender,
-    required this.age,
+    required this.birthDate,
     required this.heightCm,
     required this.weightKg,
     required this.daysPerWeek,
@@ -49,7 +49,7 @@ class UserProfile {
   factory UserProfile.fromJson(Map<String, dynamic> j) => UserProfile(
         goal: parseEnum(GoalType.values, j['goal'], GoalType.buildMuscle),
         gender: parseEnum(Gender.values, j['gender'], Gender.male),
-        age: asInt(j['age']),
+        birthDate: _parseDay(j['birthDate']),
         heightCm: asDouble(j['heightCm']),
         weightKg: asDouble(j['weightKg']),
         daysPerWeek: asInt(j['daysPerWeek'], 3),
@@ -61,6 +61,15 @@ class UserProfile {
             j['targetWeightKg'] == null ? null : asDouble(j['targetWeightKg']),
       );
 
+  int get age => ageOn(birthDate);
+
+  static DateTime _parseDay(Object? v) {
+    final d = v is String ? DateTime.tryParse(v) : null;
+    return d == null
+        ? DateTime(DateTime.now().year - 25, 1, 1)
+        : DateTime(d.year, d.month, d.day);
+  }
+
   /// "Intermediate · Build muscle"
   String get levelAndGoal => '${experience.label} · ${goal.label}';
 
@@ -69,7 +78,7 @@ class UserProfile {
         EquipmentAccess.dumbbells =>
           e.equipment == Equipment.dumbbell ||
               e.equipment == Equipment.bodyweight,
-        EquipmentAccess.bodyweight => e.equipment == Equipment.bodyweight,
+        EquipmentAccess.bodyWeight => e.equipment == Equipment.bodyweight,
       };
 }
 

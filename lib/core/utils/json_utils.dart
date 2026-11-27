@@ -43,3 +43,7 @@ T parseEnum<T extends Enum>(List<T> values, Object? raw, T fallback) {
   }
   return fallback;
 }
+
+/// The phone's offset from UTC in minutes (Cairo winter = 120). Sent to the
+/// endpoints that must split instants into the user's calendar days.
+int utcOffsetMinutes() => DateTime.now().timeZoneOffset.inMinutes;

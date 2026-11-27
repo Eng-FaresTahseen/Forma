@@ -41,6 +41,9 @@ class HomeScreen extends StatefulWidget {
 
   /// Shown instead of the cards when the first load failed.
   final String? loadError;
+
+  /// Shown under the greeting while changes wait to be synced.
+  final String? syncNotice;
   final VoidCallback? onRetry;
   final ValueChanged<int>? onNavTap;
   final int navIndex;
@@ -49,20 +52,20 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.user,
     this.avatar,
-    this.calorieGoal = 2400,
-    this.eaten = 1650,
-    this.protein = 90,
-    this.proteinTarget = 150,
-    this.carbs = 180,
-    this.carbsTarget = 250,
-    this.fat = 45,
-    this.fatTarget = 70,
-    this.workoutTitle = 'Chest & Triceps',
-    this.exerciseCount = 6,
-    this.workoutMinutes = 50,
-    this.waterLiters = 1.5,
+    this.calorieGoal = 0,
+    this.eaten = 0,
+    this.protein = 0,
+    this.proteinTarget = 0,
+    this.carbs = 0,
+    this.carbsTarget = 0,
+    this.fat = 0,
+    this.fatTarget = 0,
+    this.workoutTitle = 'Rest day',
+    this.exerciseCount = 0,
+    this.workoutMinutes = 0,
+    this.waterLiters = 0,
     this.waterGoalLiters = 2.5,
-    this.burned = 320,
+    this.burned = 0,
     this.insight,
     this.onStartWorkout,
     this.onChatWithCoach,
@@ -73,6 +76,7 @@ class HomeScreen extends StatefulWidget {
     this.onAddFood,
     this.workoutDone = false,
     this.loadError,
+    this.syncNotice,
     this.onRetry,
     this.onNavTap,
     this.navIndex = FormaBottomNav.homeIndex,
@@ -186,6 +190,19 @@ class _HomeScreenState extends State<HomeScreen> {
           Text('Ready to reach your goals?',
               style: formaText(18, FontWeight.w400, AppColors.textMuted)),
           const SizedBox(height: 20),
+
+          if (widget.syncNotice != null) ...[
+            Row(children: [
+              const Icon(Icons.cloud_off_rounded,
+                  size: 16, color: AppColors.warning),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: Text(widget.syncNotice!,
+                      style: formaText(
+                          13, FontWeight.w600, AppColors.warning))),
+            ]),
+            const SizedBox(height: 14),
+          ],
 
           if (widget.loadError != null) ...[
             FormaRetryBanner(

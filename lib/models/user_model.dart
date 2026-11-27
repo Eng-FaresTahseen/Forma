@@ -23,7 +23,9 @@ class UserModel {
   /// False until the user finished Goal -> About you -> Plan ready. The app
   /// uses it to resume onboarding after a restart. (Server-side: derive it
   /// from "has a Profile", or keep a boolean column.)
-  final bool onboardingCompleted;
+  /// null = the server did not say. The session then asks the server
+  /// (GET /api/profile/me) instead of guessing.
+  final bool? onboardingCompleted;
 
   const UserModel({
     required this.id,
@@ -31,7 +33,7 @@ class UserModel {
     required this.name,
     required this.email,
     required this.createdAt,
-    this.onboardingCompleted = true,
+    this.onboardingCompleted,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -40,8 +42,20 @@ class UserModel {
         name: asString(json['name']),
         email: asString(json['email']),
         createdAt: asDate(json['createdAt']),
-        onboardingCompleted: asBool(json['onboardingCompleted'], true),
+        onboardingCompleted: json['onboardingCompleted'] is bool
+            ? json['onboardingCompleted'] as bool
+            : null,
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'publicId': publicId,
+        'name': name,
+        'email': email,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        if (onboardingCompleted != null)
+          'onboardingCompleted': onboardingCompleted,
+      };
 
   UserModel copyWith({String? name, bool? onboardingCompleted}) => UserModel(
         id: id,

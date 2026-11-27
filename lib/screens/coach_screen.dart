@@ -77,9 +77,8 @@ class _CoachScreenState extends State<CoachScreen> {
       final ask = widget.onAskCoach;
       reply = ask == null ? 'The coach is not available right now.' : await ask(text);
     } on ApiException catch (e) {
-      reply = e.isNetwork
-          ? 'I could not reach the server. Check your connection and try again.'
-          : e.message;
+      reply = e.message; // offline: "The AI coach needs an internet connection..."
+
     } catch (_) {
       reply = 'Sorry, something went wrong. Please try again.';
     }
