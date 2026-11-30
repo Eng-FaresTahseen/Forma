@@ -12,11 +12,12 @@ This repository is the **frontend**. The server (REST API, database, AI integrat
 - **Workouts:** editable weekly plan, active workout with set logging and rest timers (vibrates when rest ends), and exercise swap by muscle group and equipment.
 - **Nutrition:** calories, protein, carbs, fat and water with live totals. **Describe your meal** and the AI estimates the macros; you check and edit them before adding.
 - **AI coach:** a chat that follows the conversation and knows your plan, meals, weight and workouts. Answers can show a "Safety check applied" note. The chat is kept on your phone and can be cleared.
+- **Daily AI allowance:** every user has their own daily limit on the shared AI key (coach and meal estimates together). The coach shows how much is left and pauses when it is used up.
 - **Progress:** weight, training volume, personal records, streaks, calorie and water history.
 - **Reminders:** hydration and workout reminders appear on Home with a one-tap +250 ml and "remind me later".
 - **Goals and plan:** set a target weight, or change goal, days per week, level and equipment and recalculate the plan.
 - **Gym Crew:** groups and a points leaderboard.
-- **Offline first:** changes are saved on the phone and synced when you are online again.
+- **Offline first:** workouts, food, water, plan edits and reminders work without internet and sync later. The AI coach, meal estimate, Gym Crew, account creation and Goals and plan changes need internet.
 
 ## Not built yet
 
@@ -30,17 +31,27 @@ Google sign-in, password reset by email, and Units and language settings (they o
 
 ## Run
 
+The default server (`https://forma-ft.vercel.app`) is the deployed backend. To use the newest AI features, run the backend from the **forma-backend** repository (or redeploy it) and point the app at it.
+
 ```bash
 flutter pub get
 
-# uses the deployed API (https://forma-ft.vercel.app)
+# deployed API
 flutter run
 
-# or your own backend (10.0.2.2 is the host machine from the Android emulator)
+# backend on your computer, Android emulator (10.0.2.2 = your computer)
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+
+# backend on your computer, real phone on the same Wi-Fi (use your computer's IP)
+flutter run --dart-define=API_BASE_URL=http://192.168.1.25:8080
 ```
 
-The AI keys are **never** in the app. The app only talks to the backend, which holds the keys.
+In Android Studio put the `--dart-define=...` text in **Run > Edit Configurations > Additional run args**.
+
+Notes for Android:
+- Debug builds may use plain `http://` (needed for a backend on your computer). Release builds need `https://`.
+- Allow port 8080 through your computer's firewall if the phone cannot connect.
+- The AI keys are **never** in the app. The app only talks to the backend, which holds the keys.
 
 ## Tests
 
