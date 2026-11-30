@@ -1,5 +1,6 @@
 import '../core/network/api_client.dart';
 import '../core/network/api_config.dart';
+import '../core/network/api_exception.dart';
 import '../core/utils/json_utils.dart';
 import '../models/nutrition_models.dart';
 
@@ -8,6 +9,8 @@ import '../models/nutrition_models.dart';
 ///   POST   logs   {date,proteinG,carbsG,fatG}  -> day totals (macros ADDED)
 ///   DELETE logs?date=YYYY-MM-DD     -> day totals (macros reset to 0)
 ///   POST   water  {date,amountMl}   -> day totals
+///   POST   estimate {description}  -> {name, proteinG, carbsG, fatG, kcal, confidence, note}
+///                  (AI estimate of one meal; saves nothing)
 /// "day totals" = {proteinG, carbsG, fatG, waterMl}
 class NutritionRepository {
   NutritionRepository(this._api);
@@ -32,4 +35,11 @@ class NutritionRepository {
           {String? key}) async =>
       asObject(await _api.post(ApiConfig.url('nutrition', 'water'),
           body: {'date': dateKey(day), 'amountMl': ml}, idempotencyKey: key));
+
+  /// Asks the AI to estimate a meal described in words. Needs internet.
+  Future<MealEstimate> estimate(String description) async =>
+      MealEstimate.fromJson(asObject(await _api
+          .post(ApiConfig.url('nutrition', 'estimate'),
+              body: {'description': description})
+          .onlineOnly('Meal estimates')));
 }

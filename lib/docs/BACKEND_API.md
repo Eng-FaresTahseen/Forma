@@ -28,6 +28,7 @@ JSON in and out. All except the first four auth endpoints need
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
 | `GET /api/profile/me` | The user's profile. **Must answer `404` until onboarding is done** (the app uses this to decide between onboarding and Home) | none | `Profile` |
+| `PUT /api/profile/target-weight` | Set or clear the target body weight | `{targetWeightKg}` (null clears) | `Profile` |
 | `POST /api/profile/onboarding` | Create the profile, nutrition goal and workout plan in one transaction (calling it again replaces them) | `OnboardingRequest` | `{profile, nutritionGoal, workoutPlan}` |
 
 ```json
@@ -88,6 +89,10 @@ Calories are not stored: the app computes `4·protein + 4·carbs + 9·fat`.
 | `POST /api/nutrition/logs` | **Add** macros to the day (create the row if missing) | `{date,proteinG,carbsG,fatG}` | `DayTotals` |
 | `DELETE /api/nutrition/logs?date=` | Reset the day's macros to 0 (water kept) | none | `DayTotals` |
 | `POST /api/nutrition/water` | **Add** water to the day | `{date,amountMl}` | `DayTotals` |
+| `POST /api/nutrition/estimate` | AI estimate of ONE meal described in words. **Saves nothing**: the user checks it and adds it with `POST /logs` | `{description}` | `{name,proteinG,carbsG,fatG,kcal,confidence,note}` |
+
+`estimate`: calories are recomputed from the grams (4/4/9), impossible values are rejected with `422`,
+`503` without an AI key, `429` above 15 per minute.
 
 ```json
 // goal   = { "proteinG": 170, "carbsG": 260, "fatG": 72, "waterMl": 2500 }
@@ -118,7 +123,15 @@ Calories are not stored: the app computes `4·protein + 4·carbs + 9·fat`.
 
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
-| `POST /api/coach/chat` | Ask the AI coach (key stays on the server; prompt built from profile, plan, recent logs) | `{message}` | `{reply}` |
+| `POST /api/coach/chat` | Ask the AI coach (key stays on the server; prompt built from profile, plan, targets, recent workouts, meals and weight) | `{message, history?:[{role,text}]}` | `{reply, flagged}` |
+| `GET /api/coach/usage` | The user's AI allowance for today (coach + meal estimates share it) | none | `{plan,tokensUsed,tokensLimit,requestsUsed,requestsLimit,percentLeft,resetsAt}` |
+| `GET /api/coach/status` | Is an AI provider configured? | none | `{available, provider}` |
+
+`history` = the last turns of the chat (`role` is `user` or `assistant`); the server stores nothing.
+Every message passes the safety layer: crisis / eating-disorder messages get a fixed answer without calling the model,
+and the model's answer is validated (no daily calories below 1500 men / 1200 women, no loss faster than ~1 kg per week,
+no drug advice, medical note on pain questions). `flagged = true` when the answer was changed or replaced.
+`503` when no AI key is configured. `429` when more than 20 messages per minute, or when the user has used today's AI allowance (free plan: 60,000 tokens or 30 requests per day, whichever comes first; resets at midnight UTC). The allowance is per user; everyone shares the one provider key.
 
 ## groups ("Gym Crew", not in your entities yet)
 

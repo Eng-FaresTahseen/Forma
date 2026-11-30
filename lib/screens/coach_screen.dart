@@ -1,25 +1,19 @@
 import 'package:flutter/material.dart';
-import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
-import '../models/user_model.dart';
+import '../models/coach_models.dart';
+import '../state/coach_controller.dart';
 
-class ChatMessage {
-  final String text;
-  final bool isUser;
-  const ChatMessage(this.text, {required this.isUser});
-}
-
+/// AI Chat tab. All state (messages, waiting, errors, saved history) lives in
+/// [CoachController]; this screen only draws it and forwards taps.
 class CoachScreen extends StatefulWidget {
-  final UserModel user;
-  final Future<String> Function(String message)? onAskCoach;
+  final CoachController controller;
   final ValueChanged<int>? onNavTap;
   final int navIndex;
 
   const CoachScreen({
     super.key,
-    required this.user,
-    this.onAskCoach,
+    required this.controller,
     this.onNavTap,
     this.navIndex = FormaBottomNav.coachIndex,
   });
@@ -29,27 +23,47 @@ class CoachScreen extends StatefulWidget {
 }
 
 class _CoachScreenState extends State<CoachScreen> {
-  final _controller = TextEditingController();
+  final _text = TextEditingController();
   final _scroll = ScrollController();
-  bool _waiting = false;
+  int _shown = 0;
 
-  late final List<ChatMessage> _messages = [
-    ChatMessage(
-        'Hi ${widget.user.firstName}! I am your Forma coach. Ask me about '
-        'your workout, meals or progress.',
-        isUser: false),
+  /// (chip label, the question that is sent)
+  static const _quickPrompts = [
+    ('Plan my week', 'Plan my training week based on my current plan and goal.'),
+    ('Dinner idea', 'Suggest a dinner that fits my remaining macros today.'),
+    ('Last workout', 'Review my last workout and tell me what to improve.'),
+    ('My progress', 'How is my progress going and what should I focus on next?'),
   ];
 
-  static const _quickPrompts = ['Plan my week', 'Suggest a meal', 'Check my form'];
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onChange);
+  }
+
+  @override
+  void didUpdateWidget(CoachScreen old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_onChange);
+      widget.controller.addListener(_onChange);
+    }
+  }
 
   @override
   void dispose() {
-    _controller.dispose();
+    widget.controller.removeListener(_onChange);
+    _text.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  void _scrollToBottom() {
+  /// Scroll down when a bubble (or the "typing" bubble) appears.
+  void _onChange() {
+    final c = widget.controller;
+    final count = c.messages.length + (c.waiting ? 1 : 0);
+    if (count == _shown) return;
+    _shown = count;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.animateTo(
@@ -61,34 +75,41 @@ class _CoachScreenState extends State<CoachScreen> {
     });
   }
 
-  Future<void> _send([String? preset]) async {
-    final text = (preset ?? _controller.text).trim();
-    if (text.isEmpty || _waiting) return;
+  /// "at 02:00" for the moment the allowance resets (local time).
+  String _resetText(AiUsage u) {
+    final t = u.resetsAt;
+    if (t == null) return 'tomorrow';
+    final hh = t.hour.toString().padLeft(2, '0');
+    final mm = t.minute.toString().padLeft(2, '0');
+    return 'at $hh:$mm';
+  }
 
-    setState(() {
-      _messages.add(ChatMessage(text, isUser: true));
-      _controller.clear();
-      _waiting = true;
-    });
-    _scrollToBottom();
+  void _send([String? preset]) {
+    final text = (preset ?? _text.text).trim();
+    if (text.isEmpty) return;
+    _text.clear();
+    widget.controller.send(text);
+  }
 
-    String reply;
-    try {
-      final ask = widget.onAskCoach;
-      reply = ask == null ? 'The coach is not available right now.' : await ask(text);
-    } on ApiException catch (e) {
-      reply = e.message; // offline: "The AI coach needs an internet connection..."
-
-    } catch (_) {
-      reply = 'Sorry, something went wrong. Please try again.';
-    }
-
-    if (!mounted) return;
-    setState(() {
-      _messages.add(ChatMessage(reply, isUser: false));
-      _waiting = false;
-    });
-    _scrollToBottom();
+  Future<void> _confirmClear() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Clear this chat?'),
+        content: const Text(
+            'The conversation will be removed from this phone. Your workouts '
+            'and meals are not affected.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Clear')),
+        ],
+      ),
+    );
+    if (ok == true) await widget.controller.clear();
   }
 
   @override
@@ -100,109 +121,155 @@ class _CoachScreenState extends State<CoachScreen> {
       bottom: keyboardOpen
           ? null
           : FormaBottomNav(currentIndex: widget.navIndex, onTap: widget.onNavTap),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: const BoxDecoration(
-                      color: AppColors.primary, shape: BoxShape.circle),
-                  alignment: Alignment.center,
-                  child: Text('AI',
-                      style: formaText(17, FontWeight.w800, AppColors.onPrimary)),
-                ),
-                const SizedBox(width: 14),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      body: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          final c = widget.controller;
+          final msgs = c.messages;
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+                child: Row(
                   children: [
-                    Text('Forma Coach',
-                        style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
-                    Text('Online',
-                        style: formaText(14, FontWeight.w400, AppColors.textMuted)),
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: const BoxDecoration(
+                          color: AppColors.primary, shape: BoxShape.circle),
+                      alignment: Alignment.center,
+                      child: Text('AI',
+                          style: formaText(17, FontWeight.w800, AppColors.onPrimary)),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Forma Coach',
+                              style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
+                          Text(c.available ? 'Online' : 'Not available right now',
+                              style: formaText(
+                                  14,
+                                  FontWeight.w400,
+                                  c.available ? AppColors.textMuted : AppColors.warning)),
+                          if (c.usage != null)
+                            Text(
+                                c.blocked
+                                    ? 'Daily AI limit reached. Resets ${_resetText(c.usage!)}'
+                                    : 'Daily AI allowance: ${c.usage!.percentLeft}% left',
+                                style: formaText(
+                                    12,
+                                    FontWeight.w500,
+                                    c.usage!.low ? AppColors.warning : AppColors.textMuted)),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Clear chat',
+                      onPressed: msgs.length > 1 && !c.waiting ? _confirmClear : null,
+                      icon: const Icon(Icons.delete_outline_rounded,
+                          color: AppColors.textMuted),
+                    ),
                   ],
                 ),
-              ],
-            ),
-          ),
-
-          Expanded(
-            child: ListView.builder(
-              controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-              itemCount: _messages.length + (_waiting ? 1 : 0),
-              itemBuilder: (context, i) {
-                if (i == _messages.length) {
-                  return const _Bubble(text: 'Typing...', isUser: false, maxWidth: 200);
-                }
-                final m = _messages[i];
-                return _Bubble(text: m.text, isUser: m.isUser, maxWidth: maxBubble);
-              },
-            ),
-          ),
-
-          SizedBox(
-            height: 44,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: _quickPrompts.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, i) => ActionChip(
-                label: Text(_quickPrompts[i]),
-                onPressed: () => _send(_quickPrompts[i]),
               ),
-            ),
-          ),
-          const SizedBox(height: 8),
 
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(22, 6, 6, 6),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(32),
-                border: Border.all(color: AppColors.border),
+              Expanded(
+                child: ListView.builder(
+                  controller: _scroll,
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  itemCount: msgs.length + (c.waiting ? 1 : 0),
+                  itemBuilder: (context, i) {
+                    if (i == msgs.length) {
+                      return const _Bubble(
+                          text: 'Typing...', isUser: false, maxWidth: 200);
+                    }
+                    final m = msgs[i];
+                    final isLast = i == msgs.length - 1;
+                    return _Bubble(
+                      text: m.text,
+                      isUser: m.isUser,
+                      maxWidth: maxBubble,
+                      flagged: m.flagged,
+                      isError: m.isError,
+                      onRetry: m.isError && isLast && c.canRetry ? c.retry : null,
+                    );
+                  },
+                ),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      style: formaText(16, FontWeight.w500, AppColors.textPrimary),
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      decoration: InputDecoration(
-                        hintText: 'Ask your coach...',
-                        hintStyle:
-                            formaText(16, FontWeight.w400, AppColors.textMuted),
-                        border: InputBorder.none,
-                      ),
-                    ),
+
+              SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: _quickPrompts.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) => ActionChip(
+                    label: Text(_quickPrompts[i].$1),
+                    onPressed: c.waiting || c.blocked
+                        ? null
+                        : () => _send(_quickPrompts[i].$2),
                   ),
-                  Material(
-                    color: AppColors.primary,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _send,
-                      child: const SizedBox(
-                        width: 52,
-                        height: 52,
-                        child: Icon(Icons.chevron_right_rounded,
-                            color: AppColors.onPrimary, size: 30),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
-        ],
+              const SizedBox(height: 8),
+
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(22, 6, 6, 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(32),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _text,
+                          maxLength: 2000,
+                          style: formaText(16, FontWeight.w500, AppColors.textPrimary),
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _send(),
+                          decoration: InputDecoration(
+                            hintText: 'Ask your coach...',
+                            hintStyle:
+                                formaText(16, FontWeight.w400, AppColors.textMuted),
+                            border: InputBorder.none,
+                            counterText: '',
+                          ),
+                        ),
+                      ),
+                      Material(
+                        color: AppColors.primary,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: c.waiting || c.blocked ? null : _send,
+                          child: const SizedBox(
+                            width: 52,
+                            height: 52,
+                            child: Icon(Icons.chevron_right_rounded,
+                                color: AppColors.onPrimary, size: 30),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                    'AI tips are general guidance, not medical advice.',
+                    style: formaText(12, FontWeight.w400, AppColors.textMuted)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -212,10 +279,23 @@ class _Bubble extends StatelessWidget {
   final String text;
   final bool isUser;
   final double maxWidth;
-  const _Bubble({required this.text, required this.isUser, required this.maxWidth});
+  final bool flagged;
+  final bool isError;
+  final VoidCallback? onRetry;
+  const _Bubble({
+    required this.text,
+    required this.isUser,
+    required this.maxWidth,
+    this.flagged = false,
+    this.isError = false,
+    this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final textColor = isUser
+        ? AppColors.onPrimary
+        : (isError ? AppColors.danger : AppColors.textPrimary);
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -225,12 +305,40 @@ class _Bubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: isUser ? AppColors.primary : AppColors.surface,
           borderRadius: BorderRadius.circular(22),
+          border: isError ? Border.all(color: AppColors.danger) : null,
         ),
-        child: Text(
-          text,
-          style: formaText(16, isUser ? FontWeight.w700 : FontWeight.w400,
-              isUser ? AppColors.onPrimary : AppColors.textPrimary,
-              h: 1.35),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              text,
+              style: formaText(16, isUser ? FontWeight.w700 : FontWeight.w400,
+                  textColor,
+                  h: 1.35),
+            ),
+            if (flagged) ...[
+              const SizedBox(height: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.shield_outlined,
+                      size: 14, color: AppColors.warning),
+                  const SizedBox(width: 6),
+                  Text('Safety check applied',
+                      style: formaText(12, FontWeight.w600, AppColors.warning)),
+                ],
+              ),
+            ],
+            if (onRetry != null) ...[
+              const SizedBox(height: 8),
+              GestureDetector(
+                onTap: onRetry,
+                child: Text('Try again',
+                    style: formaText(14, FontWeight.w800, AppColors.primary)),
+              ),
+            ],
+          ],
         ),
       ),
     );

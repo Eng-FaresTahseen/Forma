@@ -1,23 +1,30 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/network/api_exception.dart';
 import '../core/sync/sync_status.dart';
+import '../core/utils/reminders.dart';
 import '../core/widgets/forma_ui.dart';
+import '../models/about_you_data.dart';
 import '../models/progress_models.dart';
 import '../models/profile_models.dart';
 import '../models/user_model.dart';
 import '../models/workout_models.dart';
 import '../state/app_services.dart';
+import '../state/coach_controller.dart';
 import '../state/groups_controller.dart';
 import '../state/load_status.dart';
 import '../state/nutrition_controller.dart';
 import '../state/progress_controller.dart';
+import '../state/reminder_controller.dart';
 import '../state/user_scope.dart';
 import '../state/workout_plan_controller.dart';
 import 'coach_screen.dart';
 import 'coming_soon_screen.dart';
+import 'goals_plan_screen.dart';
 import 'groups_screen.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
+import 'notifications_screen.dart';
 import 'nutrition_screen.dart';
 import 'plan_editor_screen.dart';
 import 'profile_screen.dart';
@@ -56,6 +63,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       widget.services.progress, _scope.progressStore, _scope.sync);
   late final GroupsController _groups =
       GroupsController(widget.services.groups);
+  late final CoachController _coach = CoachController(
+      widget.services.coach, _scope.coachStore,
+      firstName: widget.user.firstName);
+  late final ReminderController _reminders =
+      ReminderController(_scope.reminderStore);
 
   UserProfile? _profile;
 
@@ -72,6 +84,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _nutrition.load();
     _progress.load();
     _loadProfile();
+    _coach.load();
+    _reminders.load();
   }
 
   @override
@@ -83,6 +97,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _nutrition.dispose();
     _progress.dispose();
     _groups.dispose();
+    _coach.dispose();
+    _reminders.dispose();
     super.dispose();
   }
 
@@ -296,7 +312,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       builder: (ctx) => NutritionScreen(
         controller: _nutrition,
         onBack: () => Navigator.of(ctx).pop(),
-        onSuggestDinner: () => _backToTab(FormaBottomNav.coachIndex),
+        onSuggestDinner: () {
+          _backToTab(FormaBottomNav.coachIndex);
+          _coach.send('Suggest a dinner that fits my remaining macros today.');
+        },
       ),
     ));
   }
@@ -309,6 +328,80 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onBack: () => Navigator.of(ctx).pop(),
       ),
     ));
+  }
+
+  void _openNotifications() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => NotificationsScreen(
+        controller: _reminders,
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
+  void _openGoalsPlan() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => ListenableBuilder(
+        // Rebuilds when a recalculation refreshes the targets and the plan.
+        listenable: Listenable.merge([_nutrition, _plan]),
+        builder: (_, _) => GoalsPlanScreen(
+          profile: _profile,
+          goal: _nutrition.day.goal,
+          onSaveTarget: _saveTargetWeight,
+          onRecalculate: _recalculatePlan,
+          onBack: () => Navigator.of(ctx).pop(),
+        ),
+      ),
+    ));
+  }
+
+  Future<void> _saveTargetWeight(double? kg) async {
+    await _s.profile.setTargetWeight(kg);
+    await _loadProfile();
+    unawaited(_progress.load());
+  }
+
+  /// Rebuilds the targets and the plan from new answers. The server replaces
+  /// them in one transaction; then every controller reloads from it.
+  Future<void> _recalculatePlan(GoalType goal, int days,
+      ExperienceLevel experience, EquipmentAccess equipment) async {
+    final p = _profile;
+    if (p == null) {
+      throw const ApiException('Your profile has not loaded yet. Try again.');
+    }
+    _plan.flushPendingEdits();
+    if (await _scope.sync.pendingCount() > 0) {
+      throw const ApiException(
+          'Some changes are not synced yet. Connect to the internet, tap '
+          '"Sync now" in More, then try again.');
+    }
+    await _s.profile.completeOnboarding(OnboardingRequest(
+      goal,
+      AboutYouData(
+        gender: p.gender,
+        birthDate: p.birthDate,
+        heightCm: p.heightCm,
+        weightKg: p.weightKg,
+        daysPerWeek: days,
+        experience: experience,
+        equipment: equipment,
+      ),
+    ));
+    await _loadProfile(); // first, so the screens rebuilt below see it
+    await Future.wait([
+      _plan.refreshFromServer(),
+      _nutrition.refreshFromServer(),
+      _progress.load(),
+    ]);
+  }
+
+  void _onReminderAction(ReminderNudge n) {
+    if (n.kind == ReminderKind.hydration) {
+      _nutrition.addWater(n.addMl);
+      _toast('Added ${n.addMl} ml of water');
+    } else {
+      _openWorkout();
+    }
   }
 
   /// A real page instead of a SnackBar for features that are not built yet.
@@ -373,7 +466,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([_plan, _nutrition, _progress, _scope.sync]),
+        listenable: Listenable.merge(
+            [_plan, _nutrition, _progress, _scope.sync, _reminders]),
         builder: (_, _) => _buildTabs(),
       );
 
@@ -383,6 +477,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final goal = day.goal;
     final nutritionFailed = _nutrition.status == LoadStatus.error;
     final sync = SyncStatusText.of(_scope.sync);
+    final nudge = _reminders.current(
+      now: DateTime.now(),
+      drankMl: day.waterMl,
+      goalMl: goal.waterMl,
+      isTrainingDay: _plan.plan.isTrainingDay(today),
+      workoutDone: _plan.completedDays.contains(today),
+    );
 
     // Every tab keeps its own ScaffoldMessenger. Tabs live side by side in an
     // IndexedStack, and with a shared messenger one SnackBar was built in all
@@ -413,6 +514,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onChatWithCoach: () => _goTab(FormaBottomNav.coachIndex),
         onProfileTap: _openProfile,
         onAddFood: _nutrition.addFood,
+        onEstimateMeal: _nutrition.estimateMeal,
+        reminder: nudge,
+        onReminderAction: nudge == null ? null : () => _onReminderAction(nudge),
+        onReminderDismiss:
+            nudge == null ? null : () => _reminders.dismiss(nudge.kind),
         loadError: nutritionFailed ? _nutrition.error : null,
         syncNotice: sync.needsAttention ? sync.title : null,
         onRetry: _nutrition.load,
@@ -427,10 +533,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onEditPlan: _openPlanEditor,
       ),
       CoachScreen(
-        user: _user,
+        controller: _coach,
         navIndex: FormaBottomNav.coachIndex,
         onNavTap: _goTab,
-        onAskCoach: _s.coach.chat,
       ),
       ProgressScreen(
         data: _progress.data,
@@ -450,9 +555,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onOpenProfile: _openProfile,
         onOpenNutrition: _openNutrition,
         onOpenGroups: _openGroups,
-        onGoalsAndPlan: () => _comingSoon('Goals and plan', Icons.flag_outlined),
-        onNotifications: () =>
-            _comingSoon('Notifications', Icons.notifications_none_rounded),
+        onGoalsAndPlan: _openGoalsPlan,
+        onNotifications: _openNotifications,
         onUnitsAndLanguage: () =>
             _comingSoon('Units and language', Icons.language_rounded),
         onLogOut: _logOut,

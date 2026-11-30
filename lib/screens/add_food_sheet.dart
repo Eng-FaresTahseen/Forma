@@ -11,22 +11,28 @@ import '../models/nutrition_models.dart';
 /// [onSave] does the real work (API call); the sheet shows a spinner while it
 /// runs, shows the server's error if it fails, and closes only on success.
 /// Returns true if something was saved.
+///
+/// [onEstimate] (optional) turns on "Describe your meal": the AI estimates
+/// the grams and fills the three fields. The user can still edit them, and
+/// nothing is saved until they tap "Add food".
 Future<bool> showAddFoodSheet(
   BuildContext context, {
   required Future<void> Function(NewFood food) onSave,
+  Future<MealEstimate> Function(String description)? onEstimate,
 }) async {
   final saved = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _AddFoodSheet(onSave: onSave),
+    builder: (_) => _AddFoodSheet(onSave: onSave, onEstimate: onEstimate),
   );
   return saved ?? false;
 }
 
 class _AddFoodSheet extends StatefulWidget {
   final Future<void> Function(NewFood) onSave;
-  const _AddFoodSheet({required this.onSave});
+  final Future<MealEstimate> Function(String)? onEstimate;
+  const _AddFoodSheet({required this.onSave, this.onEstimate});
 
   @override
   State<_AddFoodSheet> createState() => _AddFoodSheetState();
@@ -36,15 +42,62 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   final _protein = TextEditingController();
   final _carbs = TextEditingController();
   final _fat = TextEditingController();
+  final _describe = TextEditingController();
   String? _error;
   bool _saving = false;
+  bool _estimating = false;
+  MealEstimate? _estimate;
 
   @override
   void dispose() {
     _protein.dispose();
     _carbs.dispose();
     _fat.dispose();
+    _describe.dispose();
     super.dispose();
+  }
+
+  /// 40 -> "40", 12.5 -> "12.5"
+  String _g(double v) =>
+      v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+
+  Future<void> _runEstimate() async {
+    final ask = widget.onEstimate;
+    final text = _describe.text.trim();
+    if (ask == null || _estimating || _saving) return;
+    if (text.length < 3) {
+      setState(() => _error = 'Describe the meal first, for example "2 eggs and toast".');
+      return;
+    }
+    setState(() {
+      _estimating = true;
+      _error = null;
+    });
+    try {
+      final e = await ask(text);
+      if (!mounted) return;
+      setState(() {
+        _estimating = false;
+        _estimate = e;
+        _protein.text = _g(e.proteinG);
+        _carbs.text = _g(e.carbsG);
+        _fat.text = _g(e.fatG);
+      });
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _estimating = false;
+          _error = e.message;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _estimating = false;
+          _error = 'Could not estimate that meal. Enter the grams yourself.';
+        });
+      }
+    }
   }
 
   double _num(TextEditingController c) =>
@@ -118,6 +171,47 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                 Text('Enter the grams. Calories are calculated for you.',
                     style: formaText(15, FontWeight.w400, AppColors.textMuted)),
                 const SizedBox(height: 18),
+                if (widget.onEstimate != null) ...[
+                  Text('DESCRIBE YOUR MEAL (OPTIONAL)',
+                      style: formaText(12, FontWeight.w700, AppColors.textMuted,
+                          ls: 1.2)),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: TextField(
+                      controller: _describe,
+                      maxLength: 300,
+                      minLines: 1,
+                      maxLines: 3,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _runEstimate(),
+                      style: formaText(16, FontWeight.w500, AppColors.textPrimary),
+                      decoration: InputDecoration(
+                        hintText: '2 eggs, 2 slices of toast, a banana',
+                        hintStyle:
+                            formaText(16, FontWeight.w400, AppColors.textMuted),
+                        border: InputBorder.none,
+                        counterText: '',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  FormaSecondaryButton(
+                      label: _estimating
+                          ? 'Estimating...'
+                          : 'Estimate with AI',
+                      onTap: _estimating || _saving ? null : _runEstimate),
+                  if (_estimate != null) ...[
+                    const SizedBox(height: 12),
+                    _EstimateNote(estimate: _estimate!),
+                  ],
+                  const SizedBox(height: 18),
+                ],
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -221,6 +315,51 @@ class _SheetField extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "AI estimate" reminder under the description: what it assumed and how sure it is.
+class _EstimateNote extends StatelessWidget {
+  final MealEstimate estimate;
+  const _EstimateNote({required this.estimate});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = estimate.isLowConfidence ? AppColors.warning : AppColors.primary;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 16, color: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                    '${estimate.name} · about ${estimate.kcal} kcal · '
+                    '${estimate.confidence} confidence',
+                    style: formaText(14, FontWeight.w700, AppColors.textPrimary)),
+              ),
+            ],
+          ),
+          if (estimate.note.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(estimate.note,
+                style: formaText(13, FontWeight.w400, AppColors.textMuted)),
+          ],
+          const SizedBox(height: 6),
+          Text('This is an estimate. Check the grams below, then tap Add food.',
+              style: formaText(13, FontWeight.w500, color)),
+        ],
+      ),
     );
   }
 }

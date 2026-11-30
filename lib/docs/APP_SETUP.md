@@ -67,9 +67,14 @@ repositories; repositories call `ApiClient`.
 * No network at start-up keeps you logged in and shows "Try again".
 * Plan edits are optimistic and sent in order. If one fails the plan reloads from the
   server and a message is shown.
-* Google sign-in, password reset, Goals and plan, Notifications and Units and
-  language open a "Coming soon" page (they are not built).
-* Coach chat history lives on the phone only.
+* Google sign-in, password reset and Units and language open a "Coming soon" page (not built).
+* Coach chat history lives on the phone only (the app sends the last 10 turns with each question).
+* Add food > "Describe your meal" asks the AI for an estimate; nothing is saved until you tap Add food.
+* Goals and plan: set a target weight, or change goal / days / level / equipment and recalculate
+  (this replaces the workout plan; it needs internet and no unsynced changes).
+* Notifications: hydration and workout reminders appear on Home while the app is open. They are in-app
+  reminders, not system push notifications. For push, add `flutter_local_notifications` + `timezone`,
+  request the notification permission on Android 13+/iOS and schedule the same messages from `core/utils/reminders.dart`.
 * The exercise library is built into the app (see the exercise names in `BACKEND_API.md`).
 
 ## Offline-first storage (Milestone 1)

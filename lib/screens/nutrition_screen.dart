@@ -214,7 +214,8 @@ class NutritionScreen extends StatelessWidget {
                 FormaPrimaryButton(
                     label: 'Add food',
                     onTap: () => showAddFoodSheet(context,
-                        onSave: controller.addFood)),
+                        onSave: controller.addFood,
+                        onEstimate: controller.estimateMeal)),
                 if (day.hasFood) ...[
                   const SizedBox(height: 10),
                   FormaSecondaryButton(

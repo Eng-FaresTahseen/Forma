@@ -127,4 +127,8 @@ class NutritionController extends ChangeNotifier {
     if (kcal <= 0) return;
     _changed(_day.copyWith(burnedKcal: _day.burnedKcal + kcal));
   }
+
+  /// AI estimate of a meal described in words (nothing is saved or queued).
+  Future<MealEstimate> estimateMeal(String description) =>
+      _repo.estimate(description);
 }

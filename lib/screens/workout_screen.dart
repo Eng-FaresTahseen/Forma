@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
@@ -68,7 +69,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() {
-        if (_rest > 0) _rest--;
+        if (_rest > 0) {
+          _rest--;
+          if (_rest == 0) HapticFeedback.mediumImpact(); // rest is over
+        }
       });
     });
   }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/reminders.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/nutrition_models.dart';
 import '../models/user_model.dart';
@@ -35,6 +36,14 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback? onBurnedTap;
   /// Saves a food (API). Throws on failure (the sheet shows the message).
   final Future<void> Function(NewFood food)? onAddFood;
+
+  /// AI meal estimate for the Add food sheet (null hides "Describe your meal").
+  final Future<MealEstimate> Function(String description)? onEstimateMeal;
+
+  /// A reminder card (water / workout) shown under the greeting, or null.
+  final ReminderNudge? reminder;
+  final VoidCallback? onReminderAction;
+  final VoidCallback? onReminderDismiss;
 
   /// Today's workout is already logged.
   final bool workoutDone;
@@ -74,6 +83,10 @@ class HomeScreen extends StatefulWidget {
     this.onWaterTap,
     this.onBurnedTap,
     this.onAddFood,
+    this.onEstimateMeal,
+    this.reminder,
+    this.onReminderAction,
+    this.onReminderDismiss,
     this.workoutDone = false,
     this.loadError,
     this.syncNotice,
@@ -119,7 +132,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openAddFood() async {
     final save = widget.onAddFood;
     if (save == null) return;
-    final saved = await showAddFoodSheet(context, onSave: save);
+    final saved = await showAddFoodSheet(context,
+        onSave: save, onEstimate: widget.onEstimateMeal);
     if (!saved || !mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Food added')));
@@ -208,6 +222,15 @@ class _HomeScreenState extends State<HomeScreen> {
             FormaRetryBanner(
                 message: widget.loadError!,
                 onRetry: widget.onRetry ?? () {}),
+            const SizedBox(height: 16),
+          ],
+
+          if (widget.reminder != null) ...[
+            _ReminderBanner(
+              nudge: widget.reminder!,
+              onAction: widget.onReminderAction,
+              onDismiss: widget.onReminderDismiss,
+            ),
             const SizedBox(height: 16),
           ],
 
@@ -793,6 +816,51 @@ class _BurnedSheet extends StatelessWidget {
                 style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.4)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A dismissible reminder card: water ("+250 ml") or workout ("Start").
+class _ReminderBanner extends StatelessWidget {
+  final ReminderNudge nudge;
+  final VoidCallback? onAction;
+  final VoidCallback? onDismiss;
+  const _ReminderBanner({required this.nudge, this.onAction, this.onDismiss});
+
+  @override
+  Widget build(BuildContext context) {
+    final isWater = nudge.kind == ReminderKind.hydration;
+    final color = isWater ? AppColors.water : AppColors.primary;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          Icon(isWater ? Icons.water_drop_rounded : Icons.fitness_center,
+              color: color, size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(nudge.message,
+                style: formaText(14, FontWeight.w600, AppColors.textPrimary, h: 1.3)),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: onAction,
+            child: Text(nudge.actionLabel,
+                style: formaText(15, FontWeight.w800, color)),
+          ),
+          IconButton(
+            tooltip: 'Remind me later',
+            onPressed: onDismiss,
+            icon: const Icon(Icons.close_rounded,
+                size: 20, color: AppColors.textMuted),
+          ),
+        ],
       ),
     );
   }

@@ -1,0 +1,76 @@
+import '../core/utils/json_utils.dart';
+
+/// One bubble in the coach chat.
+class ChatMessage {
+  final String text;
+  final bool isUser;
+
+  /// The server's safety layer changed or replaced this answer (the screen
+  /// shows a small "safety check" note under it).
+  final bool flagged;
+
+  /// A local error bubble ("no internet"...). Never sent to the server and
+  /// never saved on the phone.
+  final bool isError;
+
+  const ChatMessage(
+    this.text, {
+    required this.isUser,
+    this.flagged = false,
+    this.isError = false,
+  });
+
+  Map<String, dynamic> toJson() =>
+      {'text': text, 'isUser': isUser, 'flagged': flagged};
+
+  factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
+        asString(j['text']),
+        isUser: asBool(j['isUser']),
+        flagged: asBool(j['flagged']),
+      );
+}
+
+/// What POST /api/coach/chat answers: {reply, flagged}.
+class CoachReply {
+  final String text;
+  final bool flagged;
+  const CoachReply(this.text, {this.flagged = false});
+}
+
+/// The last turns of the chat in the shape the server expects:
+/// [{role: 'user' | 'assistant', text: '...'}], oldest first.
+///
+/// The server keeps nothing, so every request carries the recent history and
+/// the coach can follow the conversation. Error bubbles are left out.
+List<Map<String, String>> historyForServer(
+  List<ChatMessage> messages, {
+  int maxTurns = 10,
+}) {
+  final real = [
+    for (final m in messages)
+      if (!m.isError && m.text.trim().isNotEmpty) m
+  ];
+  final start = real.length > maxTurns ? real.length - maxTurns : 0;
+  return [
+    for (final m in real.sublist(start))
+      {'role': m.isUser ? 'user' : 'assistant', 'text': m.text},
+  ];
+}
+
+/// GET /api/coach/usage: today's AI allowance of this user. Coach chat and meal
+/// estimates share it. The server enforces it; the app only shows it.
+class AiUsage {
+  final String plan;
+  final int percentLeft; // 0..100
+  final DateTime? resetsAt;
+  const AiUsage({required this.plan, required this.percentLeft, this.resetsAt});
+
+  factory AiUsage.fromJson(Map<String, dynamic> j) => AiUsage(
+        plan: asString(j['plan'], 'free'),
+        percentLeft: asInt(j['percentLeft'], 100).clamp(0, 100).toInt(),
+        resetsAt: DateTime.tryParse(asString(j['resetsAt']))?.toLocal(),
+      );
+
+  bool get exhausted => percentLeft <= 0;
+  bool get low => percentLeft <= 20;
+}
