@@ -12,6 +12,7 @@ This repository is the **frontend**. The server (REST API, database, AI integrat
 - **Workouts:** editable weekly plan, active workout with set logging and rest timers (vibrates when rest ends), and exercise swap by muscle group and equipment.
 - **Nutrition:** calories, protein, carbs, fat and water with live totals. **Describe your meal** and the AI estimates the macros; you check and edit them before adding.
 - **AI coach:** a chat that follows the conversation and knows your plan, meals, weight and workouts. Answers can show a "Safety check applied" note. The chat is kept on your phone and can be cleared.
+- **Your own AI key (optional):** paste your own Gemini key in More > AI key to remove the app's daily limit for you. If Google says your key is out of quota, the app tells you how long to wait.
 - **Daily AI allowance:** every user has their own daily limit on the shared AI key (coach and meal estimates together). The coach shows how much is left and pauses when it is used up.
 - **Progress:** weight, training volume, personal records, streaks, calorie and water history.
 - **Reminders:** hydration and workout reminders appear on Home with a one-tap +250 ml and "remind me later".
@@ -39,11 +40,11 @@ flutter pub get
 # deployed API
 flutter run
 
-# backend on your computer, Android emulator (use your computer's IP)
-flutter run --dart-define=API_BASE_URL=http://<use your computer's IP>
+# backend on your computer, Android emulator (10.0.2.2 = your computer)
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 
 # backend on your computer, real phone on the same Wi-Fi (use your computer's IP)
-flutter run --dart-define=API_BASE_URL=http://<use your computer's IP>
+flutter run --dart-define=API_BASE_URL=http://192.168.1.25:8080
 ```
 
 In Android Studio put the `--dart-define=...` text in **Run > Edit Configurations > Additional run args**.

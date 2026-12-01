@@ -4,6 +4,7 @@ import 'package:forma/models/nutrition_models.dart';
 
 void main() {
   aiUsageTests();
+  aiKeyTests();
   group('historyForServer', () {
     test('maps roles and skips error bubbles', () {
       final h = historyForServer(const [
@@ -72,6 +73,24 @@ void aiUsageTests() {
       expect(AiUsage.fromJson({'percentLeft': 15}).low, isTrue);
       expect(AiUsage.fromJson({'percentLeft': 60}).low, isFalse);
       expect(AiUsage.fromJson({}).percentLeft, 100);
+    });
+  });
+}
+
+void aiKeyTests() {
+  group('own AI key', () {
+    test('status is read from the server answer', () {
+      final s = AiKeyStatus.fromJson({'enabled': true, 'hasOwnKey': true, 'hint': '...ab12'});
+      expect(s.enabled, isTrue);
+      expect(s.hasOwnKey, isTrue);
+      expect(s.hint, '...ab12');
+      expect(AiKeyStatus.fromJson({}).hasOwnKey, isFalse);
+    });
+
+    test('with an own key the app limit never blocks', () {
+      final u = AiUsage.fromJson({'plan': 'own-key', 'percentLeft': 0, 'usingOwnKey': true});
+      expect(u.usingOwnKey, isTrue);
+      expect(u.exhausted, isFalse);
     });
   });
 }
