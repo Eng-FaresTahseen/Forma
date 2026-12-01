@@ -40,11 +40,11 @@ flutter pub get
 # deployed API
 flutter run
 
-# backend on your computer, Android emulator (10.0.2.2 = your computer)
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+# backend on your computer, Android emulator (USE COMPUTER IP)
+flutter run --dart-define=API_BASE_URL=http://COMPUTER IP
 
 # backend on your computer, real phone on the same Wi-Fi (use your computer's IP)
-flutter run --dart-define=API_BASE_URL=http://192.168.1.25:8080
+flutter run --dart-define=API_BASE_URL=http://use your computer's IP
 ```
 
 In Android Studio put the `--dart-define=...` text in **Run > Edit Configurations > Additional run args**.
