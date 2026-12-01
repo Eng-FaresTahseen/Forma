@@ -2,6 +2,7 @@ import '../core/network/api_client.dart';
 import '../core/network/token_storage.dart';
 import '../core/storage/app_database.dart';
 import '../data/session_cache.dart';
+import '../data/ai_key_repository.dart';
 import '../data/auth_repository.dart';
 import '../data/coach_repository.dart';
 import '../data/groups_repository.dart';
@@ -20,6 +21,7 @@ class AppServices {
         nutrition = NutritionRepository(api),
         progress = ProgressRepository(api),
         coach = CoachRepository(api),
+        aiKey = AiKeyRepository(api),
         groups = GroupsRepository(api) {
     session = SessionController(
         auth, profile, SessionCache(database), database, () => tokens.hasSession);
@@ -40,6 +42,7 @@ class AppServices {
   final NutritionRepository nutrition;
   final ProgressRepository progress;
   final CoachRepository coach;
+  final AiKeyRepository aiKey;
   final GroupsRepository groups;
   late final SessionController session;
 }

@@ -20,6 +20,7 @@ import '../state/user_scope.dart';
 import '../state/workout_plan_controller.dart';
 import 'coach_screen.dart';
 import 'coming_soon_screen.dart';
+import 'ai_key_screen.dart';
 import 'goals_plan_screen.dart';
 import 'groups_screen.dart';
 import 'home_screen.dart';
@@ -330,6 +331,25 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     ));
   }
 
+  void _openAiKey() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => AiKeyScreen(
+        onLoad: _s.aiKey.status,
+        onSave: (key) async {
+          final status = await _s.aiKey.save(key);
+          unawaited(_coach.refreshUsage());
+          return status;
+        },
+        onRemove: () async {
+          final status = await _s.aiKey.remove();
+          unawaited(_coach.refreshUsage());
+          return status;
+        },
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
   void _openNotifications() {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => NotificationsScreen(
@@ -536,6 +556,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         controller: _coach,
         navIndex: FormaBottomNav.coachIndex,
         onNavTap: _goTab,
+        onOpenAiKey: _openAiKey,
       ),
       ProgressScreen(
         data: _progress.data,
@@ -557,6 +578,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onOpenGroups: _openGroups,
         onGoalsAndPlan: _openGoalsPlan,
         onNotifications: _openNotifications,
+        onAiKey: _openAiKey,
         onUnitsAndLanguage: () =>
             _comingSoon('Units and language', Icons.language_rounded),
         onLogOut: _logOut,

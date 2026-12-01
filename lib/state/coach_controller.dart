@@ -63,7 +63,7 @@ class CoachController extends ChangeNotifier {
       _messages = saved;
       notifyListeners();
     }
-    await _refreshUsage();
+    await refreshUsage();
     final ok = await _repo.available();
     if (ok != _available) {
       _available = ok;
@@ -100,10 +100,11 @@ class CoachController extends ChangeNotifier {
     }
     _waiting = false;
     notifyListeners();
-    unawaited(_refreshUsage());
+    unawaited(refreshUsage());
   }
 
-  Future<void> _refreshUsage() async {
+  /// Re-reads today's allowance (also after the user adds or removes their own key).
+  Future<void> refreshUsage() async {
     final u = await _repo.usage();
     if (u != null) {
       _usage = u;

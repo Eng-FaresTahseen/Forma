@@ -11,9 +11,13 @@ class CoachScreen extends StatefulWidget {
   final ValueChanged<int>? onNavTap;
   final int navIndex;
 
+  /// Opens More > AI key (shown when the daily limit is reached).
+  final VoidCallback? onOpenAiKey;
+
   const CoachScreen({
     super.key,
     required this.controller,
+    this.onOpenAiKey,
     this.onNavTap,
     this.navIndex = FormaBottomNav.coachIndex,
   });
@@ -155,13 +159,24 @@ class _CoachScreenState extends State<CoachScreen> {
                                   c.available ? AppColors.textMuted : AppColors.warning)),
                           if (c.usage != null)
                             Text(
-                                c.blocked
-                                    ? 'Daily AI limit reached. Resets ${_resetText(c.usage!)}'
-                                    : 'Daily AI allowance: ${c.usage!.percentLeft}% left',
+                                c.usage!.usingOwnKey
+                                    ? 'Using your own Gemini key'
+                                    : c.blocked
+                                        ? 'Daily AI limit reached. Resets ${_resetText(c.usage!)}'
+                                        : 'Daily AI allowance: ${c.usage!.percentLeft}% left',
                                 style: formaText(
                                     12,
                                     FontWeight.w500,
-                                    c.usage!.low ? AppColors.warning : AppColors.textMuted)),
+                                    c.usage!.low && !c.usage!.usingOwnKey
+                                        ? AppColors.warning
+                                        : AppColors.textMuted)),
+                          if (c.blocked && widget.onOpenAiKey != null)
+                            GestureDetector(
+                              onTap: widget.onOpenAiKey,
+                              child: Text('Use your own key to keep going',
+                                  style: formaText(
+                                      12, FontWeight.w800, AppColors.primary)),
+                            ),
                         ],
                       ),
                     ),

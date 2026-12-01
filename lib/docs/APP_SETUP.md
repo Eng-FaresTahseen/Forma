@@ -72,6 +72,7 @@ repositories; repositories call `ApiClient`.
 * Add food > "Describe your meal" asks the AI for an estimate; nothing is saved until you tap Add food.
 * Goals and plan: set a target weight, or change goal / days / level / equipment and recalculate
   (this replaces the workout plan; it needs internet and no unsynced changes).
+* AI key (More): optional. Paste your own free Google Gemini key to remove the app's daily AI limit for your account. Without it you use the shared key and its daily allowance.
 * Notifications: hydration and workout reminders appear on Home while the app is open. They are in-app
   reminders, not system push notifications. For push, add `flutter_local_notifications` + `timezone`,
   request the notification permission on Android 13+/iOS and schedule the same messages from `core/utils/reminders.dart`.

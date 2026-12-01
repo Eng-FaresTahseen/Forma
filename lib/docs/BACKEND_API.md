@@ -133,6 +133,21 @@ and the model's answer is validated (no daily calories below 1500 men / 1200 wom
 no drug advice, medical note on pain questions). `flagged = true` when the answer was changed or replaced.
 `503` when no AI key is configured. `429` when more than 20 messages per minute, or when the user has used today's AI allowance (free plan: 60,000 tokens or 30 requests per day, whichever comes first; resets at midnight UTC). The allowance is per user; everyone shares the one provider key.
 
+## ai-key (optional: the user's own Gemini key)
+
+| Endpoint | Function | Request | Response |
+|---|---|---|---|
+| `GET /api/ai-key` | Is an own key saved? | none | `{enabled,hasOwnKey,hint}` |
+| `POST /api/ai-key` | Save or replace the key (checked with Google first, stored encrypted) | `{apiKey}` | `{enabled,hasOwnKey,hint}` |
+| `DELETE /api/ai-key` | Remove the key (back to the shared key) | none | `{enabled,hasOwnKey,hint}` |
+
+The key is never returned (`hint` = last 4 characters). `enabled=false` / `503` when the server has no `AI_KEY_ENCRYPTION_SECRET`.
+`400` when the key looks wrong or Google rejects it. Max 5 requests per minute per user.
+With an own key the app's daily allowance is **not** applied; `GET /api/coach/usage` then answers `usingOwnKey: true`.
+If Google says the user's key is out of quota, coach and estimate answer `429` with a readable message
+(daily limit vs per-minute limit and how long to wait, taken from Google's answer; a generic message if Google gives none).
+If Google rejects the key later, they answer `400` asking the user to check or remove it.
+
 ## groups ("Gym Crew", not in your entities yet)
 
 | Endpoint | Function | Request | Response |
