@@ -431,6 +431,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         navIndex: FormaBottomNav.coachIndex,
         onNavTap: _goTab,
         onAskCoach: _s.coach.chat,
+        onLoadUsage: _s.coach.usage,
       ),
       ProgressScreen(
         data: _progress.data,
