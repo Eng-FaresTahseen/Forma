@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import '../core/network/api_exception.dart';
 import '../models/user_model.dart';
 import '../state/session_controller.dart';
-import 'coming_soon_screen.dart';
 import 'create_account_screen.dart';
+import 'forgot_password_screen.dart';
 import 'login_screen.dart';
+import 'reset_password_screen.dart';
 import 'welcome_screen.dart';
 
 /// Welcome -> Login | Sign up. On success the [SessionController] changes
@@ -13,13 +14,6 @@ import 'welcome_screen.dart';
 class AuthFlow extends StatelessWidget {
   final SessionController session;
   const AuthFlow({super.key, required this.session});
-
-  static void _comingSoon(BuildContext context, String title, IconData icon) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => ComingSoonScreen(
-          title: title, icon: icon, onBack: () => Navigator.of(ctx).pop()),
-    ));
-  }
 
   static void openSignUp(BuildContext context, SessionController session,
       {bool replace = false}) {
@@ -79,6 +73,21 @@ class _LoginPageState extends State<_LoginPage> {
     }
   }
 
+  Future<void> _google() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await widget.session.loginWithGoogle();
+      // Signed in: the gate swaps the screen. (false = the user closed the sheet.)
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     return LoginScreen(
@@ -88,10 +97,9 @@ class _LoginPageState extends State<_LoginPage> {
       onLogin: _login,
       onGoToSignup: () =>
           AuthFlow.openSignUp(context, widget.session, replace: true),
-      onGoogle: () => AuthFlow._comingSoon(
-          context, 'Continue with Google', Icons.account_circle_outlined),
-      onForgotPassword: () => AuthFlow._comingSoon(
-          context, 'Reset password', Icons.lock_reset_rounded),
+      onGoogle: _google,
+      onForgotPassword: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => _ForgotPasswordPage(session: widget.session))),
     );
   }
 }
@@ -131,6 +139,20 @@ class _SignUpPageState extends State<_SignUpPage> {
     }
   }
 
+  Future<void> _google() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await widget.session.loginWithGoogle();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     return CreateAccountScreen(
@@ -140,8 +162,145 @@ class _SignUpPageState extends State<_SignUpPage> {
       onCreateAccount: _register,
       onGoToLogin: () =>
           AuthFlow.openLogin(context, widget.session, replace: true),
-      onGoogle: () => AuthFlow._comingSoon(
-          context, 'Continue with Google', Icons.account_circle_outlined),
+      onGoogle: _google,
+    );
+  }
+}
+
+/// Forgot password, step 1: ask for the email, then open step 2.
+class _ForgotPasswordPage extends StatefulWidget {
+  final SessionController session;
+  const _ForgotPasswordPage({required this.session});
+
+  @override
+  State<_ForgotPasswordPage> createState() => _ForgotPasswordPageState();
+}
+
+class _ForgotPasswordPageState extends State<_ForgotPasswordPage> {
+  bool _loading = false;
+  String? _error;
+
+  Future<void> _send(String email) async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await widget.session.requestPasswordReset(email);
+      if (!mounted) return;
+      setState(() => _loading = false);
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) =>
+              _ResetPasswordPage(session: widget.session, email: email)));
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = e.fieldErrors.values.isNotEmpty
+              ? e.fieldErrors.values.first
+              : e.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ForgotPasswordScreen(
+      isLoading: _loading,
+      errorMessage: _error,
+      onBack: () => Navigator.of(context).pop(),
+      onSend: _send,
+    );
+  }
+}
+
+/// Forgot password, step 2: the code and the new password. On success it goes
+/// back to the login screen (the user then logs in with the new password).
+class _ResetPasswordPage extends StatefulWidget {
+  final SessionController session;
+  final String email;
+  const _ResetPasswordPage({required this.session, required this.email});
+
+  @override
+  State<_ResetPasswordPage> createState() => _ResetPasswordPageState();
+}
+
+class _ResetPasswordPageState extends State<_ResetPasswordPage> {
+  final _screenKey = GlobalKey<ResetPasswordScreenState>();
+  bool _loading = false;
+  bool _resending = false;
+  String? _error;
+  String? _notice;
+
+  Future<void> _submit(String code, String newPassword) async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      await widget.session.resetPassword(
+          email: widget.email, code: code, newPassword: newPassword);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final nav = Navigator.of(context);
+      // Close this page and the "forgot password" page: back on the login screen.
+      nav.pop();
+      nav.pop();
+      messenger.showSnackBar(const SnackBar(
+          content: Text('Password changed. Log in with your new password.')));
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = e.fieldErrors.values.isNotEmpty
+              ? e.fieldErrors.values.first
+              : e.message;
+        });
+      }
+    }
+  }
+
+  Future<void> _resend() async {
+    if (_resending) return;
+    setState(() {
+      _resending = true;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      await widget.session.requestPasswordReset(widget.email);
+      if (!mounted) return;
+      setState(() {
+        _resending = false;
+        _notice = 'We sent a new code. Use the newest email.';
+      });
+      _screenKey.currentState?.restartCooldown();
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _resending = false;
+          _error = e.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ResetPasswordScreen(
+      key: _screenKey,
+      email: widget.email,
+      isLoading: _loading,
+      isResending: _resending,
+      errorMessage: _error,
+      noticeMessage: _notice,
+      onBack: () => Navigator.of(context).pop(),
+      onSubmit: _submit,
+      onResend: _resend,
     );
   }
 }

@@ -1,7 +1,7 @@
 # Forma API: required endpoints and outputs
 
 Every endpoint is `https://forma-ft.vercel.app/api/{feature}/{part}`.
-JSON in and out. All except the first four auth endpoints need
+JSON in and out. All except the public auth endpoints (signup, login, google, forgot-password, reset-password, refresh, logout) need
 `Authorization: Bearer <accessToken>` (access token 1 hour, refresh token 90 days, rotated).
 
 * Errors: any non-2xx returns `{ "message": "...", "errors": { "field": "..." } }`.
@@ -11,17 +11,21 @@ JSON in and out. All except the first four auth endpoints need
   (`BUILD_MUSCLE`, `FULL_GYM`, `BODY_WEIGHT`, ...).
 * "UserDto" = `{ id, publicId, name, email, createdAt }` (never the entity, never `passwordHash`).
 
-## auth  (tables `users`, `refresh_tokens`)
+## auth  (tables `users`, `refresh_tokens`, `password_reset_codes`)
 
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
 | `POST /api/auth/signup` | Create account, return tokens | `{name,email,password}` | `201 {user, accessToken, refreshToken}` |
 | `POST /api/auth/login` | Log in | `{email,password}` | `200 {user, accessToken, refreshToken}` |
+| `POST /api/auth/google` | Continue with Google: the server has Google verify the ID token, then logs in, links to an existing account with the same verified email, or creates a password-less account | `{idToken}` | `200 {user, accessToken, refreshToken}` (`503` if the server has no `GOOGLE_CLIENT_ID`, `401` if Google rejects the token) |
+| `POST /api/auth/forgot-password` | Email a 6 digit code. Always `204`, even for unknown emails (no account probing). One email per minute per account | `{email}` | `204` |
+| `POST /api/auth/reset-password` | Set a new password with the emailed code. A code works once, for 15 minutes and 5 tries. Revokes every refresh token of the user | `{email,code,newPassword}` | `204` (`400` wrong/expired code) |
 | `POST /api/auth/refresh` | Swap a refresh token for a new pair (old one is revoked) | `{refreshToken}` | `{accessToken, refreshToken}` |
 | `POST /api/auth/logout` | Revoke the refresh token | `{refreshToken}` | `204` |
 | `GET /api/auth/me` | Current user | none | `UserDto` |
 
 `409` when the email exists. Store only `SHA-256(refreshToken)` in `refresh_tokens.tokenHash`.
+Tables added: `users.google_subject` (nullable, unique) and `password_reset_codes` (only an HMAC of the code is stored).
 
 ## profile  (table `profiles`)  — decides if onboarding is shown
 

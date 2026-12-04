@@ -123,11 +123,32 @@ class SessionController extends ChangeNotifier {
     } on ApiException catch (e) {
       throw _offlineAware(e);
     }
+    await _finishSignIn(u);
+  }
+
+  /// "Continue with Google". Returns false when the user closed the Google
+  /// sheet (nothing happened); throws [ApiException] for real problems.
+  /// A Google user who has no profile yet lands in onboarding, exactly like
+  /// a new email account.
+  Future<bool> loginWithGoogle() async {
+    final UserModel? u;
+    try {
+      u = await _auth.loginWithGoogle();
+    } on ApiException catch (e) {
+      throw _offlineAware(e);
+    }
+    if (u == null) return false;
+    await _finishSignIn(u);
+    return true;
+  }
+
+  /// Step after the server accepted the credentials (password or Google).
+  Future<void> _finishSignIn(UserModel u) async {
     try {
       await _enter(u);
     } on ApiException catch (e) {
       await _auth.discardLocalSession(); // do not stay half logged in
-      // The password was right; the call AFTER login failed. Say so.
+      // The sign in worked; the call AFTER it failed. Say so.
       throw ApiException(
           'Signed in, but the server refused the next request '
           '(${e.statusCode ?? 'no response'}): ${e.message}',
@@ -135,6 +156,20 @@ class SessionController extends ChangeNotifier {
           isNetwork: e.isNetwork);
     }
   }
+
+  /// Forgot password, step 1: email a 6 digit code. Looks the same for
+  /// unknown emails (the server never says whether an account exists).
+  Future<void> requestPasswordReset(String email) =>
+      _auth.requestPasswordReset(email);
+
+  /// Forgot password, step 2: the emailed code plus the new password.
+  /// The user is NOT logged in by this; they log in with the new password.
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) =>
+      _auth.resetPassword(email: email, code: code, newPassword: newPassword);
 
   Future<void> register(SignUpData d) async {
     final UserModel u;

@@ -44,6 +44,13 @@ flutter build apk --dart-define=API_BASE_URL=https://api.yourdomain.com
 ```
 Every request goes to `{API_BASE_URL}/api/{feature}/{part}`.
 
+For Continue with Google also pass the Google web client id (same value as the backend's `GOOGLE_CLIENT_ID`):
+
+```
+flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=1234-abc.apps.googleusercontent.com
+```
+Several defines can be combined in the same command (or in Android Studio's Additional run args).
+
 ## 4. How the app is organised
 
 ```
@@ -67,7 +74,11 @@ repositories; repositories call `ApiClient`.
 * No network at start-up keeps you logged in and shows "Try again".
 * Plan edits are optimistic and sent in order. If one fails the plan reloads from the
   server and a message is shown.
-* Google sign-in, password reset and Units and language open a "Coming soon" page (not built).
+* Continue with Google sends Google's ID token to `POST /api/auth/google`. A Google user with no profile
+  yet goes to onboarding like a new account. Needs internet and the setup in `GOOGLE_SIGN_IN_SETUP.md`.
+* Forgot password: email -> 6 digit code (valid 15 minutes, 5 tries, one email per minute) -> new password.
+  Resetting signs the account out on every device; the user then logs in with the new password.
+* Units and language open a "Coming soon" page (not built).
 * Coach chat history lives on the phone only (the app sends the last 10 turns with each question).
 * Add food > "Describe your meal" asks the AI for an estimate; nothing is saved until you tap Add food.
 * Goals and plan: set a target weight, or change goal / days / level / equipment and recalculate
