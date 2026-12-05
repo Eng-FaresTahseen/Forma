@@ -56,16 +56,25 @@ class NutritionController extends ChangeNotifier {
   Future<void> load() async {
     final today = _today();
     if (_status != LoadStatus.ready || _day.date != today) {
-      final cached = await _store.loadDay(today);
-      if (cached != null) {
-        _day = cached;
-        _status = LoadStatus.ready;
-      } else {
-        // New day, never seen: start empty with the last known targets.
-        final goal = await _store.loadGoal();
-        _day = NutritionDay.empty(today)
-            .copyWith(goal: goal ?? _day.goal);
-        _status = goal != null ? LoadStatus.ready : LoadStatus.loading;
+      try {
+        final cached = await _store.loadDay(today);
+        if (cached != null) {
+          _day = cached;
+          _status = LoadStatus.ready;
+        } else {
+          // New day, never seen: start empty with the last known targets.
+          final goal = await _store.loadGoal();
+          _day = NutritionDay.empty(today)
+              .copyWith(goal: goal ?? _day.goal);
+          _status = goal != null ? LoadStatus.ready : LoadStatus.loading;
+        }
+      } on Object catch (e, st) {
+        // A damaged local copy must not stop us from asking the server.
+        debugPrint('[nutrition] could not read the local copy: $e\n$st');
+        if (_day.date != today) {
+          _day = NutritionDay.empty(today).copyWith(goal: _day.goal);
+        }
+        if (_status != LoadStatus.ready) _status = LoadStatus.loading;
       }
       notifyListeners();
     }
@@ -74,21 +83,46 @@ class NutritionController extends ChangeNotifier {
 
   Future<void> refreshFromServer() async {
     _error = null;
-    await _sync.flush();
-    if (await _sync.pendingCount() > 0) return; // offline: keep the local copy
-    final requested = _day.date;
     try {
+      await _sync.flush();
+      if (await _sync.pendingCount() > 0) {
+        // Offline: keep the local copy (or, with none, show an error + Retry
+        // instead of "Loading" forever).
+        _failIfNotReady(_waitingMessage);
+        notifyListeners();
+        return;
+      }
+      final requested = _day.date;
       final fresh = await _repo.summary(requested);
       // Ignore the answer if a change was made while we were waiting.
-      if (await _sync.pendingCount() > 0 || requested != _day.date) return;
+      if (await _sync.pendingCount() > 0) {
+        _failIfNotReady(_waitingMessage);
+        notifyListeners();
+        return;
+      }
+      if (requested != _day.date) return;
       _day = fresh;
       _status = LoadStatus.ready;
       await _store.saveDay(fresh);
     } on ApiException catch (e) {
       _error = e.message;
       if (_status != LoadStatus.ready) _status = LoadStatus.error;
+    } on Object catch (e, st) {
+      debugPrint('[nutrition] refresh failed: $e\n$st');
+      _error = 'Something went wrong while loading your day. Please try again.';
+      if (_status != LoadStatus.ready) _status = LoadStatus.error;
     }
     notifyListeners();
+  }
+
+  static const _waitingMessage = 'Your changes are waiting to be sent. '
+      'Connect to the internet and try again.';
+
+  void _failIfNotReady(String message) {
+    if (_status != LoadStatus.ready) {
+      _error = message;
+      _status = LoadStatus.error;
+    }
   }
 
   void _changed(NutritionDay d) {

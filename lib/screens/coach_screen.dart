@@ -105,8 +105,18 @@ class _CoachScreenState extends State<CoachScreen> {
         : turns;
     return [
       for (final m in recent)
-        {'role': m.isUser ? 'user' : 'coach', 'text': m.text},
+        {'role': m.isUser ? 'user' : 'coach', 'text': _clip(m.text)},
     ];
+  }
+
+  /// The server refuses a history turn over 2000 characters (and with it the
+  /// whole request), and a long coach answer can be longer than that. Cut it.
+  static String _clip(String s) {
+    if (s.length <= _maxLength) return s;
+    var end = _maxLength;
+    final last = s.codeUnitAt(end - 1);
+    if (last >= 0xD800 && last <= 0xDBFF) end--; // do not cut an emoji in half
+    return s.substring(0, end);
   }
 
   /// The model is told to write plain text; this removes the odd leftover

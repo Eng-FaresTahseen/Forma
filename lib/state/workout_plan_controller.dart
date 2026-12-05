@@ -74,13 +74,18 @@ class WorkoutPlanController extends ChangeNotifier {
       _status = LoadStatus.loading;
       _error = null;
       notifyListeners();
-      final cachedPlan = await _store.loadPlan();
-      final cachedStats = await _store.loadStats();
-      if (cachedPlan != null) {
-        _plan = cachedPlan;
-        _stats = cachedStats ?? _stats;
-        _status = LoadStatus.ready;
-        notifyListeners();
+      try {
+        final cachedPlan = await _store.loadPlan();
+        final cachedStats = await _store.loadStats();
+        if (cachedPlan != null) {
+          _plan = cachedPlan;
+          _stats = cachedStats ?? _stats;
+          _status = LoadStatus.ready;
+          notifyListeners();
+        }
+      } on Object catch (e, st) {
+        // A damaged local copy must not stop us from asking the server.
+        debugPrint('[plan] could not read the local copy: $e\n$st');
       }
     }
     await refreshFromServer(showError: _status != LoadStatus.ready);
@@ -89,13 +94,23 @@ class WorkoutPlanController extends ChangeNotifier {
   /// Replaces the local copy with the server's, but only when nothing is
   /// waiting to be sent (see class comment).
   Future<void> refreshFromServer({bool showError = false}) async {
-    await _sync.flush();
-    if (await _sync.pendingCount() > 0) return; // still offline: keep local
     try {
+      await _sync.flush();
+      if (await _sync.pendingCount() > 0) {
+        // Still offline: keep the local copy. With no copy to show yet, say so
+        // instead of leaving "Loading your plan" on screen forever.
+        _failIfNotReady(_waitingMessage);
+        notifyListeners();
+        return;
+      }
       final plan = await _repo.plan();
       final stats = (await _repo.stats()).copyWith(asOf: _today());
       // An edit may have been made while we were waiting for the answer.
-      if (await _sync.pendingCount() > 0 || _debounce.isNotEmpty) return;
+      if (await _sync.pendingCount() > 0 || _debounce.isNotEmpty) {
+        _failIfNotReady(_waitingMessage);
+        notifyListeners();
+        return;
+      }
       _plan = plan;
       _stats = stats;
       _status = LoadStatus.ready;
@@ -103,12 +118,27 @@ class WorkoutPlanController extends ChangeNotifier {
       await _store.savePlan(plan);
       await _store.saveStats(stats);
     } on ApiException catch (e) {
-      if (showError) {
+      if (showError || _status != LoadStatus.ready) {
         _error = e.message;
         _status = LoadStatus.error;
       }
+    } on Object catch (e, st) {
+      debugPrint('[plan] refresh failed: $e\n$st');
+      _failIfNotReady('Something went wrong while loading your plan. '
+          'Please try again.');
     }
     notifyListeners();
+  }
+
+  static const _waitingMessage = 'Your changes are waiting to be sent. '
+      'Connect to the internet and try again.';
+
+  /// Nothing to show yet: turn "loading" into an error with a Retry button.
+  void _failIfNotReady(String message) {
+    if (_status != LoadStatus.ready) {
+      _error = message;
+      _status = LoadStatus.error;
+    }
   }
 
   /// Refreshes only the stats (after a workout), unless changes are queued.

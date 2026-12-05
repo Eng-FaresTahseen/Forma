@@ -77,3 +77,12 @@ repositories; repositories call `ApiClient`.
 - `core/sync/sync_engine.dart` : sends queued changes oldest-first, retries every 20 s, uses `Idempotency-Key`.
 - The app opens from the remembered user (`data/session_cache.dart`); only first login/sign-up need internet.
 - Logout deletes the user's local data (the app should warn when `SessionController.unsyncedChanges() > 0`).
+
+## Troubleshooting: "Forma could not start"
+
+The splash screen now shows the real error (in debug builds) with a **Try again** button instead of spinning forever.
+
+* **Running on Chrome, Windows or Linux?** The app stores its data with `sqflite`, which only works on Android, iOS and macOS. Run it on an Android emulator or a phone (`flutter run -d <device>`).
+* **Plugin error such as `MissingPluginException` after adding a package?** Stop the app and do a full rebuild (`flutter clean`, `flutter pub get`, `flutter run`). Hot restart is not enough for native plugins.
+* **Keystore / secure storage error on Android?** Uninstall the app from the emulator once (or "Wipe data"), then run again. The app now treats unreadable tokens as "signed out" by itself.
+* **"Cannot reach the server"?** Check `API_BASE_URL` (see section 3) and that the backend is running.
