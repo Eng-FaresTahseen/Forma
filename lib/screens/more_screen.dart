@@ -17,7 +17,7 @@ class MoreScreen extends StatelessWidget {
   final VoidCallback? onUnitsAndLanguage;
   final VoidCallback? onLogOut;
 
-  /// Offline sync: status line and the "Sync now" action.
+  /// Offline sync: status line; tapping opens the sync details page.
   final String syncTitle;
   final String syncDetail;
   final VoidCallback? onSyncNow;
@@ -81,7 +81,7 @@ class MoreScreen extends StatelessWidget {
           FormaMenuTile(
               icon: Icons.sync_rounded,
               title: syncTitle,
-              subtitle: syncDetail.isEmpty ? 'Tap to sync now' : '$syncDetail Tap to sync now.',
+              subtitle: syncDetail.isEmpty ? 'Tap for details' : '$syncDetail Tap for details.',
               onTap: onSyncNow),
           const SizedBox(height: 22),
 

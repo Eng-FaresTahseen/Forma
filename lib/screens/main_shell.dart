@@ -33,6 +33,7 @@ import 'plan_editor_screen.dart';
 import 'profile_screen.dart';
 import 'progress_screen.dart';
 import 'swap_exercise_screen.dart';
+import 'sync_screen.dart';
 import 'today_workout_screen.dart';
 import 'train_screen.dart';
 import 'workout_complete_screen.dart';
@@ -76,6 +77,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   UserProfile? _profile;
 
+  /// Bumped whenever [_profile] changes, so pages pushed above the shell
+  /// (Goals and plan) rebuild even though they do not watch the shell.
+  final ValueNotifier<int> _profileTick = ValueNotifier<int>(0);
+
   UserModel get _user => widget.user;
   AppServices get _s => widget.services;
 
@@ -108,6 +113,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _groups.dispose();
     _coach.dispose();
     _reminders.dispose();
+    _profileTick.dispose();
     super.dispose();
   }
 
@@ -146,7 +152,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Future<void> _loadProfile() async {
     try {
       final p = await _s.profile.me();
-      if (mounted) setState(() => _profile = p);
+      if (!mounted) return;
+      setState(() => _profile = p);
+      _profileTick.value++;
     } on ApiException {
       // Not critical: the app works without it (no equipment filter).
     }
@@ -390,11 +398,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   void _openGoalsPlan() {
+    // The profile is only fetched online. If the start-up fetch failed, try
+    // again now; the page updates itself when it arrives.
+    if (_profile == null) unawaited(_loadProfile());
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => ListenableBuilder(
         // Rebuilds when a recalculation refreshes the targets and the plan.
-        listenable: Listenable.merge([_nutrition, _plan]),
+        listenable: Listenable.merge([_nutrition, _plan, _profileTick]),
         builder: (_, _) => GoalsPlanScreen(
+          // New state (fresh form values) when the profile first arrives.
+          key: ValueKey(_profile != null),
           profile: _profile,
           goal: _nutrition.day.goal,
           onSaveTarget: _saveTargetWeight,
@@ -465,19 +478,33 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     ));
   }
 
-  /// "Sync now": try to send the queue and refresh from the server.
-  Future<void> _syncNow() async {
-    _toast('Syncing...');
-    await _scope.sync.flush();
-    if (await _scope.sync.pendingCount() == 0) {
+  /// More > All changes saved: opens the sync details page.
+  void _openSync() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => SyncScreen(
+        sync: _scope.sync,
+        onSyncNow: _syncNow,
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
+  /// "Sync now": try to send the queue and refresh from the server. Returns
+  /// the message to show; it never throws.
+  Future<String> _syncNow() async {
+    try {
+      await _scope.sync.flush();
+      if (await _scope.sync.pendingCount() > 0) {
+        return 'Could not reach the server. Your changes are safe on this phone.';
+      }
       await Future.wait([
         _plan.refreshFromServer(),
         _nutrition.refreshFromServer(),
         _progress.refreshFromServer(),
       ]);
-      _toast('Everything is up to date.');
-    } else {
-      _toast('Still offline. Your changes are safe on this phone.');
+      return 'Everything is up to date.';
+    } catch (_) {
+      return 'Sync did not finish. Your changes are safe on this phone.';
     }
   }
 
@@ -618,7 +645,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onLogOut: _logOut,
         syncTitle: sync.title,
         syncDetail: sync.detail,
-        onSyncNow: _syncNow,
+        onSyncNow: _openSync,
       ),
     ];
 

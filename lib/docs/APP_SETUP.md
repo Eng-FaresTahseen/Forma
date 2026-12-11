@@ -94,6 +94,8 @@ repositories; repositories call `ApiClient`.
   `AndroidManifest.xml`; iOS needs the `UNUserNotificationCenter` delegate line in `AppDelegate.swift`.
 * The exercise library is built into the app (see the exercise names in `BACKEND_API.md`).
 
+* More > "All changes saved" opens the Sync page: changes waiting, last sync, last error and a Sync now button.
+
 ## Offline-first storage (Milestone 1)
 - `core/storage/` : SQLite (`kv` cache + `outbox` queue), partitioned per user id.
 - `core/sync/sync_engine.dart` : sends queued changes oldest-first, retries every 20 s, uses `Idempotency-Key`.
