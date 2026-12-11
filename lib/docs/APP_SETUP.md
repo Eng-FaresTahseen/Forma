@@ -84,9 +84,14 @@ repositories; repositories call `ApiClient`.
 * Goals and plan: set a target weight, or change goal / days / level / equipment and recalculate
   (this replaces the workout plan; it needs internet and no unsynced changes).
 * AI key (More): optional. Paste your own free Google Gemini key to remove the app's daily AI limit for your account. Without it you use the shared key and its daily allowance.
-* Notifications: hydration and workout reminders appear on Home while the app is open. They are in-app
-  reminders, not system push notifications. For push, add `flutter_local_notifications` + `timezone`,
-  request the notification permission on Android 13+/iOS and schedule the same messages from `core/utils/reminders.dart`.
+* Notifications: hydration and workout reminders are real system notifications (`flutter_local_notifications`),
+  scheduled on the phone, so they arrive when the app is closed. `core/utils/reminder_schedule.dart` decides
+  what to schedule (water every 2 h inside the window; workout at 17:00 on training days, skipped once done),
+  `core/notifications/notification_service.dart` talks to the OS. The permission is requested from
+  More > Notifications. They are rescheduled when settings or the plan change and each time the app is opened.
+  The smarter "you are behind on water" card (with +250 ml) still shows on Home while the app is open.
+  Setup done for you: Android needs `compileSdk` 37+, core library desugaring, the receivers and permissions in
+  `AndroidManifest.xml`; iOS needs the `UNUserNotificationCenter` delegate line in `AppDelegate.swift`.
 * The exercise library is built into the app (see the exercise names in `BACKEND_API.md`).
 
 ## Offline-first storage (Milestone 1)

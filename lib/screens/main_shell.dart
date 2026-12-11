@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/network/api_exception.dart';
+import '../core/notifications/notification_service.dart';
 import '../core/sync/sync_status.dart';
+import '../core/utils/reminder_schedule.dart';
 import '../core/utils/reminders.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/about_you_data.dart';
@@ -70,6 +72,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   late final ReminderController _reminders =
       ReminderController(_scope.reminderStore);
 
+  final NotificationService _notifications = NotificationService.instance;
+
   UserProfile? _profile;
 
   UserModel get _user => widget.user;
@@ -80,6 +84,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _plan.addListener(_showPlanSyncError);
+    _plan.addListener(_scheduleNotifications);
+    _reminders.addListener(_scheduleNotifications);
     _scope.start();
     _plan.load();
     _nutrition.load();
@@ -93,6 +99,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _plan.removeListener(_showPlanSyncError);
+    _plan.removeListener(_scheduleNotifications);
+    _reminders.removeListener(_scheduleNotifications);
     _plan.dispose();
     _scope.dispose();
     _nutrition.dispose();
@@ -110,9 +118,29 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       _nutrition.load();
       _scope.sync.flush();
       _plan.reloadStats();
+      _scheduleNotifications(); // a new day: today's workout may need skipping
     } else if (state == AppLifecycleState.paused) {
       _plan.flushPendingEdits();
     }
+  }
+
+  /// Keeps the phone's scheduled notifications in line with the reminder
+  /// settings and the workout plan. Cheap to call often: nothing is
+  /// rescheduled unless the result changed.
+  void _scheduleNotifications({bool force = false}) {
+    final items = planNotifications(
+      now: DateTime.now(),
+      settings: _reminders.settings,
+      trainingDays: _plan.plan.trainingDays,
+      completedDays: _plan.completedDays,
+    );
+    unawaited(_notifications.apply(items, force: force));
+  }
+
+  Future<bool> _requestNotificationPermission() async {
+    final ok = await _notifications.requestPermission();
+    _scheduleNotifications(force: true);
+    return ok;
   }
 
   Future<void> _loadProfile() async {
@@ -354,6 +382,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => NotificationsScreen(
         controller: _reminders,
+        isPermissionGranted: _notifications.isPermitted,
+        onRequestPermission: _requestNotificationPermission,
         onBack: () => Navigator.of(ctx).pop(),
       ),
     ));
@@ -473,7 +503,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         ],
       ),
     );
-    if (ok == true) await _s.session.logout();
+    if (ok == true) {
+      // Reminders belong to this account: remove them from the phone.
+      await _notifications.cancelAll();
+      await _s.session.logout();
+    }
     // The gate shows the login flow and clears every pushed page.
   }
 

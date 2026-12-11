@@ -145,14 +145,14 @@ Send `build\app\outputs\flutter-apk\app-release.apk`. They open it and allow **i
 - **Your own AI key (optional):** paste your own Gemini key in More > AI key to remove the app's daily limit for you.
 - **Daily AI allowance:** every user has their own daily limit on the shared AI key. The coach shows how much is left.
 - **Progress:** weight, training volume, personal records, streaks, calorie and water history.
-- **Reminders:** hydration and workout reminders appear on Home with a one-tap +250 ml and "remind me later".
+- **Reminders:** hydration and workout reminders arrive as phone notifications (even when the app is closed). While the app is open, Home also shows a one-tap +250 ml and "remind me later".
 - **Goals and plan:** set a target weight, or change goal, days per week, level and equipment and recalculate the plan.
 - **Gym Crew:** groups and a points leaderboard.
 - **Offline first:** workouts, food, water, plan edits and reminders work without internet and sync later. The AI coach, meal estimate, Gym Crew, account creation, Google sign-in, password reset and Goals and plan changes need internet.
 
 ## Not built yet
 
-Units and language settings (they open a "Coming soon" page). Reminders appear inside the app while it is open; they are not system push notifications (see `lib/docs/APP_SETUP.md`). Google sign-in is set up for Android only (not iOS).
+Units and language settings (they open a "Coming soon" page). Google sign-in is set up for Android only (not iOS).
 
 ## Tests
 
