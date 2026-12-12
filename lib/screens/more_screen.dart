@@ -13,7 +13,6 @@ class MoreScreen extends StatelessWidget {
   final VoidCallback? onOpenGroups;
   final VoidCallback? onGoalsAndPlan;
   final VoidCallback? onNotifications;
-  final VoidCallback? onAiKey;
   final VoidCallback? onUnitsAndLanguage;
   final VoidCallback? onLogOut;
 
@@ -32,7 +31,6 @@ class MoreScreen extends StatelessWidget {
     this.onOpenGroups,
     this.onGoalsAndPlan,
     this.onNotifications,
-    this.onAiKey,
     this.onUnitsAndLanguage,
     this.onLogOut,
     this.syncTitle = 'All changes saved',
@@ -96,11 +94,6 @@ class MoreScreen extends StatelessWidget {
               icon: Icons.notifications_none_rounded,
               title: 'Notifications',
               onTap: onNotifications),
-          const SizedBox(height: 12),
-          FormaMenuTile(
-              icon: Icons.vpn_key_outlined,
-              title: 'AI key',
-              onTap: onAiKey),
           const SizedBox(height: 12),
           FormaMenuTile(
               icon: Icons.language_rounded,

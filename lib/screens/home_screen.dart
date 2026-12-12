@@ -40,6 +40,12 @@ class HomeScreen extends StatefulWidget {
   /// AI meal estimate for the Add food sheet (null hides "Describe your meal").
   final Future<MealEstimate> Function(String description)? onEstimateMeal;
 
+  /// Premium: AI estimate from a photo, and the check run when the image icon
+  /// is tapped (shows the subscription popup to Free users).
+  final Future<MealEstimate> Function(String imageBase64, String description)?
+      onEstimateMealPhoto;
+  final Future<bool> Function()? onRequirePremium;
+
   /// A reminder card (water / workout) shown under the greeting, or null.
   final ReminderNudge? reminder;
   final VoidCallback? onReminderAction;
@@ -84,6 +90,8 @@ class HomeScreen extends StatefulWidget {
     this.onBurnedTap,
     this.onAddFood,
     this.onEstimateMeal,
+    this.onEstimateMealPhoto,
+    this.onRequirePremium,
     this.reminder,
     this.onReminderAction,
     this.onReminderDismiss,
@@ -133,7 +141,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final save = widget.onAddFood;
     if (save == null) return;
     final saved = await showAddFoodSheet(context,
-        onSave: save, onEstimate: widget.onEstimateMeal);
+        onSave: save,
+        onEstimate: widget.onEstimateMeal,
+        onEstimatePhoto: widget.onEstimateMealPhoto,
+        onRequirePremium: widget.onRequirePremium);
     if (!saved || !mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Food added')));

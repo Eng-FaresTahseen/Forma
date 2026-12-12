@@ -143,7 +143,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          FormaStepper(
+                          Expanded(child: FormaStepper(
                             label: 'FROM',
                             value: hourLabel(s.startHour),
                             onMinus: s.startHour > 0
@@ -154,8 +154,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                 ? () => _c
                                     .update(s.copyWith(startHour: s.startHour + 1))
                                 : null,
-                          ),
-                          FormaStepper(
+                          )),
+                          Expanded(child: FormaStepper(
                             label: 'UNTIL',
                             value: hourLabel(s.endHour),
                             onMinus: s.endHour > s.startHour + 1
@@ -166,7 +166,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                 ? () =>
                                     _c.update(s.copyWith(endHour: s.endHour + 1))
                                 : null,
-                          ),
+                          )),
                         ],
                       ),
                       const SizedBox(height: 10),

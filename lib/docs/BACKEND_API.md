@@ -82,6 +82,27 @@ Tables added: `users.google_subject` (nullable, unique) and `password_reset_code
 Exercises are matched by **name**. Use the app's names when you generate plans
 (list at the end); other names still work, they just have no muscle info.
 
+## plan  (column `users.plan` = `free` | `premium`, `users.premium_since`)
+
+Premium unlocks meal photos in Add food and in the AI Coach, and a bigger daily AI allowance
+(`ai.premium.*`, default 400000 tokens / 150 requests; free stays 60000 / 30).
+
+| Endpoint | Function | Request | Response |
+|---|---|---|---|
+| `GET /api/plan` | The user's plan and the monthly price in pounds | none | `PlanResponse` |
+| `POST /api/plan/subscribe` | Switch to Premium (**no payment is taken yet**, see below) | none | `PlanResponse` |
+| `POST /api/plan/cancel` | Back to Free | none | `PlanResponse` |
+
+```json
+// PlanResponse
+{ "plan": "premium", "premium": true, "priceGbp": 6.99, "period": "month",
+  "since": "2026-12-12T10:00:00Z", "canSubscribe": true }
+```
+`402 Payment Required` = the feature needs Premium (message is shown as-is by the app).
+`subscribe` only works while `premium.dev-subscribe=true` (default). Before a real launch set
+`PREMIUM_DEV_SUBSCRIBE=false` and verify a purchase (Google Play Billing / Stripe) inside
+`PlanService.subscribe`; the price is `PREMIUM_PRICE_GBP` (default 6.99).
+
 ## nutrition  (tables `nutrition_goals`, `nutrition_logs` = ONE row per user per day)
 
 The database keeps daily totals only, so the app adds **macros** (grams) to today's row.
@@ -93,10 +114,10 @@ Calories are not stored: the app computes `4·protein + 4·carbs + 9·fat`.
 | `POST /api/nutrition/logs` | **Add** macros to the day (create the row if missing) | `{date,proteinG,carbsG,fatG}` | `DayTotals` |
 | `DELETE /api/nutrition/logs?date=` | Reset the day's macros to 0 (water kept) | none | `DayTotals` |
 | `POST /api/nutrition/water` | **Add** water to the day | `{date,amountMl}` | `DayTotals` |
-| `POST /api/nutrition/estimate` | AI estimate of ONE meal described in words. **Saves nothing**: the user checks it and adds it with `POST /logs` | `{description}` | `{name,proteinG,carbsG,fatG,kcal,confidence,note}` |
+| `POST /api/nutrition/estimate` | AI estimate of ONE meal described in words and/or (**Premium**) a photo. **Saves nothing**: the user checks it and adds it with `POST /logs` | `{description?, imageBase64?}` (one of them required) | `{name,proteinG,carbsG,fatG,kcal,confidence,note}` |
 
 `estimate`: calories are recomputed from the grams (4/4/9), impossible values are rejected with `422`,
-`503` without an AI key, `429` above 15 per minute.
+`503` without an AI key, `429` above 15 per minute. `imageBase64` (JPEG/PNG/WebP, max 5 MB decoded) on the Free plan answers `402` "Photo calorie estimates are a Premium feature."
 
 ```json
 // goal   = { "proteinG": 170, "carbsG": 260, "fatG": 72, "waterMl": 2500 }
@@ -127,7 +148,7 @@ Calories are not stored: the app computes `4·protein + 4·carbs + 9·fat`.
 
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
-| `POST /api/coach/chat` | Ask the AI coach (key stays on the server; prompt built from profile, plan, targets, recent workouts, meals and weight) | `{message, history?:[{role,text}]}` | `{reply, flagged}` |
+| `POST /api/coach/chat` | Ask the AI coach (key stays on the server; prompt built from profile, plan, targets, recent workouts, meals and weight). With a meal photo (**Premium**; `402` on Free) the message may be empty | `{message?, history?:[{role,text}], imageBase64?}` | `{reply, flagged}` |
 | `GET /api/coach/usage` | The user's AI allowance for today (coach + meal estimates share it) | none | `{plan,tokensUsed,tokensLimit,requestsUsed,requestsLimit,percentLeft,resetsAt}` |
 | `GET /api/coach/status` | Is an AI provider configured? | none | `{available, provider}` |
 

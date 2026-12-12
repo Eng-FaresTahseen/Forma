@@ -18,11 +18,11 @@ import '../state/load_status.dart';
 import '../state/nutrition_controller.dart';
 import '../state/progress_controller.dart';
 import '../state/reminder_controller.dart';
+import '../state/subscription_controller.dart';
 import '../state/user_scope.dart';
 import '../state/workout_plan_controller.dart';
 import 'coach_screen.dart';
 import 'coming_soon_screen.dart';
-import 'ai_key_screen.dart';
 import 'goals_plan_screen.dart';
 import 'groups_screen.dart';
 import 'home_screen.dart';
@@ -30,6 +30,7 @@ import 'more_screen.dart';
 import 'notifications_screen.dart';
 import 'nutrition_screen.dart';
 import 'plan_editor_screen.dart';
+import 'premium_sheet.dart';
 import 'profile_screen.dart';
 import 'progress_screen.dart';
 import 'swap_exercise_screen.dart';
@@ -67,9 +68,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       widget.services.progress, _scope.progressStore, _scope.sync);
   late final GroupsController _groups =
       GroupsController(widget.services.groups);
+  late final SubscriptionController _subscription = SubscriptionController(
+      widget.services.subscription, _scope.kv);
   late final CoachController _coach = CoachController(
       widget.services.coach, _scope.coachStore,
-      firstName: widget.user.firstName);
+      firstName: widget.user.firstName,
+      // The server refused a photo (402): re-read the plan, ask to subscribe.
+      onPremiumRequired: () {
+        _subscription.refresh();
+        _requirePremium();
+      });
   late final ReminderController _reminders =
       ReminderController(_scope.reminderStore);
 
@@ -98,6 +106,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _loadProfile();
     _coach.load();
     _reminders.load();
+    _subscription.load();
   }
 
   @override
@@ -112,6 +121,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _progress.dispose();
     _groups.dispose();
     _coach.dispose();
+    _subscription.dispose();
     _reminders.dispose();
     _profileTick.dispose();
     super.dispose();
@@ -327,16 +337,52 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     ));
   }
 
+  // ── Premium ─────────────────────────────────────────────────────────
+  /// True when the user is Premium. A Free user sees the subscription popup
+  /// (price in pounds) and gets true only if they subscribe. Used by the
+  /// image icon in Add food and in the AI Coach.
+  Future<bool> _requirePremium() => showPremiumSheet(context, _subscription);
+
+  /// Premium -> Free. Asks first; the server is the source of truth.
+  Future<void> _cancelPremium() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Switch back to Free?'),
+        content: const Text(
+            'You will lose meal photos in Add food and the AI Coach. '
+            'You can upgrade again at any time.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Keep Premium')),
+          TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Switch to Free')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await _subscription.cancel();
+      _toast('You are on the Free plan.');
+    } on ApiException catch (e) {
+      _toast(e.message);
+    }
+  }
+
   // ── Pages opened from Home / More ───────────────────────────────────
   void _openProfile() {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => ListenableBuilder(
-        listenable: _plan,
+        listenable: Listenable.merge([_plan, _subscription]),
         builder: (_, _) => ProfileScreen(
           user: _user,
           levelAndGoal: _profile?.levelAndGoal ?? '',
           streakDays: _plan.stats.streakDays,
           workouts: _plan.stats.totalWorkouts,
+          subscription: _subscription.info,
+          onUpgrade: () => _requirePremium(),
           onBack: () => Navigator.of(ctx).pop(),
         ),
       ),
@@ -348,6 +394,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => NutritionScreen(
         controller: _nutrition,
+        onRequirePremium: _requirePremium,
         onBack: () => Navigator.of(ctx).pop(),
         onSuggestDinner: () {
           _backToTab(FormaBottomNav.coachIndex);
@@ -362,25 +409,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => GroupsScreen(
         controller: _groups,
-        onBack: () => Navigator.of(ctx).pop(),
-      ),
-    ));
-  }
-
-  void _openAiKey() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => AiKeyScreen(
-        onLoad: _s.aiKey.status,
-        onSave: (key) async {
-          final status = await _s.aiKey.save(key);
-          unawaited(_coach.refreshUsage());
-          return status;
-        },
-        onRemove: () async {
-          final status = await _s.aiKey.remove();
-          unawaited(_coach.refreshUsage());
-          return status;
-        },
         onBack: () => Navigator.of(ctx).pop(),
       ),
     ));
@@ -404,7 +432,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => ListenableBuilder(
         // Rebuilds when a recalculation refreshes the targets and the plan.
-        listenable: Listenable.merge([_nutrition, _plan, _profileTick]),
+        listenable:
+            Listenable.merge([_nutrition, _plan, _profileTick, _subscription]),
         builder: (_, _) => GoalsPlanScreen(
           // New state (fresh form values) when the profile first arrives.
           key: ValueKey(_profile != null),
@@ -412,6 +441,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           goal: _nutrition.day.goal,
           onSaveTarget: _saveTargetWeight,
           onRecalculate: _recalculatePlan,
+          subscription: _subscription.info,
+          onUpgrade: () => _requirePremium(),
+          onCancelPremium: _cancelPremium,
           onBack: () => Navigator.of(ctx).pop(),
         ),
       ),
@@ -596,6 +628,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onProfileTap: _openProfile,
         onAddFood: _nutrition.addFood,
         onEstimateMeal: _nutrition.estimateMeal,
+        onEstimateMealPhoto: _nutrition.estimateMealPhoto,
+        onRequirePremium: _requirePremium,
         reminder: nudge,
         onReminderAction: nudge == null ? null : () => _onReminderAction(nudge),
         onReminderDismiss:
@@ -615,9 +649,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ),
       CoachScreen(
         controller: _coach,
+        onRequirePremium: _requirePremium,
         navIndex: FormaBottomNav.coachIndex,
         onNavTap: _goTab,
-        onOpenAiKey: _openAiKey,
       ),
       ProgressScreen(
         data: _progress.data,
@@ -639,7 +673,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onOpenGroups: _openGroups,
         onGoalsAndPlan: _openGoalsPlan,
         onNotifications: _openNotifications,
-        onAiKey: _openAiKey,
         onUnitsAndLanguage: () =>
             _comingSoon('Units and language', Icons.language_rounded),
         onLogOut: _logOut,

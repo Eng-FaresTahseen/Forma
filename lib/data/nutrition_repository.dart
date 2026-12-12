@@ -9,8 +9,9 @@ import '../models/nutrition_models.dart';
 ///   POST   logs   {date,proteinG,carbsG,fatG}  -> day totals (macros ADDED)
 ///   DELETE logs?date=YYYY-MM-DD     -> day totals (macros reset to 0)
 ///   POST   water  {date,amountMl}   -> day totals
-///   POST   estimate {description}  -> {name, proteinG, carbsG, fatG, kcal, confidence, note}
-///                  (AI estimate of one meal; saves nothing)
+///   POST   estimate {description?, imageBase64?} -> {name, proteinG, carbsG, fatG, kcal, confidence, note}
+///                  (AI estimate of one meal; saves nothing). A photo (imageBase64)
+///                  is Premium only: a Free user gets 402.
 /// "day totals" = {proteinG, carbsG, fatG, waterMl}
 class NutritionRepository {
   NutritionRepository(this._api);
@@ -42,4 +43,16 @@ class NutritionRepository {
           .post(ApiConfig.url('nutrition', 'estimate'),
               body: {'description': description})
           .onlineOnly('Meal estimates')));
+
+  /// Premium: estimates a meal from a photo ([imageBase64], JPEG/PNG/WebP).
+  /// [description] is optional extra detail ("with 2 tbsp of oil").
+  /// A Free user gets an [ApiException] with statusCode 402.
+  Future<MealEstimate> estimatePhoto(String imageBase64,
+          [String description = '']) async =>
+      MealEstimate.fromJson(asObject(await _api
+          .post(ApiConfig.url('nutrition', 'estimate'), body: {
+            'imageBase64': imageBase64,
+            if (description.trim().isNotEmpty) 'description': description.trim(),
+          })
+          .onlineOnly('Photo estimates')));
 }

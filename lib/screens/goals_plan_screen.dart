@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
+import '../core/widgets/plan_widgets.dart';
 import '../models/about_you_data.dart';
 import '../models/nutrition_models.dart';
 import '../models/profile_models.dart';
 import '../models/progress_models.dart';
+import '../models/subscription_models.dart';
 
 /// More > Goals and plan.
 ///
@@ -24,6 +26,12 @@ class GoalsPlanScreen extends StatefulWidget {
       ExperienceLevel experience, EquipmentAccess equipment) onRecalculate;
   final VoidCallback? onBack;
 
+  /// The user's plan and the actions on it. [onUpgrade] opens the Premium
+  /// popup (Free plan), [onCancelPremium] goes back to Free (Premium plan).
+  final SubscriptionInfo subscription;
+  final VoidCallback? onUpgrade;
+  final VoidCallback? onCancelPremium;
+
   const GoalsPlanScreen({
     super.key,
     required this.profile,
@@ -31,6 +39,9 @@ class GoalsPlanScreen extends StatefulWidget {
     required this.onSaveTarget,
     required this.onRecalculate,
     this.onBack,
+    this.subscription = const SubscriptionInfo(),
+    this.onUpgrade,
+    this.onCancelPremium,
   });
 
   @override
@@ -185,6 +196,15 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
             _Notice(_notice!),
             const SizedBox(height: 14),
           ],
+
+          // ── Plan ──
+          const FormaSectionLabel('Your plan'),
+          const SizedBox(height: 10),
+          PlanPanel(
+              info: widget.subscription,
+              onUpgrade: widget.onUpgrade,
+              onCancel: widget.onCancelPremium),
+          const SizedBox(height: 22),
 
           // ── Daily targets ──
           const FormaSectionLabel('Your daily targets'),

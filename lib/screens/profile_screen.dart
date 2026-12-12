@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
+import '../core/widgets/plan_widgets.dart';
+import '../models/subscription_models.dart';
 import '../models/user_model.dart';
 
 /// Profile page (opened from More or the Home avatar). Shows the data that
@@ -17,6 +19,12 @@ class ProfileScreen extends StatefulWidget {
   final int workouts;
   final VoidCallback? onBack;
 
+  /// The user's plan (Free / Premium), shown under the name and in Account.
+  final SubscriptionInfo subscription;
+
+  /// "Upgrade" on the Free plan (opens the Premium popup).
+  final VoidCallback? onUpgrade;
+
   const ProfileScreen({
     super.key,
     required this.user,
@@ -25,6 +33,8 @@ class ProfileScreen extends StatefulWidget {
     this.streakDays = 0,
     this.workouts = 0,
     this.onBack,
+    this.subscription = const SubscriptionInfo(),
+    this.onUpgrade,
   });
 
   @override
@@ -90,6 +100,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             style: formaText(
                                 16, FontWeight.w400, AppColors.textMuted)),
                       ],
+                      const SizedBox(height: 8),
+                      PlanBadge(premium: widget.subscription.premium),
                     ],
                   ),
                 ),
@@ -119,6 +131,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const FormaSectionLabel('Account'),
                 const SizedBox(height: 14),
                 _InfoRow(label: 'Email', value: u.email),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                        child: _InfoRow(
+                            label: 'Plan',
+                            value: widget.subscription.premium
+                                ? 'Premium · ${widget.subscription.monthlyLabel}'
+                                : 'Free',
+                            valueColor: widget.subscription.premium
+                                ? AppColors.primary
+                                : AppColors.textPrimary)),
+                    if (!widget.subscription.premium && widget.onUpgrade != null)
+                      TextButton(
+                        onPressed: widget.onUpgrade,
+                        child: Text('Upgrade',
+                            style: formaText(
+                                15, FontWeight.w800, AppColors.primary)),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 14),
                 _InfoRow(label: 'Member since', value: u.memberSince),
                 const SizedBox(height: 14),

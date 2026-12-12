@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/photo_picker.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/coach_models.dart';
 import '../state/coach_controller.dart';
@@ -14,10 +17,16 @@ class CoachScreen extends StatefulWidget {
   /// Opens More > AI key (shown when the daily limit is reached).
   final VoidCallback? onOpenAiKey;
 
+  /// Tapped image icon: returns true when the user is Premium (or just became
+  /// Premium); a Free user sees the subscription popup first. Null hides the
+  /// photo button.
+  final Future<bool> Function()? onRequirePremium;
+
   const CoachScreen({
     super.key,
     required this.controller,
     this.onOpenAiKey,
+    this.onRequirePremium,
     this.onNavTap,
     this.navIndex = FormaBottomNav.coachIndex,
   });
@@ -30,6 +39,7 @@ class _CoachScreenState extends State<CoachScreen> {
   final _text = TextEditingController();
   final _scroll = ScrollController();
   int _shown = 0;
+  MealPhoto? _photo;
 
   /// (chip label, the question that is sent)
   static const _quickPrompts = [
@@ -90,9 +100,23 @@ class _CoachScreenState extends State<CoachScreen> {
 
   void _send([String? preset]) {
     final text = (preset ?? _text.text).trim();
-    if (text.isEmpty) return;
+    final photo = preset == null ? _photo : null;
+    if (text.isEmpty && photo == null) return;
     _text.clear();
-    widget.controller.send(text);
+    setState(() => _photo = null);
+    widget.controller.send(text, photo: photo?.bytes);
+  }
+
+  /// The image icon: Free users get the subscription popup, Premium users
+  /// pick a photo that waits above the text box until they tap send.
+  Future<void> _pickPhoto() async {
+    final gate = widget.onRequirePremium;
+    final c = widget.controller;
+    if (gate == null || c.waiting || c.blocked) return;
+    if (!await gate() || !mounted) return;
+    final photo = await pickMealPhoto(context);
+    if (photo == null || !mounted) return;
+    setState(() => _photo = photo);
   }
 
   Future<void> _confirmClear() async {
@@ -209,6 +233,8 @@ class _CoachScreenState extends State<CoachScreen> {
                       flagged: m.flagged,
                       isError: m.isError,
                       onRetry: m.isError && isLast && c.canRetry ? c.retry : null,
+                      photo: m.photo,
+                      hadPhoto: m.hadPhoto,
                     );
                   },
                 ),
@@ -231,10 +257,44 @@ class _CoachScreenState extends State<CoachScreen> {
               ),
               const SizedBox(height: 8),
 
+              if (_photo != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.memory(_photo!.bytes,
+                              width: 84, height: 84, fit: BoxFit.cover),
+                        ),
+                        Positioned(
+                          top: 4,
+                          right: 4,
+                          child: Material(
+                            color: Colors.black54,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => setState(() => _photo = null),
+                              child: const Padding(
+                                padding: EdgeInsets.all(4),
+                                child: Icon(Icons.close_rounded,
+                                    size: 14, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(22, 6, 6, 6),
+                  padding: EdgeInsets.fromLTRB(
+                      widget.onRequirePremium != null ? 6 : 22, 6, 6, 6),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(32),
@@ -242,6 +302,15 @@ class _CoachScreenState extends State<CoachScreen> {
                   ),
                   child: Row(
                     children: [
+                      if (widget.onRequirePremium != null)
+                        IconButton(
+                          tooltip: 'Add a photo of your meal',
+                          onPressed: c.waiting || c.blocked ? null : _pickPhoto,
+                          icon: Icon(Icons.image_rounded,
+                              color: _photo != null
+                                  ? AppColors.primary
+                                  : AppColors.textMuted),
+                        ),
                       Expanded(
                         child: TextField(
                           controller: _text,
@@ -250,7 +319,9 @@ class _CoachScreenState extends State<CoachScreen> {
                           textInputAction: TextInputAction.send,
                           onSubmitted: (_) => _send(),
                           decoration: InputDecoration(
-                            hintText: 'Ask your coach...',
+                            hintText: _photo != null
+                                ? 'Add a note (optional)...'
+                                : 'Ask your coach...',
                             hintStyle:
                                 formaText(16, FontWeight.w400, AppColors.textMuted),
                             border: InputBorder.none,
@@ -297,6 +368,8 @@ class _Bubble extends StatelessWidget {
   final bool flagged;
   final bool isError;
   final VoidCallback? onRetry;
+  final Uint8List? photo;
+  final bool hadPhoto;
   const _Bubble({
     required this.text,
     required this.isUser,
@@ -304,6 +377,8 @@ class _Bubble extends StatelessWidget {
     this.flagged = false,
     this.isError = false,
     this.onRetry,
+    this.photo,
+    this.hadPhoto = false,
   });
 
   @override
@@ -326,6 +401,25 @@ class _Bubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (photo != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.memory(photo!,
+                    width: maxWidth, height: 160, fit: BoxFit.cover),
+              ),
+              const SizedBox(height: 8),
+            ] else if (hadPhoto) ...[
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.image_rounded, size: 16, color: textColor),
+                  const SizedBox(width: 6),
+                  Text('Photo',
+                      style: formaText(13, FontWeight.w700, textColor)),
+                ],
+              ),
+              const SizedBox(height: 6),
+            ],
             Text(
               text,
               style: formaText(16, isUser ? FontWeight.w700 : FontWeight.w400,

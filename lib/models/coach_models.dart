@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../core/utils/json_utils.dart';
 
 /// One bubble in the coach chat.
@@ -13,20 +15,34 @@ class ChatMessage {
   /// never saved on the phone.
   final bool isError;
 
+  /// A meal photo the user sent with this message (Premium). Kept only while
+  /// the app is open: the saved chat stores just [hadPhoto].
+  final Uint8List? photo;
+
+  /// This message had a photo (true also after the chat is reloaded).
+  final bool hadPhoto;
+
   const ChatMessage(
     this.text, {
     required this.isUser,
     this.flagged = false,
     this.isError = false,
-  });
+    this.photo,
+    bool hadPhoto = false,
+  }) : hadPhoto = hadPhoto || photo != null;
 
-  Map<String, dynamic> toJson() =>
-      {'text': text, 'isUser': isUser, 'flagged': flagged};
+  Map<String, dynamic> toJson() => {
+        'text': text,
+        'isUser': isUser,
+        'flagged': flagged,
+        if (hadPhoto) 'hadPhoto': true,
+      };
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
         asString(j['text']),
         isUser: asBool(j['isUser']),
         flagged: asBool(j['flagged']),
+        hadPhoto: asBool(j['hadPhoto']),
       );
 }
 

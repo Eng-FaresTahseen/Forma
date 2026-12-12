@@ -5,7 +5,8 @@ import '../core/utils/json_utils.dart';
 import '../models/coach_models.dart';
 
 /// /api/coach/*
-///   POST chat   {message, history?: [{role, text}]} -> {reply, flagged}
+///   POST chat   {message, history?: [{role, text}], imageBase64?} -> {reply, flagged}
+///               (imageBase64 = a meal photo, Premium only: a Free user gets 402)
 ///   GET  status -> {available, provider}
 ///   GET  usage  -> {plan, tokensUsed, tokensLimit, requestsUsed, requestsLimit, percentLeft, resetsAt}
 /// The AI provider key lives on the server only - never in the app.
@@ -16,11 +17,13 @@ class CoachRepository {
   Future<CoachReply> chat(
     String message, {
     List<Map<String, String>> history = const [],
+    String? imageBase64,
   }) async {
     final j = asObject(await _api
         .post(ApiConfig.url('coach', 'chat'), body: {
           'message': message,
           if (history.isNotEmpty) 'history': history,
+          if (imageBase64 != null) 'imageBase64': imageBase64,
         })
         .onlineOnly('The AI coach'));
     return CoachReply(
