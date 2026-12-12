@@ -16,7 +16,19 @@ class MoreScreen extends StatelessWidget {
   final VoidCallback? onUnitsAndLanguage;
   final VoidCallback? onLogOut;
 
-  /// Offline sync: status line and the "Sync now" action.
+  /// Plan, help and updates.
+  final VoidCallback? onOpenPlans;
+  final VoidCallback? onOpenFaq;
+  final VoidCallback? onOpenSupport;
+  final VoidCallback? onCheckUpdates;
+
+  /// Null hides the Admin entry (the server still protects every admin action).
+  final VoidCallback? onOpenAdmin;
+
+  /// "Free" / "Premium": shown under Plans and usage.
+  final String planName;
+
+  /// Offline sync: status line; tapping opens the sync details page.
   final String syncTitle;
   final String syncDetail;
   final VoidCallback? onSyncNow;
@@ -33,6 +45,12 @@ class MoreScreen extends StatelessWidget {
     this.onNotifications,
     this.onUnitsAndLanguage,
     this.onLogOut,
+    this.onOpenPlans,
+    this.onOpenFaq,
+    this.onOpenSupport,
+    this.onCheckUpdates,
+    this.onOpenAdmin,
+    this.planName = '',
     this.syncTitle = 'All changes saved',
     this.syncDetail = '',
     this.onSyncNow,
@@ -74,12 +92,51 @@ class MoreScreen extends StatelessWidget {
               onTap: onOpenGroups),
           const SizedBox(height: 22),
 
+          const FormaSectionLabel('Plan and help'),
+          const SizedBox(height: 10),
+          FormaMenuTile(
+              icon: Icons.workspace_premium_rounded,
+              title: 'Plans and usage',
+              subtitle: planName.isEmpty
+                  ? 'Compare plans, see your AI allowance'
+                  : '$planName plan · AI allowance',
+              onTap: onOpenPlans),
+          const SizedBox(height: 12),
+          FormaMenuTile(
+              icon: Icons.help_outline_rounded,
+              title: 'Help & FAQ',
+              subtitle: 'Answers to common questions',
+              onTap: onOpenFaq),
+          const SizedBox(height: 12),
+          FormaMenuTile(
+              icon: Icons.support_agent_rounded,
+              title: 'Contact support',
+              subtitle: 'Talk to the Forma team',
+              onTap: onOpenSupport),
+          if (onCheckUpdates != null) ...[
+            const SizedBox(height: 12),
+            FormaMenuTile(
+                icon: Icons.system_update_rounded,
+                title: 'Check for updates',
+                subtitle: 'Get the latest version of Forma',
+                onTap: onCheckUpdates),
+          ],
+          if (onOpenAdmin != null) ...[
+            const SizedBox(height: 12),
+            FormaMenuTile(
+                icon: Icons.admin_panel_settings_outlined,
+                title: 'Admin',
+                subtitle: 'Support inbox and subscriptions',
+                onTap: onOpenAdmin),
+          ],
+          const SizedBox(height: 22),
+
           const FormaSectionLabel('Data'),
           const SizedBox(height: 10),
           FormaMenuTile(
               icon: Icons.sync_rounded,
               title: syncTitle,
-              subtitle: syncDetail.isEmpty ? 'Tap to sync now' : '$syncDetail Tap to sync now.',
+              subtitle: syncDetail.isEmpty ? 'Tap for details' : '$syncDetail Tap for details.',
               onTap: onSyncNow),
           const SizedBox(height: 22),
 

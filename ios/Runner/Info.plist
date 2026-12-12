@@ -24,6 +24,10 @@
 		<string>????</string>
 		<key>CFBundleVersion</key>
 		<string>$(FLUTTER_BUILD_NUMBER)</string>
+		<key>NSCameraUsageDescription</key>
+		<string>Forma uses the camera to take a photo of your meal so the AI can estimate its calories.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Forma reads a photo you choose from your library to estimate the calories of your meal.</string>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>UIApplicationSceneManifest</key>

@@ -144,3 +144,41 @@ class NutritionDay {
         waterMl: asDouble(j['waterMl'], waterMl),
       );
 }
+
+/// POST /api/nutrition/estimate: an AI estimate of ONE meal described in words.
+/// Calories are always derived from the grams (4 / 4 / 9), like everywhere else.
+/// Nothing is saved: the user checks the grams and adds them like any food.
+class MealEstimate {
+  final String name;
+  final double proteinG, carbsG, fatG;
+
+  /// 'high', 'medium' or 'low' (anything else is read as 'medium').
+  final String confidence;
+  final String note;
+  const MealEstimate({
+    required this.name,
+    required this.proteinG,
+    required this.carbsG,
+    required this.fatG,
+    this.confidence = 'medium',
+    this.note = '',
+  });
+
+  factory MealEstimate.fromJson(Map<String, dynamic> j) {
+    final c = asString(j['confidence'], 'medium').toLowerCase();
+    return MealEstimate(
+      name: asString(j['name'], 'Meal'),
+      proteinG: asDouble(j['proteinG']),
+      carbsG: asDouble(j['carbsG']),
+      fatG: asDouble(j['fatG']),
+      confidence: (c == 'high' || c == 'low') ? c : 'medium',
+      note: asString(j['note']),
+    );
+  }
+
+  int get kcal => kcalFromMacros(proteinG, carbsG, fatG);
+  bool get isLowConfidence => confidence == 'low';
+
+  NewFood toFood() =>
+      NewFood(proteinG: proteinG, carbsG: carbsG, fatG: fatG);
+}

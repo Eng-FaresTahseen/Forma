@@ -1,30 +1,58 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/config/feature_flags.dart';
+import '../core/network/api_config.dart';
 import '../core/network/api_exception.dart';
+import '../core/notifications/notification_service.dart';
 import '../core/sync/sync_status.dart';
+import '../core/utils/reminder_schedule.dart';
+import '../core/utils/platform_services.dart';
+import '../core/utils/reminders.dart';
 import '../core/widgets/forma_ui.dart';
+import '../models/about_you_data.dart';
+import '../models/ai_structured_models.dart';
+import '../models/app_update_models.dart';
+import '../models/coach_models.dart';
 import '../models/progress_models.dart';
 import '../models/profile_models.dart';
 import '../models/user_model.dart';
 import '../models/workout_models.dart';
+import '../state/admin_controller.dart';
 import '../state/app_services.dart';
+import '../state/app_update_controller.dart';
+import '../state/coach_controller.dart';
 import '../state/groups_controller.dart';
 import '../state/load_status.dart';
 import '../state/nutrition_controller.dart';
+import '../state/pro_request_controller.dart';
 import '../state/progress_controller.dart';
+import '../state/reminder_controller.dart';
+import '../state/subscription_controller.dart';
+import '../state/support_controller.dart';
 import '../state/user_scope.dart';
 import '../state/workout_plan_controller.dart';
+import 'admin_dashboard_screen.dart';
+import 'ai_key_screen.dart';
 import 'coach_screen.dart';
 import 'coming_soon_screen.dart';
+import 'faq_screen.dart';
+import 'goals_plan_screen.dart';
 import 'groups_screen.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
+import 'notifications_screen.dart';
 import 'nutrition_screen.dart';
 import 'plan_editor_screen.dart';
+import 'plans_screen.dart';
+import 'premium_sheet.dart';
 import 'profile_screen.dart';
 import 'progress_screen.dart';
+import 'support_screen.dart';
 import 'swap_exercise_screen.dart';
+import 'sync_screen.dart';
 import 'today_workout_screen.dart';
 import 'train_screen.dart';
+import 'update_dialog.dart';
 import 'workout_complete_screen.dart';
 import 'workout_screen.dart';
 
@@ -56,8 +84,48 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       widget.services.progress, _scope.progressStore, _scope.sync);
   late final GroupsController _groups =
       GroupsController(widget.services.groups);
+  late final SubscriptionController _subscription = SubscriptionController(
+      widget.services.subscription, _scope.kv);
+  late final CoachController _coach = CoachController(
+      widget.services.coach, _scope.coachStore,
+      firstName: widget.user.firstName,
+      // The server refused a photo (402): re-read the plan, ask to subscribe.
+      onPremiumRequired: () {
+        _subscription.refresh();
+        _requirePremium();
+      });
+  // Features whose server endpoints are not published yet (see
+  // data/feature_repositories.dart): mock in debug, "not available yet" in release.
+  late final SupportController _support =
+      SupportController(widget.services.features.support);
+  late final ProRequestController _proRequests =
+      ProRequestController(widget.services.features.proRequests);
+  late final AdminController _admin =
+      AdminController(widget.services.features.admin);
+  late final AppUpdateController _updates = AppUpdateController(
+    widget.services.features.appUpdates,
+    currentVersion: installedAppVersion,
+    openUrl: openExternalUrl,
+    apiBase: ApiConfig.baseUrl,
+    readDismissed: () async {
+      final v = await _scope.kv.get('update.dismissed');
+      return v is String ? v : null;
+    },
+    saveDismissed: (v) => _scope.kv.put('update.dismissed', v),
+    enabled: platformSupportsApkUpdates,
+  );
+  bool _updateDialogOpen = false;
+
+  late final ReminderController _reminders =
+      ReminderController(_scope.reminderStore);
+
+  final NotificationService _notifications = NotificationService.instance;
 
   UserProfile? _profile;
+
+  /// Bumped whenever [_profile] changes, so pages pushed above the shell
+  /// (Goals and plan) rebuild even though they do not watch the shell.
+  final ValueNotifier<int> _profileTick = ValueNotifier<int>(0);
 
   UserModel get _user => widget.user;
   AppServices get _s => widget.services;
@@ -67,22 +135,39 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _plan.addListener(_showPlanSyncError);
+    _plan.addListener(_scheduleNotifications);
+    _reminders.addListener(_scheduleNotifications);
     _scope.start();
     _plan.load();
     _nutrition.load();
     _progress.load();
     _loadProfile();
+    _coach.load();
+    _reminders.load();
+    _subscription.load();
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _checkForUpdateQuietly());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _plan.removeListener(_showPlanSyncError);
+    _plan.removeListener(_scheduleNotifications);
+    _reminders.removeListener(_scheduleNotifications);
     _plan.dispose();
     _scope.dispose();
     _nutrition.dispose();
     _progress.dispose();
     _groups.dispose();
+    _coach.dispose();
+    _subscription.dispose();
+    _support.dispose();
+    _proRequests.dispose();
+    _admin.dispose();
+    _updates.dispose();
+    _reminders.dispose();
+    _profileTick.dispose();
     super.dispose();
   }
 
@@ -92,16 +177,39 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _nutrition.load();
       _scope.sync.flush();
+      _checkForUpdateQuietly(); // a required update must not be skipped by backgrounding
       _plan.reloadStats();
+      _scheduleNotifications(); // a new day: today's workout may need skipping
     } else if (state == AppLifecycleState.paused) {
       _plan.flushPendingEdits();
     }
   }
 
+  /// Keeps the phone's scheduled notifications in line with the reminder
+  /// settings and the workout plan. Cheap to call often: nothing is
+  /// rescheduled unless the result changed.
+  void _scheduleNotifications({bool force = false}) {
+    final items = planNotifications(
+      now: DateTime.now(),
+      settings: _reminders.settings,
+      trainingDays: _plan.plan.trainingDays,
+      completedDays: _plan.completedDays,
+    );
+    unawaited(_notifications.apply(items, force: force));
+  }
+
+  Future<bool> _requestNotificationPermission() async {
+    final ok = await _notifications.requestPermission();
+    _scheduleNotifications(force: true);
+    return ok;
+  }
+
   Future<void> _loadProfile() async {
     try {
       final p = await _s.profile.me();
-      if (mounted) setState(() => _profile = p);
+      if (!mounted) return;
+      setState(() => _profile = p);
+      _profileTick.value++;
     } on ApiException {
       // Not critical: the app works without it (no equipment filter).
     }
@@ -274,16 +382,179 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     ));
   }
 
+  // ── Premium ─────────────────────────────────────────────────────────
+  /// True when the user is Premium. A Free user sees the subscription popup
+  /// (price in pounds) and gets true only if they subscribe. Used by the
+  /// image icon in Add food and in the AI Coach.
+  Future<bool> _requirePremium() => showPremiumSheet(context, _subscription);
+
+  /// Premium -> Free. Asks first; the server is the source of truth.
+  Future<void> _cancelPremium() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Switch back to Free?'),
+        content: const Text(
+            'You will lose meal photos in Add food and the AI Coach. '
+            'You can upgrade again at any time.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Keep Premium')),
+          TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Switch to Free')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await _subscription.cancel();
+      _toast('You are on the Free plan.');
+    } on ApiException catch (e) {
+      _toast(e.message);
+    }
+  }
+
+  // ── App updates ─────────────────────────────────────────────────────
+  /// Start-up and coming back to the app: ask the server, show the dialog only
+  /// when there is something to say. A failed check stays silent.
+  Future<void> _checkForUpdateQuietly() async {
+    await _updates.check();
+    await _showUpdateIfNeeded();
+  }
+
+  Future<void> _showUpdateIfNeeded() async {
+    if (!mounted || _updateDialogOpen || !_updates.shouldPrompt) return;
+    _updateDialogOpen = true;
+    try {
+      await showAppUpdateDialog(context, _updates);
+    } finally {
+      _updateDialogOpen = false;
+    }
+  }
+
+  /// More > Check for updates: always answers, also when nothing is new.
+  Future<void> _checkUpdatesManually() async {
+    final status = await _updates.check(manual: true);
+    if (!mounted) return;
+    final problem = _updates.checkError;
+    if (problem != null) {
+      _toast(problem);
+    } else if (status == UpdateStatus.upToDate) {
+      _toast(_updates.info == null
+          ? 'No update information is available right now.'
+          : 'You have the latest version.');
+    } else {
+      await _showUpdateIfNeeded();
+    }
+  }
+
+  // ── Plans, help, support, AI key, admin ─────────────────────────────
+  void _openPlans() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => PlansScreen(
+        subscription: _subscription,
+        coach: _coach,
+        proRequests: _proRequests,
+        onBack: () => Navigator.of(ctx).pop(),
+        onUpgrade: () => _requirePremium(),
+        onCancel: _cancelPremium,
+        onOpenCoach: () => _backToTab(FormaBottomNav.coachIndex),
+        onOpenFaq: _openFaq,
+        onOpenSupport: _openSupport,
+        onOpenAiKey: _openAiKey,
+      ),
+    ));
+  }
+
+  void _openFaq() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => FaqScreen(
+        onBack: () => Navigator.of(ctx).pop(),
+        onContactSupport: _openSupport,
+        onOpenPlans: _openPlans,
+      ),
+    ));
+  }
+
+  void _openSupport() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => SupportScreen(
+        controller: _support,
+        onBack: () => Navigator.of(ctx).pop(),
+        onOpenFaq: _openFaq,
+      ),
+    ));
+  }
+
+  /// The user's own Gemini key. It goes to the server only; the app never
+  /// keeps it. The allowance line is refreshed after a change.
+  void _openAiKey() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => AiKeyScreen(
+        onLoad: _s.aiKey.status,
+        onSave: (k) async {
+          final r = await _s.aiKey.save(k);
+          unawaited(_coach.refreshUsage());
+          return r;
+        },
+        onRemove: () async {
+          final r = await _s.aiKey.remove();
+          unawaited(_coach.refreshUsage());
+          return r;
+        },
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
+  void _openAdmin() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => AdminDashboardScreen(
+        controller: _admin,
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
+  /// One-tap coach questions answered on the phone from data the app already
+  /// has (no AI call, no allowance used).
+  List<CoachShortcut> _coachShortcuts() => [
+        CoachShortcut(
+          label: 'My workout plan',
+          intro: 'Here is your current workout plan.',
+          emptyText:
+              'You do not have a workout plan yet. Open Workouts to create one.',
+          build: () {
+            final r = AiWorkoutPlanReply.fromPlan(_plan.plan);
+            return r.isEmpty ? null : r;
+          },
+        ),
+        CoachShortcut(
+          label: 'My daily targets',
+          intro: 'These are your daily calorie and macro targets.',
+          emptyText:
+              'Your daily targets are not set yet. Finish your goal setup first.',
+          build: () {
+            final r = AiNutritionPlanReply.fromGoal(_nutrition.day.goal);
+            return r.isEmpty ? null : r;
+          },
+        ),
+      ];
+
   // ── Pages opened from Home / More ───────────────────────────────────
   void _openProfile() {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => ListenableBuilder(
-        listenable: _plan,
+        listenable: Listenable.merge([_plan, _subscription]),
         builder: (_, _) => ProfileScreen(
           user: _user,
           levelAndGoal: _profile?.levelAndGoal ?? '',
           streakDays: _plan.stats.streakDays,
           workouts: _plan.stats.totalWorkouts,
+          subscription: _subscription.info,
+          onUpgrade: () => _requirePremium(),
           onBack: () => Navigator.of(ctx).pop(),
         ),
       ),
@@ -295,8 +566,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => NutritionScreen(
         controller: _nutrition,
+        onRequirePremium: _requirePremium,
         onBack: () => Navigator.of(ctx).pop(),
-        onSuggestDinner: () => _backToTab(FormaBottomNav.coachIndex),
+        onSuggestDinner: () {
+          _backToTab(FormaBottomNav.coachIndex);
+          _coach.send('Suggest a dinner that fits my remaining macros today.');
+        },
       ),
     ));
   }
@@ -311,6 +586,91 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     ));
   }
 
+  void _openNotifications() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => NotificationsScreen(
+        controller: _reminders,
+        isPermissionGranted: _notifications.isPermitted,
+        onRequestPermission: _requestNotificationPermission,
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
+  void _openGoalsPlan() {
+    // The profile is only fetched online. If the start-up fetch failed, try
+    // again now; the page updates itself when it arrives.
+    if (_profile == null) unawaited(_loadProfile());
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => ListenableBuilder(
+        // Rebuilds when a recalculation refreshes the targets and the plan.
+        listenable:
+            Listenable.merge([_nutrition, _plan, _profileTick, _subscription]),
+        builder: (_, _) => GoalsPlanScreen(
+          // New state (fresh form values) when the profile first arrives.
+          key: ValueKey(_profile != null),
+          profile: _profile,
+          goal: _nutrition.day.goal,
+          onSaveTarget: _saveTargetWeight,
+          onRecalculate: _recalculatePlan,
+          subscription: _subscription.info,
+          onUpgrade: () => _requirePremium(),
+          onCancelPremium: _cancelPremium,
+          onBack: () => Navigator.of(ctx).pop(),
+        ),
+      ),
+    ));
+  }
+
+  Future<void> _saveTargetWeight(double? kg) async {
+    await _s.profile.setTargetWeight(kg);
+    await _loadProfile();
+    unawaited(_progress.load());
+  }
+
+  /// Rebuilds the targets and the plan from new answers. The server replaces
+  /// them in one transaction; then every controller reloads from it.
+  Future<void> _recalculatePlan(GoalType goal, int days,
+      ExperienceLevel experience, EquipmentAccess equipment) async {
+    final p = _profile;
+    if (p == null) {
+      throw const ApiException('Your profile has not loaded yet. Try again.');
+    }
+    _plan.flushPendingEdits();
+    if (await _scope.sync.pendingCount() > 0) {
+      throw const ApiException(
+          'Some changes are not synced yet. Connect to the internet, tap '
+          '"Sync now" in More, then try again.');
+    }
+    await _s.profile.completeOnboarding(OnboardingRequest(
+      goal,
+      AboutYouData(
+        gender: p.gender,
+        birthDate: p.birthDate,
+        heightCm: p.heightCm,
+        weightKg: p.weightKg,
+        daysPerWeek: days,
+        experience: experience,
+        equipment: equipment,
+      ),
+    ));
+    await _loadProfile(); // first, so the screens rebuilt below see it
+    await Future.wait([
+      _plan.refreshFromServer(),
+      _nutrition.refreshFromServer(),
+      _progress.load(),
+    ]);
+  }
+
+  void _onReminderAction(ReminderNudge n) {
+    if (n.kind == ReminderKind.hydration) {
+      _nutrition.addWater(n.addMl);
+      _toast('Added ${n.addMl} ml of water');
+    } else {
+      _openWorkout();
+    }
+  }
+
   /// A real page instead of a SnackBar for features that are not built yet.
   void _comingSoon(String title, IconData icon) {
     Navigator.of(context).push(MaterialPageRoute(
@@ -322,19 +682,33 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     ));
   }
 
-  /// "Sync now": try to send the queue and refresh from the server.
-  Future<void> _syncNow() async {
-    _toast('Syncing...');
-    await _scope.sync.flush();
-    if (await _scope.sync.pendingCount() == 0) {
+  /// More > All changes saved: opens the sync details page.
+  void _openSync() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => SyncScreen(
+        sync: _scope.sync,
+        onSyncNow: _syncNow,
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
+  /// "Sync now": try to send the queue and refresh from the server. Returns
+  /// the message to show; it never throws.
+  Future<String> _syncNow() async {
+    try {
+      await _scope.sync.flush();
+      if (await _scope.sync.pendingCount() > 0) {
+        return 'Could not reach the server. Your changes are safe on this phone.';
+      }
       await Future.wait([
         _plan.refreshFromServer(),
         _nutrition.refreshFromServer(),
         _progress.refreshFromServer(),
       ]);
-      _toast('Everything is up to date.');
-    } else {
-      _toast('Still offline. Your changes are safe on this phone.');
+      return 'Everything is up to date.';
+    } catch (_) {
+      return 'Sync did not finish. Your changes are safe on this phone.';
     }
   }
 
@@ -360,7 +734,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         ],
       ),
     );
-    if (ok == true) await _s.session.logout();
+    if (ok == true) {
+      // Reminders belong to this account: remove them from the phone.
+      await _notifications.cancelAll();
+      await _s.session.logout();
+    }
     // The gate shows the login flow and clears every pushed page.
   }
 
@@ -373,7 +751,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([_plan, _nutrition, _progress, _scope.sync]),
+        listenable: Listenable.merge(
+            [_plan, _nutrition, _progress, _scope.sync, _reminders, _subscription]),
         builder: (_, _) => _buildTabs(),
       );
 
@@ -383,6 +762,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final goal = day.goal;
     final nutritionFailed = _nutrition.status == LoadStatus.error;
     final sync = SyncStatusText.of(_scope.sync);
+    final nudge = _reminders.current(
+      now: DateTime.now(),
+      drankMl: day.waterMl,
+      goalMl: goal.waterMl,
+      isTrainingDay: _plan.plan.isTrainingDay(today),
+      workoutDone: _plan.completedDays.contains(today),
+    );
 
     // Every tab keeps its own ScaffoldMessenger. Tabs live side by side in an
     // IndexedStack, and with a shared messenger one SnackBar was built in all
@@ -413,6 +799,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onChatWithCoach: () => _goTab(FormaBottomNav.coachIndex),
         onProfileTap: _openProfile,
         onAddFood: _nutrition.addFood,
+        onEstimateMeal: _nutrition.estimateMeal,
+        onEstimateMealPhoto: _nutrition.estimateMealPhoto,
+        onRequirePremium: _requirePremium,
+        reminder: nudge,
+        onReminderAction: nudge == null ? null : () => _onReminderAction(nudge),
+        onReminderDismiss:
+            nudge == null ? null : () => _reminders.dismiss(nudge.kind),
         loadError: nutritionFailed ? _nutrition.error : null,
         syncNotice: sync.needsAttention ? sync.title : null,
         onRetry: _nutrition.load,
@@ -427,11 +820,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onEditPlan: _openPlanEditor,
       ),
       CoachScreen(
-        user: _user,
+        controller: _coach,
+        onRequirePremium: _requirePremium,
+        isPremium: _subscription.isPremium,
+        shortcuts: _coachShortcuts(),
+        onOpenPlans: _openPlans,
+        onOpenFaq: _openFaq,
+        onOpenSupport: _openSupport,
+        onOpenAiKey: _openAiKey,
         navIndex: FormaBottomNav.coachIndex,
         onNavTap: _goTab,
-        onAskCoach: _s.coach.chat,
-        onLoadUsage: _s.coach.usage,
       ),
       ProgressScreen(
         data: _progress.data,
@@ -451,15 +849,20 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onOpenProfile: _openProfile,
         onOpenNutrition: _openNutrition,
         onOpenGroups: _openGroups,
-        onGoalsAndPlan: () => _comingSoon('Goals and plan', Icons.flag_outlined),
-        onNotifications: () =>
-            _comingSoon('Notifications', Icons.notifications_none_rounded),
+        onGoalsAndPlan: _openGoalsPlan,
+        onNotifications: _openNotifications,
         onUnitsAndLanguage: () =>
             _comingSoon('Units and language', Icons.language_rounded),
         onLogOut: _logOut,
+        planName: _subscription.info.planName,
+        onOpenPlans: _openPlans,
+        onOpenFaq: _openFaq,
+        onOpenSupport: _openSupport,
+        onCheckUpdates: platformSupportsApkUpdates ? _checkUpdatesManually : null,
+        onOpenAdmin: FeatureFlags.showAdminEntry ? _openAdmin : null,
         syncTitle: sync.title,
         syncDetail: sync.detail,
-        onSyncNow: _syncNow,
+        onSyncNow: _openSync,
       ),
     ];
 

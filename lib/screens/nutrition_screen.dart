@@ -21,6 +21,10 @@ class NutritionScreen extends StatelessWidget {
   final VoidCallback? onBack;
   final VoidCallback? onSuggestDinner;
 
+  /// Premium meal photos: run when the image icon in Add food is tapped
+  /// (shows the subscription popup to Free users).
+  final Future<bool> Function()? onRequirePremium;
+
   /// Set when shown as a tab: adds the bottom bar, hides Back.
   final ValueChanged<int>? onNavTap;
   final int navIndex;
@@ -30,6 +34,7 @@ class NutritionScreen extends StatelessWidget {
     required this.controller,
     this.onBack,
     this.onSuggestDinner,
+    this.onRequirePremium,
     this.onNavTap,
     this.navIndex = FormaBottomNav.moreIndex,
   });
@@ -214,7 +219,10 @@ class NutritionScreen extends StatelessWidget {
                 FormaPrimaryButton(
                     label: 'Add food',
                     onTap: () => showAddFoodSheet(context,
-                        onSave: controller.addFood)),
+                        onSave: controller.addFood,
+                        onEstimate: controller.estimateMeal,
+                        onEstimatePhoto: controller.estimateMealPhoto,
+                        onRequirePremium: onRequirePremium)),
                 if (day.hasFood) ...[
                   const SizedBox(height: 10),
                   FormaSecondaryButton(

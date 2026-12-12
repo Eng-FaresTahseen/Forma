@@ -791,21 +791,26 @@ class FormaStepper extends StatelessWidget {
         Text(label,
             style: formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1)),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            btn(Icons.remove_rounded, onMinus),
-            SizedBox(
-              width: 72,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(value,
-                    style:
-                        formaText(26, FontWeight.w800, AppColors.textPrimary)),
+        // scaleDown: on narrow screens or large system font sizes the whole
+        // control shrinks to fit instead of overflowing its parent.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              btn(Icons.remove_rounded, onMinus),
+              SizedBox(
+                width: 72,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(value,
+                      style: formaText(
+                          26, FontWeight.w800, AppColors.textPrimary)),
+                ),
               ),
-            ),
-            btn(Icons.add_rounded, onPlus),
-          ],
+              btn(Icons.add_rounded, onPlus),
+            ],
+          ),
         ),
       ],
     );

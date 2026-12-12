@@ -1,7 +1,7 @@
 # Forma API: required endpoints and outputs
 
 Every endpoint is `https://forma-ft.vercel.app/api/{feature}/{part}`.
-JSON in and out. All except the first four auth endpoints need
+JSON in and out. All except the public auth endpoints (signup, login, google, forgot-password, reset-password, refresh, logout) need
 `Authorization: Bearer <accessToken>` (access token 1 hour, refresh token 90 days, rotated).
 
 * Errors: any non-2xx returns `{ "message": "...", "errors": { "field": "..." } }`.
@@ -11,23 +11,28 @@ JSON in and out. All except the first four auth endpoints need
   (`BUILD_MUSCLE`, `FULL_GYM`, `BODY_WEIGHT`, ...).
 * "UserDto" = `{ id, publicId, name, email, createdAt }` (never the entity, never `passwordHash`).
 
-## auth  (tables `users`, `refresh_tokens`)
+## auth  (tables `users`, `refresh_tokens`, `password_reset_codes`)
 
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
 | `POST /api/auth/signup` | Create account, return tokens | `{name,email,password}` | `201 {user, accessToken, refreshToken}` |
 | `POST /api/auth/login` | Log in | `{email,password}` | `200 {user, accessToken, refreshToken}` |
+| `POST /api/auth/google` | Continue with Google: the server has Google verify the ID token, then logs in, links to an existing account with the same verified email, or creates a password-less account | `{idToken}` | `200 {user, accessToken, refreshToken}` (`503` if the server has no `GOOGLE_CLIENT_ID`, `401` if Google rejects the token) |
+| `POST /api/auth/forgot-password` | Email a 6 digit code. Always `204`, even for unknown emails (no account probing). One email per minute per account | `{email}` | `204` |
+| `POST /api/auth/reset-password` | Set a new password with the emailed code. A code works once, for 15 minutes and 5 tries. Revokes every refresh token of the user | `{email,code,newPassword}` | `204` (`400` wrong/expired code) |
 | `POST /api/auth/refresh` | Swap a refresh token for a new pair (old one is revoked) | `{refreshToken}` | `{accessToken, refreshToken}` |
 | `POST /api/auth/logout` | Revoke the refresh token | `{refreshToken}` | `204` |
 | `GET /api/auth/me` | Current user | none | `UserDto` |
 
 `409` when the email exists. Store only `SHA-256(refreshToken)` in `refresh_tokens.tokenHash`.
+Tables added: `users.google_subject` (nullable, unique) and `password_reset_codes` (only an HMAC of the code is stored).
 
 ## profile  (table `profiles`)  — decides if onboarding is shown
 
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
 | `GET /api/profile/me` | The user's profile. **Must answer `404` until onboarding is done** (the app uses this to decide between onboarding and Home) | none | `Profile` |
+| `PUT /api/profile/target-weight` | Set or clear the target body weight | `{targetWeightKg}` (null clears) | `Profile` |
 | `POST /api/profile/onboarding` | Create the profile, nutrition goal and workout plan in one transaction (calling it again replaces them) | `OnboardingRequest` | `{profile, nutritionGoal, workoutPlan}` |
 
 ```json
@@ -77,6 +82,27 @@ JSON in and out. All except the first four auth endpoints need
 Exercises are matched by **name**. Use the app's names when you generate plans
 (list at the end); other names still work, they just have no muscle info.
 
+## plan  (column `users.plan` = `free` | `premium`, `users.premium_since`)
+
+Premium unlocks meal photos in Add food and in the AI Coach, and a bigger daily AI allowance
+(`ai.premium.*`, default 400000 tokens / 150 requests; free stays 60000 / 30).
+
+| Endpoint | Function | Request | Response |
+|---|---|---|---|
+| `GET /api/plan` | The user's plan and the monthly price in pounds | none | `PlanResponse` |
+| `POST /api/plan/subscribe` | Switch to Premium (**no payment is taken yet**, see below) | none | `PlanResponse` |
+| `POST /api/plan/cancel` | Back to Free | none | `PlanResponse` |
+
+```json
+// PlanResponse
+{ "plan": "premium", "premium": true, "priceGbp": 6.99, "period": "month",
+  "since": "2026-12-12T10:00:00Z", "canSubscribe": true }
+```
+`402 Payment Required` = the feature needs Premium (message is shown as-is by the app).
+`subscribe` only works while `premium.dev-subscribe=true` (default). Before a real launch set
+`PREMIUM_DEV_SUBSCRIBE=false` and verify a purchase (Google Play Billing / Stripe) inside
+`PlanService.subscribe`; the price is `PREMIUM_PRICE_GBP` (default 6.99).
+
 ## nutrition  (tables `nutrition_goals`, `nutrition_logs` = ONE row per user per day)
 
 The database keeps daily totals only, so the app adds **macros** (grams) to today's row.
@@ -88,6 +114,10 @@ Calories are not stored: the app computes `4·protein + 4·carbs + 9·fat`.
 | `POST /api/nutrition/logs` | **Add** macros to the day (create the row if missing) | `{date,proteinG,carbsG,fatG}` | `DayTotals` |
 | `DELETE /api/nutrition/logs?date=` | Reset the day's macros to 0 (water kept) | none | `DayTotals` |
 | `POST /api/nutrition/water` | **Add** water to the day | `{date,amountMl}` | `DayTotals` |
+| `POST /api/nutrition/estimate` | AI estimate of ONE meal described in words and/or (**Premium**) a photo. **Saves nothing**: the user checks it and adds it with `POST /logs` | `{description?, imageBase64?}` (one of them required) | `{name,proteinG,carbsG,fatG,kcal,confidence,note}` |
+
+`estimate`: calories are recomputed from the grams (4/4/9), impossible values are rejected with `422`,
+`503` without an AI key, `429` above 15 per minute. `imageBase64` (JPEG/PNG/WebP, max 5 MB decoded) on the Free plan answers `402` "Photo calorie estimates are a Premium feature."
 
 ```json
 // goal   = { "proteinG": 170, "carbsG": 260, "fatG": 72, "waterMl": 2500 }
@@ -129,10 +159,30 @@ A user is PREMIUM when `users.subscription_plan = 'PREMIUM'` and `users.subscrip
 
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
-| `POST /api/coach/chat` | Ask the coach (prompt built from profile, plan, recent logs) | `{message, history?: [{role: "user"\|"coach", text}]}` (history optional) | `{reply, plan, remaining, dailyLimit}` |
-| `GET /api/coach/usage` | Today's allowance, no message used | none | `{plan, remaining, dailyLimit}` |
+| `POST /api/coach/chat` | Ask the AI coach (key stays on the server; prompt built from profile, plan, targets, recent workouts, meals and weight). With a meal photo (**Premium**; `402` on Free) the message may be empty | `{message?, history?:[{role,text}], imageBase64?}` | `{reply, flagged}` |
+| `GET /api/coach/usage` | The user's AI allowance for today (coach + meal estimates share it) | none | `{plan,tokensUsed,tokensLimit,requestsUsed,requestsLimit,percentLeft,resetsAt}` |
+| `GET /api/coach/status` | Is an AI provider configured? | none | `{available, provider}` |
 
-Errors: `429` with a readable message when today's messages are used up, `503` when no key is configured or all keys are busy, `502` when the AI call failed (the message is not counted).
+`history` = the last turns of the chat (`role` is `user` or `assistant`); the server stores nothing.
+Every message passes the safety layer: crisis / eating-disorder messages get a fixed answer without calling the model,
+and the model's answer is validated (no daily calories below 1500 men / 1200 women, no loss faster than ~1 kg per week,
+no drug advice, medical note on pain questions). `flagged = true` when the answer was changed or replaced.
+`503` when no AI key is configured. `429` when more than 20 messages per minute, or when the user has used today's AI allowance (free plan: 60,000 tokens or 30 requests per day, whichever comes first; resets at midnight UTC). The allowance is per user; everyone shares the one provider key.
+
+## ai-key (optional: the user's own Gemini key)
+
+| Endpoint | Function | Request | Response |
+|---|---|---|---|
+| `GET /api/ai-key` | Is an own key saved? | none | `{enabled,hasOwnKey,hint}` |
+| `POST /api/ai-key` | Save or replace the key (checked with Google first, stored encrypted) | `{apiKey}` | `{enabled,hasOwnKey,hint}` |
+| `DELETE /api/ai-key` | Remove the key (back to the shared key) | none | `{enabled,hasOwnKey,hint}` |
+
+The key is never returned (`hint` = last 4 characters). `enabled=false` / `503` when the server has no `AI_KEY_ENCRYPTION_SECRET`.
+`400` when the key looks wrong or Google rejects it. Max 5 requests per minute per user.
+With an own key the app's daily allowance is **not** applied; `GET /api/coach/usage` then answers `usingOwnKey: true`.
+If Google says the user's key is out of quota, coach and estimate answer `429` with a readable message
+(daily limit vs per-minute limit and how long to wait, taken from Google's answer; a generic message if Google gives none).
+If Google rejects the key later, they answer `400` asking the user to check or remove it.
 
 ## groups ("Gym Crew", not in your entities yet)
 

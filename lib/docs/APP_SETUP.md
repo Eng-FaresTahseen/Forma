@@ -44,6 +44,13 @@ flutter build apk --dart-define=API_BASE_URL=https://api.yourdomain.com
 ```
 Every request goes to `{API_BASE_URL}/api/{feature}/{part}`.
 
+For Continue with Google also pass the Google web client id (same value as the backend's `GOOGLE_CLIENT_ID`):
+
+```
+flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=1234-abc.apps.googleusercontent.com
+```
+Several defines can be combined in the same command (or in Android Studio's Additional run args).
+
 ## 4. How the app is organised
 
 ```
@@ -67,10 +74,27 @@ repositories; repositories call `ApiClient`.
 * No network at start-up keeps you logged in and shows "Try again".
 * Plan edits are optimistic and sent in order. If one fails the plan reloads from the
   server and a message is shown.
-* Google sign-in, password reset, Goals and plan, Notifications and Units and
-  language open a "Coming soon" page (they are not built).
-* Coach chat history lives on the phone only.
+* Continue with Google sends Google's ID token to `POST /api/auth/google`. A Google user with no profile
+  yet goes to onboarding like a new account. Needs internet and the setup in `GOOGLE_SIGN_IN_SETUP.md`.
+* Forgot password: email -> 6 digit code (valid 15 minutes, 5 tries, one email per minute) -> new password.
+  Resetting signs the account out on every device; the user then logs in with the new password.
+* Units and language open a "Coming soon" page (not built).
+* Coach chat history lives on the phone only (the app sends the last 10 turns with each question).
+* Add food > "Describe your meal" asks the AI for an estimate; nothing is saved until you tap Add food.
+* Goals and plan: set a target weight, or change goal / days / level / equipment and recalculate
+  (this replaces the workout plan; it needs internet and no unsynced changes).
+* AI key (More): optional. Paste your own free Google Gemini key to remove the app's daily AI limit for your account. Without it you use the shared key and its daily allowance.
+* Notifications: hydration and workout reminders are real system notifications (`flutter_local_notifications`),
+  scheduled on the phone, so they arrive when the app is closed. `core/utils/reminder_schedule.dart` decides
+  what to schedule (water every 2 h inside the window; workout at 17:00 on training days, skipped once done),
+  `core/notifications/notification_service.dart` talks to the OS. The permission is requested from
+  More > Notifications. They are rescheduled when settings or the plan change and each time the app is opened.
+  The smarter "you are behind on water" card (with +250 ml) still shows on Home while the app is open.
+  Setup done for you: Android needs `compileSdk` 37+, core library desugaring, the receivers and permissions in
+  `AndroidManifest.xml`; iOS needs the `UNUserNotificationCenter` delegate line in `AppDelegate.swift`.
 * The exercise library is built into the app (see the exercise names in `BACKEND_API.md`).
+
+* More > "All changes saved" opens the Sync page: changes waiting, last sync, last error and a Sync now button.
 
 ## Offline-first storage (Milestone 1)
 - `core/storage/` : SQLite (`kv` cache + `outbox` queue), partitioned per user id.
