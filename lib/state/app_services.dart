@@ -8,6 +8,7 @@ import '../data/coach_repository.dart';
 import '../data/groups_repository.dart';
 import '../data/nutrition_repository.dart';
 import '../data/profile_repository.dart';
+import '../data/subscription_repository.dart';
 import '../data/progress_repository.dart';
 import '../data/workout_repository.dart';
 import 'session_controller.dart';
@@ -22,6 +23,7 @@ class AppServices {
         progress = ProgressRepository(api),
         coach = CoachRepository(api),
         aiKey = AiKeyRepository(api),
+        subscription = SubscriptionRepository(api),
         groups = GroupsRepository(api) {
     session = SessionController(
         auth, profile, SessionCache(database), database, () => tokens.hasSession);
@@ -43,6 +45,7 @@ class AppServices {
   final ProgressRepository progress;
   final CoachRepository coach;
   final AiKeyRepository aiKey;
+  final SubscriptionRepository subscription;
   final GroupsRepository groups;
   late final SessionController session;
 }

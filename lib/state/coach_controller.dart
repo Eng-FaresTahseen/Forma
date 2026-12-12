@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import '../core/network/api_exception.dart';
 import '../data/coach_local_store.dart';
@@ -8,7 +10,8 @@ import '../models/coach_models.dart';
 /// The AI coach conversation. Screens never call the repository: they read
 /// [messages] and call [send], [retry] or [clear].
 class CoachController extends ChangeNotifier {
-  CoachController(this._repo, this._store, {required String firstName})
+  CoachController(this._repo, this._store,
+      {required String firstName, this.onPremiumRequired})
       : _firstName = firstName {
     _messages = [_greeting()];
   }
@@ -17,11 +20,16 @@ class CoachController extends ChangeNotifier {
   final CoachLocalStore _store;
   final String _firstName;
 
+  /// Called when the server answers 402 (a photo was sent without Premium),
+  /// so the app can refresh the plan and show the subscription popup.
+  final VoidCallback? onPremiumRequired;
+
   late List<ChatMessage> _messages;
   bool _waiting = false;
   bool _available = true;
   bool _disposed = false;
   String? _lastFailed;
+  Uint8List? _lastFailedPhoto;
   AiUsage? _usage;
 
   List<ChatMessage> get messages => List.unmodifiable(_messages);
@@ -71,32 +79,44 @@ class CoachController extends ChangeNotifier {
     }
   }
 
-  Future<void> send(String raw) async {
+  /// Sends a question, optionally with a meal [photo] (Premium; JPEG bytes).
+  /// A photo alone is fine: the coach then estimates the meal.
+  Future<void> send(String raw, {Uint8List? photo}) async {
     final text = raw.trim();
-    if (text.isEmpty || _waiting || blocked) return;
+    if ((text.isEmpty && photo == null) || _waiting || blocked) return;
 
     final history = historyForServer(_messages); // before the new message
     _messages = [
       for (final m in _messages)
         if (!m.isError) m,
-      ChatMessage(text, isUser: true),
+      ChatMessage(text.isEmpty ? 'Photo of my meal' : text,
+          isUser: true, photo: photo),
     ];
     _lastFailed = null;
+    _lastFailedPhoto = null;
     _waiting = true;
     notifyListeners();
 
     try {
-      final reply = await _repo.chat(text, history: history);
+      final reply = await _repo.chat(
+        text.isEmpty ? 'Estimate the calories and macros of this meal.' : text,
+        history: history,
+        imageBase64: photo == null ? null : base64Encode(photo),
+      );
       _messages = [
         ..._messages,
         ChatMessage(reply.text, isUser: false, flagged: reply.flagged),
       ];
       unawaited(_store.save(_messages));
     } on ApiException catch (e) {
-      // 429 = daily allowance used up: sending the same question again cannot work.
-      _fail(text, e.message, retry: e.statusCode != 429);
+      // 429 = daily allowance used up, 402 = a photo needs Premium: sending
+      // the same question again cannot work.
+      _fail(text, e.message,
+          retry: e.statusCode != 429 && e.statusCode != 402, photo: photo);
+      if (e.statusCode == 402) onPremiumRequired?.call();
     } catch (_) {
-      _fail(text, 'Sorry, something went wrong. Please try again.');
+      _fail(text, 'Sorry, something went wrong. Please try again.',
+          photo: photo);
     }
     _waiting = false;
     notifyListeners();
@@ -112,21 +132,25 @@ class CoachController extends ChangeNotifier {
     }
   }
 
-  void _fail(String question, String message, {bool retry = true}) {
+  void _fail(String question, String message,
+      {bool retry = true, Uint8List? photo}) {
     _lastFailed = retry ? question : null;
+    _lastFailedPhoto = retry ? photo : null;
     _messages = [..._messages, ChatMessage(message, isUser: false, isError: true)];
   }
 
   /// Sends the question that failed once more (removes the failed attempt first).
   Future<void> retry() async {
     final text = _lastFailed;
-    if (text == null || _waiting) return;
+    final photo = _lastFailedPhoto;
+    if ((text == null && photo == null) || _waiting) return;
     final m = [..._messages];
     if (m.isNotEmpty && m.last.isError) m.removeLast();
-    if (m.isNotEmpty && m.last.isUser && m.last.text == text) m.removeLast();
+    if (m.isNotEmpty && m.last.isUser) m.removeLast();
     _messages = m;
     _lastFailed = null;
-    await send(text);
+    _lastFailedPhoto = null;
+    await send(text ?? '', photo: photo);
   }
 
   /// Starts a fresh conversation (also removes the copy on the phone).
@@ -134,6 +158,7 @@ class CoachController extends ChangeNotifier {
     if (_waiting) return;
     _messages = [_greeting()];
     _lastFailed = null;
+    _lastFailedPhoto = null;
     notifyListeners();
     await _store.clear();
   }
