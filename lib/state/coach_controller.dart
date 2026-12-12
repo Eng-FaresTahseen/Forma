@@ -123,6 +123,25 @@ class CoachController extends ChangeNotifier {
     unawaited(refreshUsage());
   }
 
+  /// Answers a [CoachShortcut] on the phone: no AI call, so it also works when
+  /// the daily allowance is used up. Adds the question and an answer with a
+  /// card (or [CoachShortcut.emptyText] when there is nothing to show yet).
+  void showShortcut(CoachShortcut s) {
+    if (_waiting) return;
+    final card = s.build();
+    _messages = [
+      for (final m in _messages)
+        if (!m.isError) m,
+      ChatMessage(s.label, isUser: true),
+      ChatMessage(card == null ? s.emptyText : s.intro,
+          isUser: false, structured: card),
+    ];
+    _lastFailed = null;
+    _lastFailedPhoto = null;
+    notifyListeners();
+    unawaited(_store.save(_messages));
+  }
+
   /// Re-reads today's allowance (also after the user adds or removes their own key).
   Future<void> refreshUsage() async {
     final u = await _repo.usage();

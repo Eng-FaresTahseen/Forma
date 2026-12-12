@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../core/utils/json_utils.dart';
+import 'ai_structured_models.dart';
 
 /// One bubble in the coach chat.
 class ChatMessage {
@@ -22,6 +23,11 @@ class ChatMessage {
   /// This message had a photo (true also after the chat is reloaded).
   final bool hadPhoto;
 
+  /// A plan or analysis shown as a card under [text] (workout plan, nutrition
+  /// plan, food analysis). Kept only while the app is open: the saved chat
+  /// stores [text] alone, which reads fine without the card.
+  final AiStructuredReply? structured;
+
   const ChatMessage(
     this.text, {
     required this.isUser,
@@ -29,6 +35,7 @@ class ChatMessage {
     this.isError = false,
     this.photo,
     bool hadPhoto = false,
+    this.structured,
   }) : hadPhoto = hadPhoto || photo != null;
 
   Map<String, dynamic> toJson() => {
@@ -50,7 +57,28 @@ class ChatMessage {
 class CoachReply {
   final String text;
   final bool flagged;
-  const CoachReply(this.text, {this.flagged = false});
+
+  /// Filled once the backend publishes its structured-answer DTO (see
+  /// `CoachRepository`). Null = a plain text answer.
+  final AiStructuredReply? structured;
+  const CoachReply(this.text, {this.flagged = false, this.structured});
+}
+
+/// A one-tap question in the coach that is answered on the phone from data the
+/// app already has (no AI call, no allowance used): the text is [intro], the
+/// card comes from [build]. [build] returns null when there is nothing to
+/// show yet (no plan) and the coach then says so.
+class CoachShortcut {
+  final String label;
+  final String intro;
+  final String emptyText;
+  final AiStructuredReply? Function() build;
+  const CoachShortcut({
+    required this.label,
+    required this.intro,
+    required this.emptyText,
+    required this.build,
+  });
 }
 
 /// The last turns of the chat in the shape the server expects:
@@ -83,11 +111,19 @@ class AiUsage {
   /// The user saved their own Gemini key: the app's daily limit does not apply
   /// (Google's limits on their key do).
   final bool usingOwnKey;
+
+  /// Today's counters, exactly as the server reports them
+  /// ({tokensUsed, tokensLimit, requestsUsed, requestsLimit}). 0 = not sent.
+  final int tokensUsed, tokensLimit, requestsUsed, requestsLimit;
   const AiUsage({
     required this.plan,
     required this.percentLeft,
     this.resetsAt,
     this.usingOwnKey = false,
+    this.tokensUsed = 0,
+    this.tokensLimit = 0,
+    this.requestsUsed = 0,
+    this.requestsLimit = 0,
   });
 
   factory AiUsage.fromJson(Map<String, dynamic> j) => AiUsage(
@@ -95,7 +131,13 @@ class AiUsage {
         percentLeft: asInt(j['percentLeft'], 100).clamp(0, 100).toInt(),
         resetsAt: DateTime.tryParse(asString(j['resetsAt']))?.toLocal(),
         usingOwnKey: asBool(j['usingOwnKey']),
+        tokensUsed: asInt(j['tokensUsed']),
+        tokensLimit: asInt(j['tokensLimit']),
+        requestsUsed: asInt(j['requestsUsed']),
+        requestsLimit: asInt(j['requestsLimit']),
       );
+
+  bool get hasCounters => tokensLimit > 0 || requestsLimit > 0;
 
   bool get exhausted => !usingOwnKey && percentLeft <= 0;
   bool get low => percentLeft <= 20;

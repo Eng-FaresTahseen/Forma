@@ -1,28 +1,41 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/config/feature_flags.dart';
+import '../core/network/api_config.dart';
 import '../core/network/api_exception.dart';
 import '../core/notifications/notification_service.dart';
 import '../core/sync/sync_status.dart';
 import '../core/utils/reminder_schedule.dart';
+import '../core/utils/platform_services.dart';
 import '../core/utils/reminders.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/about_you_data.dart';
+import '../models/ai_structured_models.dart';
+import '../models/app_update_models.dart';
+import '../models/coach_models.dart';
 import '../models/progress_models.dart';
 import '../models/profile_models.dart';
 import '../models/user_model.dart';
 import '../models/workout_models.dart';
+import '../state/admin_controller.dart';
 import '../state/app_services.dart';
+import '../state/app_update_controller.dart';
 import '../state/coach_controller.dart';
 import '../state/groups_controller.dart';
 import '../state/load_status.dart';
 import '../state/nutrition_controller.dart';
+import '../state/pro_request_controller.dart';
 import '../state/progress_controller.dart';
 import '../state/reminder_controller.dart';
 import '../state/subscription_controller.dart';
+import '../state/support_controller.dart';
 import '../state/user_scope.dart';
 import '../state/workout_plan_controller.dart';
+import 'admin_dashboard_screen.dart';
+import 'ai_key_screen.dart';
 import 'coach_screen.dart';
 import 'coming_soon_screen.dart';
+import 'faq_screen.dart';
 import 'goals_plan_screen.dart';
 import 'groups_screen.dart';
 import 'home_screen.dart';
@@ -30,13 +43,16 @@ import 'more_screen.dart';
 import 'notifications_screen.dart';
 import 'nutrition_screen.dart';
 import 'plan_editor_screen.dart';
+import 'plans_screen.dart';
 import 'premium_sheet.dart';
 import 'profile_screen.dart';
 import 'progress_screen.dart';
+import 'support_screen.dart';
 import 'swap_exercise_screen.dart';
 import 'sync_screen.dart';
 import 'today_workout_screen.dart';
 import 'train_screen.dart';
+import 'update_dialog.dart';
 import 'workout_complete_screen.dart';
 import 'workout_screen.dart';
 
@@ -78,6 +94,28 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         _subscription.refresh();
         _requirePremium();
       });
+  // Features whose server endpoints are not published yet (see
+  // data/feature_repositories.dart): mock in debug, "not available yet" in release.
+  late final SupportController _support =
+      SupportController(widget.services.features.support);
+  late final ProRequestController _proRequests =
+      ProRequestController(widget.services.features.proRequests);
+  late final AdminController _admin =
+      AdminController(widget.services.features.admin);
+  late final AppUpdateController _updates = AppUpdateController(
+    widget.services.features.appUpdates,
+    currentVersion: installedAppVersion,
+    openUrl: openExternalUrl,
+    apiBase: ApiConfig.baseUrl,
+    readDismissed: () async {
+      final v = await _scope.kv.get('update.dismissed');
+      return v is String ? v : null;
+    },
+    saveDismissed: (v) => _scope.kv.put('update.dismissed', v),
+    enabled: platformSupportsApkUpdates,
+  );
+  bool _updateDialogOpen = false;
+
   late final ReminderController _reminders =
       ReminderController(_scope.reminderStore);
 
@@ -107,6 +145,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _coach.load();
     _reminders.load();
     _subscription.load();
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _checkForUpdateQuietly());
   }
 
   @override
@@ -122,6 +162,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _groups.dispose();
     _coach.dispose();
     _subscription.dispose();
+    _support.dispose();
+    _proRequests.dispose();
+    _admin.dispose();
+    _updates.dispose();
     _reminders.dispose();
     _profileTick.dispose();
     super.dispose();
@@ -133,6 +177,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _nutrition.load();
       _scope.sync.flush();
+      _checkForUpdateQuietly(); // a required update must not be skipped by backgrounding
       _plan.reloadStats();
       _scheduleNotifications(); // a new day: today's workout may need skipping
     } else if (state == AppLifecycleState.paused) {
@@ -371,6 +416,133 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
   }
 
+  // ── App updates ─────────────────────────────────────────────────────
+  /// Start-up and coming back to the app: ask the server, show the dialog only
+  /// when there is something to say. A failed check stays silent.
+  Future<void> _checkForUpdateQuietly() async {
+    await _updates.check();
+    await _showUpdateIfNeeded();
+  }
+
+  Future<void> _showUpdateIfNeeded() async {
+    if (!mounted || _updateDialogOpen || !_updates.shouldPrompt) return;
+    _updateDialogOpen = true;
+    try {
+      await showAppUpdateDialog(context, _updates);
+    } finally {
+      _updateDialogOpen = false;
+    }
+  }
+
+  /// More > Check for updates: always answers, also when nothing is new.
+  Future<void> _checkUpdatesManually() async {
+    final status = await _updates.check(manual: true);
+    if (!mounted) return;
+    final problem = _updates.checkError;
+    if (problem != null) {
+      _toast(problem);
+    } else if (status == UpdateStatus.upToDate) {
+      _toast(_updates.info == null
+          ? 'No update information is available right now.'
+          : 'You have the latest version.');
+    } else {
+      await _showUpdateIfNeeded();
+    }
+  }
+
+  // ── Plans, help, support, AI key, admin ─────────────────────────────
+  void _openPlans() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => PlansScreen(
+        subscription: _subscription,
+        coach: _coach,
+        proRequests: _proRequests,
+        onBack: () => Navigator.of(ctx).pop(),
+        onUpgrade: () => _requirePremium(),
+        onCancel: _cancelPremium,
+        onOpenCoach: () => _backToTab(FormaBottomNav.coachIndex),
+        onOpenFaq: _openFaq,
+        onOpenSupport: _openSupport,
+        onOpenAiKey: _openAiKey,
+      ),
+    ));
+  }
+
+  void _openFaq() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => FaqScreen(
+        onBack: () => Navigator.of(ctx).pop(),
+        onContactSupport: _openSupport,
+        onOpenPlans: _openPlans,
+      ),
+    ));
+  }
+
+  void _openSupport() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => SupportScreen(
+        controller: _support,
+        onBack: () => Navigator.of(ctx).pop(),
+        onOpenFaq: _openFaq,
+      ),
+    ));
+  }
+
+  /// The user's own Gemini key. It goes to the server only; the app never
+  /// keeps it. The allowance line is refreshed after a change.
+  void _openAiKey() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => AiKeyScreen(
+        onLoad: _s.aiKey.status,
+        onSave: (k) async {
+          final r = await _s.aiKey.save(k);
+          unawaited(_coach.refreshUsage());
+          return r;
+        },
+        onRemove: () async {
+          final r = await _s.aiKey.remove();
+          unawaited(_coach.refreshUsage());
+          return r;
+        },
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
+  void _openAdmin() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => AdminDashboardScreen(
+        controller: _admin,
+        onBack: () => Navigator.of(ctx).pop(),
+      ),
+    ));
+  }
+
+  /// One-tap coach questions answered on the phone from data the app already
+  /// has (no AI call, no allowance used).
+  List<CoachShortcut> _coachShortcuts() => [
+        CoachShortcut(
+          label: 'My workout plan',
+          intro: 'Here is your current workout plan.',
+          emptyText:
+              'You do not have a workout plan yet. Open Workouts to create one.',
+          build: () {
+            final r = AiWorkoutPlanReply.fromPlan(_plan.plan);
+            return r.isEmpty ? null : r;
+          },
+        ),
+        CoachShortcut(
+          label: 'My daily targets',
+          intro: 'These are your daily calorie and macro targets.',
+          emptyText:
+              'Your daily targets are not set yet. Finish your goal setup first.',
+          build: () {
+            final r = AiNutritionPlanReply.fromGoal(_nutrition.day.goal);
+            return r.isEmpty ? null : r;
+          },
+        ),
+      ];
+
   // ── Pages opened from Home / More ───────────────────────────────────
   void _openProfile() {
     Navigator.of(context).push(MaterialPageRoute(
@@ -580,7 +752,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge(
-            [_plan, _nutrition, _progress, _scope.sync, _reminders]),
+            [_plan, _nutrition, _progress, _scope.sync, _reminders, _subscription]),
         builder: (_, _) => _buildTabs(),
       );
 
@@ -650,6 +822,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       CoachScreen(
         controller: _coach,
         onRequirePremium: _requirePremium,
+        isPremium: _subscription.isPremium,
+        shortcuts: _coachShortcuts(),
+        onOpenPlans: _openPlans,
+        onOpenFaq: _openFaq,
+        onOpenSupport: _openSupport,
+        onOpenAiKey: _openAiKey,
         navIndex: FormaBottomNav.coachIndex,
         onNavTap: _goTab,
       ),
@@ -676,6 +854,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onUnitsAndLanguage: () =>
             _comingSoon('Units and language', Icons.language_rounded),
         onLogOut: _logOut,
+        planName: _subscription.info.planName,
+        onOpenPlans: _openPlans,
+        onOpenFaq: _openFaq,
+        onOpenSupport: _openSupport,
+        onCheckUpdates: platformSupportsApkUpdates ? _checkUpdatesManually : null,
+        onOpenAdmin: FeatureFlags.showAdminEntry ? _openAdmin : null,
         syncTitle: sync.title,
         syncDetail: sync.detail,
         onSyncNow: _openSync,

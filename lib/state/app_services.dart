@@ -5,6 +5,7 @@ import '../data/session_cache.dart';
 import '../data/ai_key_repository.dart';
 import '../data/auth_repository.dart';
 import '../data/coach_repository.dart';
+import '../data/feature_repositories.dart';
 import '../data/groups_repository.dart';
 import '../data/nutrition_repository.dart';
 import '../data/profile_repository.dart';
@@ -24,7 +25,8 @@ class AppServices {
         coach = CoachRepository(api),
         aiKey = AiKeyRepository(api),
         subscription = SubscriptionRepository(api),
-        groups = GroupsRepository(api) {
+        groups = GroupsRepository(api),
+        features = FeatureRepositories.create() {
     session = SessionController(
         auth, profile, SessionCache(database), database, () => tokens.hasSession);
     api.onSessionExpired = session.expire;
@@ -47,5 +49,9 @@ class AppServices {
   final AiKeyRepository aiKey;
   final SubscriptionRepository subscription;
   final GroupsRepository groups;
+
+  /// Support, admin, upgrade requests, app updates: features whose server
+  /// endpoints are not published yet (mock in debug, "unavailable" in release).
+  final FeatureRepositories features;
   late final SessionController session;
 }

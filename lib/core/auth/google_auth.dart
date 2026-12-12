@@ -35,7 +35,11 @@ class GoogleAuth {
       }
       return token;
     } on GoogleSignInException catch (e) {
-      debugPrint('GOOGLE SIGN-IN ERROR -> code=${e.code}, err=$e');
+      // Debug console only: debugPrint also prints in release builds, and a
+      // raw platform error must not end up in a user's device log.
+      if (kDebugMode) {
+        debugPrint('GOOGLE SIGN-IN ERROR -> code=${e.code}');
+      }
       switch (e.code) {
         case GoogleSignInExceptionCode.canceled:
         case GoogleSignInExceptionCode.interrupted:

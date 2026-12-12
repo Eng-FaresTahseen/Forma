@@ -1,8 +1,8 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/photo_picker.dart';
+import '../core/widgets/ai_cards.dart';
+import '../core/widgets/chat_bubble.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/coach_models.dart';
 import '../state/coach_controller.dart';
@@ -22,11 +22,28 @@ class CoachScreen extends StatefulWidget {
   /// photo button.
   final Future<bool> Function()? onRequirePremium;
 
+  /// Free users see a lock on the photo button; Premium users do not.
+  final bool isPremium;
+
+  /// Navigation to Plans and usage, the FAQ and Contact support (the "?" menu,
+  /// and the allowance line).
+  final VoidCallback? onOpenPlans;
+  final VoidCallback? onOpenFaq;
+  final VoidCallback? onOpenSupport;
+
+  /// One-tap questions answered on the phone with a plan / targets card.
+  final List<CoachShortcut> shortcuts;
+
   const CoachScreen({
     super.key,
     required this.controller,
     this.onOpenAiKey,
     this.onRequirePremium,
+    this.isPremium = true,
+    this.onOpenPlans,
+    this.onOpenFaq,
+    this.onOpenSupport,
+    this.shortcuts = const [],
     this.onNavTap,
     this.navIndex = FormaBottomNav.coachIndex,
   });
@@ -143,7 +160,7 @@ class _CoachScreenState extends State<CoachScreen> {
   @override
   Widget build(BuildContext context) {
     final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-    final maxBubble = MediaQuery.of(context).size.width * 0.75;
+    final maxBubble = chatBubbleMaxWidth(context);
 
     return FormaScaffold(
       bottom: keyboardOpen
@@ -182,7 +199,9 @@ class _CoachScreenState extends State<CoachScreen> {
                                   FontWeight.w400,
                                   c.available ? AppColors.textMuted : AppColors.warning)),
                           if (c.usage != null)
-                            Text(
+                            GestureDetector(
+                              onTap: widget.onOpenPlans,
+                              child: Text(
                                 c.usage!.usingOwnKey
                                     ? 'Using your own Gemini key'
                                     : c.blocked
@@ -194,6 +213,14 @@ class _CoachScreenState extends State<CoachScreen> {
                                     c.usage!.low && !c.usage!.usingOwnKey
                                         ? AppColors.warning
                                         : AppColors.textMuted)),
+                            ),
+                          if (c.blocked && !widget.isPremium && widget.onOpenPlans != null)
+                            GestureDetector(
+                              onTap: widget.onOpenPlans,
+                              child: Text('Upgrade for a bigger allowance',
+                                  style: formaText(
+                                      12, FontWeight.w800, AppColors.primary)),
+                            ),
                           if (c.blocked && widget.onOpenAiKey != null)
                             GestureDetector(
                               onTap: widget.onOpenAiKey,
@@ -204,6 +231,36 @@ class _CoachScreenState extends State<CoachScreen> {
                         ],
                       ),
                     ),
+                    if (widget.onOpenPlans != null ||
+                        widget.onOpenFaq != null ||
+                        widget.onOpenSupport != null)
+                      PopupMenuButton<String>(
+                        tooltip: 'Plans, help and support',
+                        icon: const Icon(Icons.help_outline_rounded,
+                            color: AppColors.textMuted),
+                        color: AppColors.surfaceHigh,
+                        onSelected: (v) {
+                          switch (v) {
+                            case 'plans':
+                              widget.onOpenPlans?.call();
+                            case 'faq':
+                              widget.onOpenFaq?.call();
+                            case 'support':
+                              widget.onOpenSupport?.call();
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          if (widget.onOpenPlans != null)
+                            const PopupMenuItem(
+                                value: 'plans', child: Text('Plans and usage')),
+                          if (widget.onOpenFaq != null)
+                            const PopupMenuItem(
+                                value: 'faq', child: Text('Help & FAQ')),
+                          if (widget.onOpenSupport != null)
+                            const PopupMenuItem(
+                                value: 'support', child: Text('Contact support')),
+                        ],
+                      ),
                     IconButton(
                       tooltip: 'Clear chat',
                       onPressed: msgs.length > 1 && !c.waiting ? _confirmClear : null,
@@ -221,12 +278,15 @@ class _CoachScreenState extends State<CoachScreen> {
                   itemCount: msgs.length + (c.waiting ? 1 : 0),
                   itemBuilder: (context, i) {
                     if (i == msgs.length) {
-                      return const _Bubble(
+                      return const FormaChatBubble(
                           text: 'Typing...', isUser: false, maxWidth: 200);
                     }
                     final m = msgs[i];
                     final isLast = i == msgs.length - 1;
-                    return _Bubble(
+                    return FormaChatBubble(
+                      card: m.structured == null
+                          ? null
+                          : AiStructuredView(reply: m.structured!),
                       text: m.text,
                       isUser: m.isUser,
                       maxWidth: maxBubble,
@@ -245,14 +305,25 @@ class _CoachScreenState extends State<CoachScreen> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: _quickPrompts.length,
+                  itemCount: widget.shortcuts.length + _quickPrompts.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) => ActionChip(
-                    label: Text(_quickPrompts[i].$1),
-                    onPressed: c.waiting || c.blocked
-                        ? null
-                        : () => _send(_quickPrompts[i].$2),
-                  ),
+                  itemBuilder: (context, i) {
+                    // Shortcuts are answered on the phone: no AI allowance used.
+                    if (i < widget.shortcuts.length) {
+                      final s = widget.shortcuts[i];
+                      return ActionChip(
+                        avatar: const Icon(Icons.bolt_rounded,
+                            size: 16, color: AppColors.primary),
+                        label: Text(s.label),
+                        onPressed: c.waiting ? null : () => c.showShortcut(s),
+                      );
+                    }
+                    final q = _quickPrompts[i - widget.shortcuts.length];
+                    return ActionChip(
+                      label: Text(q.$1),
+                      onPressed: c.waiting || c.blocked ? null : () => _send(q.$2),
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 8),
@@ -304,12 +375,26 @@ class _CoachScreenState extends State<CoachScreen> {
                     children: [
                       if (widget.onRequirePremium != null)
                         IconButton(
-                          tooltip: 'Add a photo of your meal',
+                          tooltip: widget.isPremium
+                              ? 'Add a photo of your meal'
+                              : 'Meal photos are a Premium feature',
                           onPressed: c.waiting || c.blocked ? null : _pickPhoto,
-                          icon: Icon(Icons.image_rounded,
-                              color: _photo != null
-                                  ? AppColors.primary
-                                  : AppColors.textMuted),
+                          icon: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Icon(Icons.image_rounded,
+                                  color: _photo != null
+                                      ? AppColors.primary
+                                      : AppColors.textMuted),
+                              if (!widget.isPremium)
+                                const Positioned(
+                                  right: -4,
+                                  bottom: -3,
+                                  child: Icon(Icons.lock_rounded,
+                                      size: 12, color: AppColors.primary),
+                                ),
+                            ],
+                          ),
                         ),
                       Expanded(
                         child: TextField(
@@ -356,99 +441,6 @@ class _CoachScreenState extends State<CoachScreen> {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _Bubble extends StatelessWidget {
-  final String text;
-  final bool isUser;
-  final double maxWidth;
-  final bool flagged;
-  final bool isError;
-  final VoidCallback? onRetry;
-  final Uint8List? photo;
-  final bool hadPhoto;
-  const _Bubble({
-    required this.text,
-    required this.isUser,
-    required this.maxWidth,
-    this.flagged = false,
-    this.isError = false,
-    this.onRetry,
-    this.photo,
-    this.hadPhoto = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textColor = isUser
-        ? AppColors.onPrimary
-        : (isError ? AppColors.danger : AppColors.textPrimary);
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        decoration: BoxDecoration(
-          color: isUser ? AppColors.primary : AppColors.surface,
-          borderRadius: BorderRadius.circular(22),
-          border: isError ? Border.all(color: AppColors.danger) : null,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (photo != null) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.memory(photo!,
-                    width: maxWidth, height: 160, fit: BoxFit.cover),
-              ),
-              const SizedBox(height: 8),
-            ] else if (hadPhoto) ...[
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.image_rounded, size: 16, color: textColor),
-                  const SizedBox(width: 6),
-                  Text('Photo',
-                      style: formaText(13, FontWeight.w700, textColor)),
-                ],
-              ),
-              const SizedBox(height: 6),
-            ],
-            Text(
-              text,
-              style: formaText(16, isUser ? FontWeight.w700 : FontWeight.w400,
-                  textColor,
-                  h: 1.35),
-            ),
-            if (flagged) ...[
-              const SizedBox(height: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.shield_outlined,
-                      size: 14, color: AppColors.warning),
-                  const SizedBox(width: 6),
-                  Text('Safety check applied',
-                      style: formaText(12, FontWeight.w600, AppColors.warning)),
-                ],
-              ),
-            ],
-            if (onRetry != null) ...[
-              const SizedBox(height: 8),
-              GestureDetector(
-                onTap: onRetry,
-                child: Text('Try again',
-                    style: formaText(14, FontWeight.w800, AppColors.primary)),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

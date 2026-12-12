@@ -1,0 +1,94 @@
+/// Support conversations between a user and the administration.
+///
+/// UI models only. The server contract for tickets and messages is not
+/// published yet (lib/docs/BACKEND_CONTRACT_NEEDED.md), so there is no
+/// `fromJson` here: the future Http repository will map the server's DTOs
+/// into these classes.
+enum TicketStatus { open, answered, closed }
+
+extension TicketStatusText on TicketStatus {
+  String get label => switch (this) {
+        TicketStatus.open => 'Open',
+        TicketStatus.answered => 'Answered',
+        TicketStatus.closed => 'Closed',
+      };
+}
+
+class SupportMessage {
+  final String id;
+  final String text;
+
+  /// Written by the administration (true) or by the user (false).
+  final bool fromAdmin;
+  final DateTime sentAt;
+
+  /// Not confirmed by the server yet (shown slightly faded).
+  final bool pending;
+
+  /// The server did not accept it: the screen offers "Try again".
+  final bool failed;
+
+  const SupportMessage({
+    required this.id,
+    required this.text,
+    required this.fromAdmin,
+    required this.sentAt,
+    this.pending = false,
+    this.failed = false,
+  });
+
+  SupportMessage copyWith({String? id, bool? pending, bool? failed}) =>
+      SupportMessage(
+        id: id ?? this.id,
+        text: text,
+        fromAdmin: fromAdmin,
+        sentAt: sentAt,
+        pending: pending ?? this.pending,
+        failed: failed ?? this.failed,
+      );
+}
+
+class SupportTicket {
+  final String id;
+  final String subject;
+  final TicketStatus status;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final List<SupportMessage> messages;
+
+  /// Who wrote it (shown to administrators only).
+  final String userName;
+  final String userEmail;
+
+  const SupportTicket({
+    required this.id,
+    required this.subject,
+    required this.status,
+    required this.createdAt,
+    required this.updatedAt,
+    this.messages = const [],
+    this.userName = '',
+    this.userEmail = '',
+  });
+
+  bool get isClosed => status == TicketStatus.closed;
+
+  String get lastMessagePreview =>
+      messages.isEmpty ? '' : messages.last.text.replaceAll('\n', ' ');
+
+  SupportTicket copyWith({
+    TicketStatus? status,
+    DateTime? updatedAt,
+    List<SupportMessage>? messages,
+  }) =>
+      SupportTicket(
+        id: id,
+        subject: subject,
+        status: status ?? this.status,
+        createdAt: createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        messages: messages ?? this.messages,
+        userName: userName,
+        userEmail: userEmail,
+      );
+}
