@@ -1,24 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../network/api_exception.dart';
 
-/// "Continue with Google": shows Google's account sheet and returns an ID token.
-/// The token is then sent to the backend (POST /api/auth/google), which has Google verify it.
-/// The app never sees the user's Google password.
-///
-/// [serverClientId] is the OAuth client id of type "Web application" from Google Cloud Console
-/// (the SAME value as the backend's GOOGLE_CLIENT_ID). Pass it when running or building:
-///
-///   flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=1234-abc.apps.googleusercontent.com
-///
-/// Setup steps are in lib/docs/GOOGLE_SIGN_IN_SETUP.md.
 class GoogleAuth {
   static const String serverClientId =
       String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
   static bool _initialized = false;
 
-  /// The Google ID token, or null when the user closed the Google sheet.
-  /// Throws [ApiException] (message ready to show) for every real problem.
   Future<String?> idToken() async {
     if (serverClientId.isEmpty) {
       throw const ApiException(
@@ -46,10 +35,11 @@ class GoogleAuth {
       }
       return token;
     } on GoogleSignInException catch (e) {
+      debugPrint('GOOGLE SIGN-IN ERROR -> code=${e.code}, err=$e');
       switch (e.code) {
         case GoogleSignInExceptionCode.canceled:
         case GoogleSignInExceptionCode.interrupted:
-          return null; // the user closed the sheet: not an error
+          return null;
         case GoogleSignInExceptionCode.clientConfigurationError:
         case GoogleSignInExceptionCode.providerConfigurationError:
           throw const ApiException(
@@ -63,14 +53,10 @@ class GoogleAuth {
     }
   }
 
-  /// So the next "Continue with Google" shows the account chooser again.
-  /// Best effort: logging out must never fail because of this.
   Future<void> signOut() async {
     if (!_initialized) return;
     try {
       await GoogleSignIn.instance.signOut();
-    } catch (_) {
-      // ignore
-    }
+    } catch (_) {}
   }
 }
