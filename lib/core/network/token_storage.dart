@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Stores the JWT pair in the platform keystore (Android Keystore / iOS
@@ -21,8 +22,20 @@ class TokenStorage {
 
   Future<void> _load() async {
     if (_loaded) return;
-    _access = await _s.read(key: _kAccess);
-    _refresh = await _s.read(key: _kRefresh);
+    try {
+      _access = await _s.read(key: _kAccess);
+      _refresh = await _s.read(key: _kRefresh);
+    } catch (e) {
+      // The keystore could not be read (data restored from a backup, a changed
+      // lock screen, an upgraded plugin...). Treat it as "not signed in": the
+      // user logs in again instead of waiting on the splash screen forever.
+      debugPrint('[tokens] secure storage unreadable, signing out: $e');
+      _access = null;
+      _refresh = null;
+      try {
+        await _s.deleteAll();
+      } catch (_) {}
+    }
     _loaded = true;
   }
 
@@ -50,7 +63,11 @@ class TokenStorage {
     _access = null;
     _refresh = null;
     _loaded = true;
-    await _s.delete(key: _kAccess);
-    await _s.delete(key: _kRefresh);
+    try {
+      await _s.delete(key: _kAccess);
+      await _s.delete(key: _kRefresh);
+    } catch (e) {
+      debugPrint('[tokens] could not erase the stored tokens: $e');
+    }
   }
 }

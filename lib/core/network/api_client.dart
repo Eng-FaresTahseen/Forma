@@ -73,10 +73,19 @@ class ApiClient {
 
   /// [idempotencyKey]: the server must treat a repeated key as the same
   /// request (used when replaying changes saved while offline).
+  ///
+  /// [receiveTimeout]: overrides the default wait for ONE slow request (the AI
+  /// coach can take longer than a normal call).
   Future<dynamic> post(String path,
-          {Object? body, bool auth = true, String? idempotencyKey}) =>
+          {Object? body,
+          bool auth = true,
+          String? idempotencyKey,
+          Duration? receiveTimeout}) =>
       _send('POST', path,
-          body: body, auth: auth, idempotencyKey: idempotencyKey);
+          body: body,
+          auth: auth,
+          idempotencyKey: idempotencyKey,
+          receiveTimeout: receiveTimeout);
 
   Future<dynamic> put(String path,
           {Object? body, bool auth = true, String? idempotencyKey}) =>
@@ -98,7 +107,8 @@ class ApiClient {
       {Map<String, dynamic>? query,
       Object? body,
       bool auth = true,
-      String? idempotencyKey}) async {
+      String? idempotencyKey,
+      Duration? receiveTimeout}) async {
     try {
       final r = await _dio.request<dynamic>(
         path,
@@ -106,6 +116,7 @@ class ApiClient {
         queryParameters: query,
         options: Options(
           method: method,
+          receiveTimeout: receiveTimeout,
           extra: {'auth': auth},
           headers: {
             if (idempotencyKey != null) 'Idempotency-Key': idempotencyKey,

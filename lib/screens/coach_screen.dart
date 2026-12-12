@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/photo_picker.dart';
@@ -86,6 +88,7 @@ class _CoachScreenState extends State<CoachScreen> {
     widget.controller.removeListener(_onChange);
     _text.dispose();
     _scroll.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -442,6 +445,115 @@ class _CoachScreenState extends State<CoachScreen> {
           );
         },
       ),
+    );
+
+    final stamp = Padding(
+      padding: EdgeInsets.only(
+          top: 4, left: isUser ? 0 : 4, right: isUser ? 4 : 0),
+      child: Text(_hhmm(message.time),
+          style: formaText(11, FontWeight.w400, AppColors.textMuted)),
+    );
+
+    final content = Column(
+      crossAxisAlignment:
+          isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [bubble, stamp],
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: isUser
+          ? Align(alignment: Alignment.centerRight, child: content)
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _CoachAvatar(size: 30),
+                const SizedBox(width: 8),
+                Flexible(child: content),
+              ],
+            ),
+    );
+  }
+}
+
+class _TypingBubble extends StatelessWidget {
+  const _TypingBubble();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        children: [
+          const _CoachAvatar(size: 30),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(22),
+                topRight: Radius.circular(22),
+                bottomLeft: Radius.circular(6),
+                bottomRight: Radius.circular(22),
+              ),
+            ),
+            child: const _TypingDots(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Three dots that pulse one after the other.
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 3; i++)
+              Padding(
+                padding: EdgeInsets.only(right: i < 2 ? 5 : 0),
+                child: Opacity(
+                  opacity: 0.3 +
+                      0.7 *
+                          ((math.sin(2 * math.pi * (_c.value - i * 0.18)) + 1) /
+                              2),
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                        color: AppColors.textMuted, shape: BoxShape.circle),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

@@ -146,6 +146,17 @@ Calories are not stored: the app computes `4·protein + 4·carbs + 9·fat`.
 
 ## coach
 
+Powered by Google Gemini. Keys stay on the server (`GEMINI_API_KEYS`, one or several separated by commas: requests rotate over them and skip a key that is out of quota or rejected).
+Every user has a daily message allowance that depends on their plan. A message is reserved before the call and given back if the call fails.
+
+| Plan | Daily messages | History sent to the model | Max answer length |
+|---|---|---|---|
+| FREE (default) | `COACH_FREE_DAILY_MESSAGES` = 10 | `COACH_FREE_HISTORY_TURNS` = 6 | `COACH_FREE_MAX_OUTPUT_TOKENS` = 800 |
+| PREMIUM | `COACH_PREMIUM_DAILY_MESSAGES` = 100 | `COACH_PREMIUM_HISTORY_TURNS` = 12 | `COACH_PREMIUM_MAX_OUTPUT_TOKENS` = 1500, optional own model via `COACH_PREMIUM_MODEL` |
+
+A user is PREMIUM when `users.subscription_plan = 'PREMIUM'` and `users.subscription_expires_at` is empty or in the future. Everyone else is FREE.
+"Today" follows `COACH_QUOTA_TIMEZONE` (default UTC). The per-minute limit (20/min) is unchanged and applies to both plans.
+
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
 | `POST /api/coach/chat` | Ask the AI coach (key stays on the server; prompt built from profile, plan, targets, recent workouts, meals and weight). With a meal photo (**Premium**; `402` on Free) the message may be empty | `{message?, history?:[{role,text}], imageBase64?}` | `{reply, flagged}` |

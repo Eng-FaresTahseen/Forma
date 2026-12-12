@@ -12,7 +12,13 @@ enum SessionStatus { unknown, unauthenticated, onboarding, authenticated }
 
 class SessionController extends ChangeNotifier {
   SessionController(this._auth, this._profile, this._cache, this._database,
-      this._hasStoredSession);
+      this._hasStoredSession,
+      {Duration localTimeout = const Duration(seconds: 10)})
+      : _localTimeout = localTimeout;
+
+  /// Reading the phone's own storage answers in milliseconds. If it takes this
+  /// long something is wrong, and the splash screen must not wait forever.
+  final Duration _localTimeout;
 
   final AuthRepository _auth;
   final ProfileRepository _profile;
@@ -44,12 +50,44 @@ class SessionController extends ChangeNotifier {
   /// App start. Offline-first: a remembered user opens the app at once from
   /// the phone; the server is asked in the background only to confirm.
   Future<void> boot() async {
+    if (_booting) return;
+    _booting = true;
     _bootError = null;
-    if (!await _hasStoredSession()) {
-      await _cache.clear();
+    notifyListeners(); // "Try again" shows the spinner again
+    try {
+      await _boot();
+    } catch (e, st) {
+      // Whatever went wrong, never leave the splash screen spinning: show it
+      // and let the user retry.
+      debugPrint('[session] start-up failed: $e\n$st');
+      _bootError = _describeStartupError(e);
+      _set(SessionStatus.unknown);
+    } finally {
+      _booting = false;
+    }
+  }
+
+  bool _booting = false;
+
+  static String _describeStartupError(Object e) {
+    final noSqlite = kIsWeb ||
+        defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux;
+    final hint = noSqlite
+        ? ' Forma keeps its data in SQLite (sqflite), which works on Android, '
+            'iOS and macOS only. Run it on an emulator or a phone.'
+        : '';
+    return kReleaseMode
+        ? 'Forma could not start. Please try again.'
+        : 'Forma could not start: $e.$hint';
+  }
+
+  Future<void> _boot() async {
+    if (!await _hasStoredSession().timeout(_localTimeout)) {
+      await _cache.clear().timeout(_localTimeout);
       return _set(SessionStatus.unauthenticated);
     }
-    final cached = await _cache.load();
+    final cached = await _cache.load().timeout(_localTimeout);
     if (cached != null) {
       _set(
           cached.onboardingCompleted == true
@@ -88,6 +126,8 @@ class SessionController extends ChangeNotifier {
       notifyListeners();
     } on ApiException {
       // offline or server down: keep working with the local copy
+    } catch (e) {
+      debugPrint('[session] background check failed: $e');
     }
   }
 

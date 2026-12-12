@@ -47,11 +47,16 @@ class ProgressController extends ChangeNotifier {
     if (_status != LoadStatus.ready) {
       _status = LoadStatus.loading;
       notifyListeners();
-      final cached = await _store.loadJson();
-      if (cached != null) {
-        _data = ProgressData.fromJson(cached);
-        _status = LoadStatus.ready;
-        notifyListeners();
+      try {
+        final cached = await _store.loadJson();
+        if (cached != null) {
+          _data = ProgressData.fromJson(cached);
+          _status = LoadStatus.ready;
+          notifyListeners();
+        }
+      } on Object catch (e, st) {
+        // A damaged local copy must not stop us from asking the server.
+        debugPrint('[progress] could not read the local copy: $e\n$st');
       }
     }
     await refreshFromServer();
@@ -59,19 +64,44 @@ class ProgressController extends ChangeNotifier {
 
   Future<void> refreshFromServer() async {
     _error = null;
-    await _sync.flush();
-    if (await _sync.pendingCount() > 0) return; // keep the local copy
     try {
+      await _sync.flush();
+      if (await _sync.pendingCount() > 0) {
+        // Keep the local copy (or, with none, show an error + Retry instead of
+        // "Crunching your numbers" forever).
+        _failIfNotReady(_waitingMessage);
+        notifyListeners();
+        return;
+      }
       final json = await _repo.overviewJson();
-      if (await _sync.pendingCount() > 0) return;
+      if (await _sync.pendingCount() > 0) {
+        _failIfNotReady(_waitingMessage);
+        notifyListeners();
+        return;
+      }
       _data = ProgressData.fromJson(json);
       _status = LoadStatus.ready;
       await _store.saveJson(json);
     } on ApiException catch (e) {
       _error = e.message;
       if (_status != LoadStatus.ready) _status = LoadStatus.error;
+    } on Object catch (e, st) {
+      debugPrint('[progress] refresh failed: $e\n$st');
+      _error = 'Something went wrong while loading your progress. '
+          'Please try again.';
+      if (_status != LoadStatus.ready) _status = LoadStatus.error;
     }
     notifyListeners();
+  }
+
+  static const _waitingMessage = 'Your changes are waiting to be sent. '
+      'Connect to the internet and try again.';
+
+  void _failIfNotReady(String message) {
+    if (_status != LoadStatus.ready) {
+      _error = message;
+      _status = LoadStatus.error;
+    }
   }
 
   /// Logs today's weight (works offline).

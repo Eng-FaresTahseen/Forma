@@ -53,6 +53,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             ? e.fieldErrors.values.first
             : e.message;
       });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Something went wrong. Please try again.';
+      });
     }
   }
 
