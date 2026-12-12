@@ -43,6 +43,8 @@ dependencies:
   flutter_local_notifications: ^23.0.4
   timezone: ^0.11.0
   flutter_timezone: ^5.0.1
+  # Meal photos (Premium): camera / gallery
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
