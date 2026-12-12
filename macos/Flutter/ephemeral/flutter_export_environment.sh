@@ -1,8 +1,8 @@
 #!/bin/sh
 # This is a generated file; do not edit or check into version control.
-export "FLUTTER_ROOT=E:\CSE\COURSES\flutter\flutter"
-export "FLUTTER_APPLICATION_PATH=C:\Users\msbys\OneDrive\Desktop\forma\FORMA\forma"
-export "FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=C:\Users\msbys\OneDrive\Desktop\forma\FORMA\forma\macos\Flutter\ephemeral\Packages\.packages\FlutterFramework"
+export "FLUTTER_ROOT=C:\Users\tahse\Downloads\flutter"
+export "FLUTTER_APPLICATION_PATH=C:\Users\tahse\OneDrive\Desktop\forma"
+export "FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=C:\Users\tahse\OneDrive\Desktop\forma\macos\Flutter\ephemeral\Packages\.packages\FlutterFramework"
 export "COCOAPODS_PARALLEL_CODE_SIGN=true"
 export "FLUTTER_BUILD_DIR=build"
 export "FLUTTER_BUILD_NAME=1.0.0"
