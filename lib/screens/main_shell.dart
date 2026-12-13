@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../core/config/feature_flags.dart';
 import '../core/network/api_config.dart';
 import '../core/network/api_exception.dart';
@@ -77,31 +79,48 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   late final UserScope _scope = UserScope(widget.services, widget.user);
   late final WorkoutPlanController _plan = WorkoutPlanController(
-      widget.services.workout, _scope.workoutStore, _scope.sync);
+    widget.services.workout,
+    _scope.workoutStore,
+    _scope.sync,
+  );
   late final NutritionController _nutrition = NutritionController(
-      widget.services.nutrition, _scope.nutritionStore, _scope.sync);
+    widget.services.nutrition,
+    _scope.nutritionStore,
+    _scope.sync,
+  );
   late final ProgressController _progress = ProgressController(
-      widget.services.progress, _scope.progressStore, _scope.sync);
-  late final GroupsController _groups =
-      GroupsController(widget.services.groups);
+    widget.services.progress,
+    _scope.progressStore,
+    _scope.sync,
+  );
+  late final GroupsController _groups = GroupsController(
+    widget.services.groups,
+  );
   late final SubscriptionController _subscription = SubscriptionController(
-      widget.services.subscription, _scope.kv);
+    widget.services.subscription,
+    _scope.kv,
+  );
   late final CoachController _coach = CoachController(
-      widget.services.coach, _scope.coachStore,
-      firstName: widget.user.firstName,
-      // The server refused a photo (402): re-read the plan, ask to subscribe.
-      onPremiumRequired: () {
-        _subscription.refresh();
-        _requirePremium();
-      });
-  // Features whose server endpoints are not published yet (see
-  // data/feature_repositories.dart): mock in debug, "not available yet" in release.
-  late final SupportController _support =
-      SupportController(widget.services.features.support);
-  late final ProRequestController _proRequests =
-      ProRequestController(widget.services.features.proRequests);
-  late final AdminController _admin =
-      AdminController(widget.services.features.admin);
+    widget.services.coach,
+    _scope.coachStore,
+    firstName: widget.user.firstName,
+    // The server refused a photo (402): re-read the plan, ask to subscribe.
+    onPremiumRequired: () {
+      _subscription.refresh();
+      _requirePremium();
+    },
+  );
+  // Support, upgrade requests, admin, app updates (see
+  // data/feature_repositories.dart): the server, or demo data on request.
+  late final SupportController _support = SupportController(
+    widget.services.features.support,
+  );
+  late final ProRequestController _proRequests = ProRequestController(
+    widget.services.features.proRequests,
+  );
+  late final AdminController _admin = AdminController(
+    widget.services.features.admin,
+  );
   late final AppUpdateController _updates = AppUpdateController(
     widget.services.features.appUpdates,
     currentVersion: installedAppVersion,
@@ -116,8 +135,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   );
   bool _updateDialogOpen = false;
 
-  late final ReminderController _reminders =
-      ReminderController(_scope.reminderStore);
+  /// The server accepted this user as an administrator (GET /api/admin/me).
+  bool _isAdmin = false;
+
+  late final ReminderController _reminders = ReminderController(
+    _scope.reminderStore,
+  );
 
   final NotificationService _notifications = NotificationService.instance;
 
@@ -145,8 +168,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _coach.load();
     _reminders.load();
     _subscription.load();
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => _checkForUpdateQuietly());
+    _probeAdmin();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _checkForUpdateQuietly(),
+    );
   }
 
   @override
@@ -218,8 +243,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void _showPlanSyncError() {
     final e = _plan.takeSyncError();
     if (e == null || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save your change. $e')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Could not save your change. $e')));
   }
 
   void _toast(String message) {
@@ -253,60 +279,70 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       return;
     }
     final muscles = plan.topMuscles(day, n: 2).map((m) => m.label).toList();
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => TodayWorkoutScreen(
-        dayTitle: plan.dayTitle(day),
-        heading: muscles.join(' and '),
-        time: '${plan.minutesOn(day)} min',
-        sets: '${plan.setsOn(day)}',
-        exercises: [
-          for (final e in items)
-            WorkoutExercise(e.exercise.name,
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => TodayWorkoutScreen(
+          dayTitle: plan.dayTitle(day),
+          heading: muscles.join(' and '),
+          time: '${plan.minutesOn(day)} min',
+          sets: '${plan.setsOn(day)}',
+          exercises: [
+            for (final e in items)
+              WorkoutExercise(
+                e.exercise.name,
                 '${e.exercise.primary.label} · ${e.exercise.equipment.label}',
-                e.setsLabel),
-        ],
-        onBack: () => Navigator.of(ctx).pop(),
-        onStart: () => _openActiveWorkout(ctx, day),
+                e.setsLabel,
+              ),
+          ],
+          onBack: () => Navigator.of(ctx).pop(),
+          onStart: () => _openActiveWorkout(ctx, day),
+        ),
       ),
-    ));
+    );
   }
 
   /// Open the plan editor on [day] (null = today), optionally with the
   /// exercise picker already open.
   void _openPlanEditor(int? day, bool addExercise) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => PlanEditorScreen(
-        controller: _plan,
-        initialDay: day ?? DateTime.now().weekday,
-        openPickerOnStart: addExercise,
-        available: _available,
-        onBack: () => Navigator.of(ctx).pop(),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => PlanEditorScreen(
+          controller: _plan,
+          initialDay: day ?? DateTime.now().weekday,
+          openPickerOnStart: addExercise,
+          available: _available,
+          onBack: () => Navigator.of(ctx).pop(),
+        ),
       ),
-    ));
+    );
   }
 
   void _openActiveWorkout(BuildContext ctx, int day) {
     final items = _plan.plan.exercisesOn(day);
     final title = _plan.plan.dayTitle(day);
-    Navigator.of(ctx).push(MaterialPageRoute(
-      builder: (c) => WorkoutScreen(
-        plan: items,
-        onBack: () => Navigator.of(c).pop(),
-        onSwap: (current) => _pickAlternative(c, current),
-        onFinish: (logged, seconds) async {
-          // Saved on the phone at once; sent to the server when online.
-          final result = await _plan.completeWorkout(WorkoutSessionLog(
-            title: title,
-            date: DateTime.now(),
-            durationSeconds: seconds,
-            exercises: logged,
-          ));
-          _nutrition.addBurnedEstimate(_burnedEstimate(seconds));
-          _progress.load();
-          if (c.mounted) _openWorkoutComplete(c, title, result);
-        },
+    Navigator.of(ctx).push(
+      MaterialPageRoute(
+        builder: (c) => WorkoutScreen(
+          plan: items,
+          onBack: () => Navigator.of(c).pop(),
+          onSwap: (current) => _pickAlternative(c, current),
+          onFinish: (logged, seconds) async {
+            // Saved on the phone at once; sent to the server when online.
+            final result = await _plan.completeWorkout(
+              WorkoutSessionLog(
+                title: title,
+                date: DateTime.now(),
+                durationSeconds: seconds,
+                exercises: logged,
+              ),
+            );
+            _nutrition.addBurnedEstimate(_burnedEstimate(seconds));
+            _progress.load();
+            if (c.mounted) _openWorkoutComplete(c, title, result);
+          },
+        ),
       ),
-    ));
+    );
   }
 
   /// kcal = MET 5.5 x body weight x hours (same formula as the server).
@@ -319,7 +355,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// Asks the server for alternatives; if it has none (or fails) falls back
   /// to other exercises for the same muscle from the built-in library.
   Future<ExerciseDef?> _pickAlternative(
-      BuildContext ctx, ExerciseDef current) async {
+    BuildContext ctx,
+    ExerciseDef current,
+  ) async {
     List<ExerciseAlternative> alts = const [];
     try {
       alts = await _s.workout.alternatives(current.name);
@@ -333,7 +371,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           if (e.primary == current.primary &&
               e.id != current.id &&
               (_available?.call(e) ?? true))
-            ExerciseAlternative(e, '', '')
+            ExerciseAlternative(e, '', ''),
       ];
     }
     if (alts.isEmpty) {
@@ -341,18 +379,23 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       return null;
     }
     if (!ctx.mounted) return null;
-    return Navigator.of(ctx).push<ExerciseDef>(MaterialPageRoute(
-      builder: (c) => SwapExerciseScreen(
-        replacing: current.name,
-        alternatives: alts,
-        onBack: () => Navigator.of(c).pop(),
-        onConfirm: (a) => Navigator.of(c).pop(a.exercise),
+    return Navigator.of(ctx).push<ExerciseDef>(
+      MaterialPageRoute(
+        builder: (c) => SwapExerciseScreen(
+          replacing: current.name,
+          alternatives: alts,
+          onBack: () => Navigator.of(c).pop(),
+          onConfirm: (a) => Navigator.of(c).pop(a.exercise),
+        ),
       ),
-    ));
+    );
   }
 
   void _openWorkoutComplete(
-      BuildContext ctx, String title, WorkoutLogResult r) {
+    BuildContext ctx,
+    String title,
+    WorkoutLogResult r,
+  ) {
     String clock(int secs) =>
         '${(secs ~/ 60).toString().padLeft(2, '0')}:${(secs % 60).toString().padLeft(2, '0')}';
     String thousands(int v) {
@@ -365,28 +408,31 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       return b.toString();
     }
 
-    Navigator.of(ctx).pushReplacement(MaterialPageRoute(
-      builder: (c) => WorkoutCompleteScreen(
-        userName: _user.firstName,
-        workoutName: title,
-        time: clock(r.durationSeconds),
-        volume: '${thousands(r.volumeKg.round())} kg',
-        sets: '${r.sets}',
-        newPrs: '${r.newPrs.length}',
-        onShareToGroup: () {
-          Navigator.of(c).popUntil((x) => x.isFirst);
-          _openGroups();
-        },
-        onBackToDashboard: () => _backToTab(FormaBottomNav.homeIndex),
+    Navigator.of(ctx).pushReplacement(
+      MaterialPageRoute(
+        builder: (c) => WorkoutCompleteScreen(
+          userName: _user.firstName,
+          workoutName: title,
+          time: clock(r.durationSeconds),
+          volume: '${thousands(r.volumeKg.round())} kg',
+          sets: '${r.sets}',
+          newPrs: '${r.newPrs.length}',
+          onShareToGroup: () {
+            Navigator.of(c).popUntil((x) => x.isFirst);
+            _openGroups();
+          },
+          onBackToDashboard: () => _backToTab(FormaBottomNav.homeIndex),
+        ),
       ),
-    ));
+    );
   }
 
   // ── Premium ─────────────────────────────────────────────────────────
   /// True when the user is Premium. A Free user sees the subscription popup
   /// (price in pounds) and gets true only if they subscribe. Used by the
   /// image icon in Add food and in the AI Coach.
-  Future<bool> _requirePremium() => showPremiumSheet(context, _subscription);
+  Future<bool> _requirePremium() =>
+      showPremiumSheet(context, _subscription, proRequests: _proRequests);
 
   /// Premium -> Free. Asks first; the server is the source of truth.
   Future<void> _cancelPremium() async {
@@ -395,15 +441,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       builder: (c) => AlertDialog(
         title: const Text('Switch back to Free?'),
         content: const Text(
-            'You will lose meal photos in Add food and the AI Coach. '
-            'You can upgrade again at any time.'),
+          'You will lose meal photos in Add food and the AI Coach. '
+          'You can upgrade again at any time.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Keep Premium')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Keep Premium'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Switch to Free')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Switch to Free'),
+          ),
         ],
       ),
     );
@@ -442,9 +491,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (problem != null) {
       _toast(problem);
     } else if (status == UpdateStatus.upToDate) {
-      _toast(_updates.info == null
-          ? 'No update information is available right now.'
-          : 'You have the latest version.');
+      _toast(
+        _updates.info == null
+            ? 'No update information is available right now.'
+            : 'You have the latest version.',
+      );
     } else {
       await _showUpdateIfNeeded();
     }
@@ -452,174 +503,212 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   // ── Plans, help, support, AI key, admin ─────────────────────────────
   void _openPlans() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => PlansScreen(
-        subscription: _subscription,
-        coach: _coach,
-        proRequests: _proRequests,
-        onBack: () => Navigator.of(ctx).pop(),
-        onUpgrade: () => _requirePremium(),
-        onCancel: _cancelPremium,
-        onOpenCoach: () => _backToTab(FormaBottomNav.coachIndex),
-        onOpenFaq: _openFaq,
-        onOpenSupport: _openSupport,
-        onOpenAiKey: _openAiKey,
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => PlansScreen(
+          subscription: _subscription,
+          coach: _coach,
+          proRequests: _proRequests,
+          onBack: () => Navigator.of(ctx).pop(),
+          onUpgrade: () => _requirePremium(),
+          // "Switch back to Free" needs a self-service endpoint the API does
+          // not have: only offered when the server says it can.
+          onCancel: _subscription.info.canSubscribe ? _cancelPremium : null,
+          onOpenCoach: () => _backToTab(FormaBottomNav.coachIndex),
+          onOpenFaq: _openFaq,
+          onOpenSupport: _openSupport,
+          onOpenAiKey: _openAiKey,
+        ),
       ),
-    ));
+    );
   }
 
   void _openFaq() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => FaqScreen(
-        onBack: () => Navigator.of(ctx).pop(),
-        onContactSupport: _openSupport,
-        onOpenPlans: _openPlans,
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => FaqScreen(
+          onBack: () => Navigator.of(ctx).pop(),
+          onContactSupport: _openSupport,
+          onOpenPlans: _openPlans,
+          loader: _s.faq.load,
+        ),
       ),
-    ));
+    );
   }
 
   void _openSupport() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => SupportScreen(
-        controller: _support,
-        onBack: () => Navigator.of(ctx).pop(),
-        onOpenFaq: _openFaq,
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => SupportScreen(
+          controller: _support,
+          onBack: () => Navigator.of(ctx).pop(),
+          onOpenFaq: _openFaq,
+        ),
       ),
-    ));
+    );
   }
 
   /// The user's own Gemini key. It goes to the server only; the app never
   /// keeps it. The allowance line is refreshed after a change.
   void _openAiKey() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => AiKeyScreen(
-        onLoad: _s.aiKey.status,
-        onSave: (k) async {
-          final r = await _s.aiKey.save(k);
-          unawaited(_coach.refreshUsage());
-          return r;
-        },
-        onRemove: () async {
-          final r = await _s.aiKey.remove();
-          unawaited(_coach.refreshUsage());
-          return r;
-        },
-        onBack: () => Navigator.of(ctx).pop(),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => AiKeyScreen(
+          onLoad: _s.aiKey.status,
+          onSave: (k) async {
+            final r = await _s.aiKey.save(k);
+            unawaited(_coach.refreshUsage());
+            return r;
+          },
+          onRemove: () async {
+            final r = await _s.aiKey.remove();
+            unawaited(_coach.refreshUsage());
+            return r;
+          },
+          onBack: () => Navigator.of(ctx).pop(),
+        ),
       ),
-    ));
+    );
+  }
+
+  /// Shows the Admin entry only to users the server accepts as administrators.
+  /// (The server authorises every admin call anyway.)
+  Future<void> _probeAdmin() async {
+    final repo = _s.features.admin;
+    if (repo.isMock) return; // demo: FeatureFlags.showAdminEntry decides
+    final ok = await repo.isAdmin();
+    if (mounted && ok != _isAdmin) setState(() => _isAdmin = ok);
   }
 
   void _openAdmin() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => AdminDashboardScreen(
-        controller: _admin,
-        onBack: () => Navigator.of(ctx).pop(),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => AdminDashboardScreen(
+          controller: _admin,
+          onBack: () => Navigator.of(ctx).pop(),
+        ),
       ),
-    ));
+    );
   }
 
   /// One-tap coach questions answered on the phone from data the app already
   /// has (no AI call, no allowance used).
   List<CoachShortcut> _coachShortcuts() => [
-        CoachShortcut(
-          label: 'My workout plan',
-          intro: 'Here is your current workout plan.',
-          emptyText:
-              'You do not have a workout plan yet. Open Workouts to create one.',
-          build: () {
-            final r = AiWorkoutPlanReply.fromPlan(_plan.plan);
-            return r.isEmpty ? null : r;
-          },
-        ),
-        CoachShortcut(
-          label: 'My daily targets',
-          intro: 'These are your daily calorie and macro targets.',
-          emptyText:
-              'Your daily targets are not set yet. Finish your goal setup first.',
-          build: () {
-            final r = AiNutritionPlanReply.fromGoal(_nutrition.day.goal);
-            return r.isEmpty ? null : r;
-          },
-        ),
-      ];
+    CoachShortcut(
+      label: 'My workout plan',
+      intro: 'Here is your current workout plan.',
+      emptyText:
+          'You do not have a workout plan yet. Open Workouts to create one.',
+      build: () {
+        final r = AiWorkoutPlanReply.fromPlan(_plan.plan);
+        return r.isEmpty ? null : r;
+      },
+    ),
+    CoachShortcut(
+      label: 'My daily targets',
+      intro: 'These are your daily calorie and macro targets.',
+      emptyText:
+          'Your daily targets are not set yet. Finish your goal setup first.',
+      build: () {
+        final r = AiNutritionPlanReply.fromGoal(_nutrition.day.goal);
+        return r.isEmpty ? null : r;
+      },
+    ),
+  ];
 
   // ── Pages opened from Home / More ───────────────────────────────────
   void _openProfile() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => ListenableBuilder(
-        listenable: Listenable.merge([_plan, _subscription]),
-        builder: (_, _) => ProfileScreen(
-          user: _user,
-          levelAndGoal: _profile?.levelAndGoal ?? '',
-          streakDays: _plan.stats.streakDays,
-          workouts: _plan.stats.totalWorkouts,
-          subscription: _subscription.info,
-          onUpgrade: () => _requirePremium(),
-          onBack: () => Navigator.of(ctx).pop(),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => ListenableBuilder(
+          listenable: Listenable.merge([_plan, _subscription]),
+          builder: (_, _) => ProfileScreen(
+            user: _user,
+            levelAndGoal: _profile?.levelAndGoal ?? '',
+            streakDays: _plan.stats.streakDays,
+            workouts: _plan.stats.totalWorkouts,
+            subscription: _subscription.info,
+            onUpgrade: () => _requirePremium(),
+            onBack: () => Navigator.of(ctx).pop(),
+          ),
         ),
       ),
-    ));
+    );
   }
 
   void _openNutrition() {
     _nutrition.load();
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => NutritionScreen(
-        controller: _nutrition,
-        onRequirePremium: _requirePremium,
-        onBack: () => Navigator.of(ctx).pop(),
-        onSuggestDinner: () {
-          _backToTab(FormaBottomNav.coachIndex);
-          _coach.send('Suggest a dinner that fits my remaining macros today.');
-        },
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => NutritionScreen(
+          controller: _nutrition,
+          onRequirePremium: _requirePremium,
+          onBack: () => Navigator.of(ctx).pop(),
+          onSuggestDinner: () {
+            _backToTab(FormaBottomNav.coachIndex);
+            _coach.send(
+              'Suggest a dinner that fits my remaining macros today.',
+            );
+          },
+        ),
       ),
-    ));
+    );
   }
 
   void _openGroups() {
     _groups.load();
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => GroupsScreen(
-        controller: _groups,
-        onBack: () => Navigator.of(ctx).pop(),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => GroupsScreen(
+          controller: _groups,
+          onBack: () => Navigator.of(ctx).pop(),
+        ),
       ),
-    ));
+    );
   }
 
   void _openNotifications() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => NotificationsScreen(
-        controller: _reminders,
-        isPermissionGranted: _notifications.isPermitted,
-        onRequestPermission: _requestNotificationPermission,
-        onBack: () => Navigator.of(ctx).pop(),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => NotificationsScreen(
+          controller: _reminders,
+          isPermissionGranted: _notifications.isPermitted,
+          onRequestPermission: _requestNotificationPermission,
+          onBack: () => Navigator.of(ctx).pop(),
+        ),
       ),
-    ));
+    );
   }
 
   void _openGoalsPlan() {
     // The profile is only fetched online. If the start-up fetch failed, try
     // again now; the page updates itself when it arrives.
     if (_profile == null) unawaited(_loadProfile());
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => ListenableBuilder(
-        // Rebuilds when a recalculation refreshes the targets and the plan.
-        listenable:
-            Listenable.merge([_nutrition, _plan, _profileTick, _subscription]),
-        builder: (_, _) => GoalsPlanScreen(
-          // New state (fresh form values) when the profile first arrives.
-          key: ValueKey(_profile != null),
-          profile: _profile,
-          goal: _nutrition.day.goal,
-          onSaveTarget: _saveTargetWeight,
-          onRecalculate: _recalculatePlan,
-          subscription: _subscription.info,
-          onUpgrade: () => _requirePremium(),
-          onCancelPremium: _cancelPremium,
-          onBack: () => Navigator.of(ctx).pop(),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => ListenableBuilder(
+          // Rebuilds when a recalculation refreshes the targets and the plan.
+          listenable: Listenable.merge([
+            _nutrition,
+            _plan,
+            _profileTick,
+            _subscription,
+          ]),
+          builder: (_, _) => GoalsPlanScreen(
+            // New state (fresh form values) when the profile first arrives.
+            key: ValueKey(_profile != null),
+            profile: _profile,
+            goal: _nutrition.day.goal,
+            onSaveTarget: _saveTargetWeight,
+            onRecalculate: _recalculatePlan,
+            subscription: _subscription.info,
+            onUpgrade: () => _requirePremium(),
+            onCancelPremium: _cancelPremium,
+            onBack: () => Navigator.of(ctx).pop(),
+          ),
         ),
       ),
-    ));
+    );
   }
 
   Future<void> _saveTargetWeight(double? kg) async {
@@ -630,8 +719,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   /// Rebuilds the targets and the plan from new answers. The server replaces
   /// them in one transaction; then every controller reloads from it.
-  Future<void> _recalculatePlan(GoalType goal, int days,
-      ExperienceLevel experience, EquipmentAccess equipment) async {
+  Future<void> _recalculatePlan(
+    GoalType goal,
+    int days,
+    ExperienceLevel experience,
+    EquipmentAccess equipment,
+  ) async {
     final p = _profile;
     if (p == null) {
       throw const ApiException('Your profile has not loaded yet. Try again.');
@@ -639,21 +732,24 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _plan.flushPendingEdits();
     if (await _scope.sync.pendingCount() > 0) {
       throw const ApiException(
-          'Some changes are not synced yet. Connect to the internet, tap '
-          '"Sync now" in More, then try again.');
+        'Some changes are not synced yet. Connect to the internet, tap '
+        '"Sync now" in More, then try again.',
+      );
     }
-    await _s.profile.completeOnboarding(OnboardingRequest(
-      goal,
-      AboutYouData(
-        gender: p.gender,
-        birthDate: p.birthDate,
-        heightCm: p.heightCm,
-        weightKg: p.weightKg,
-        daysPerWeek: days,
-        experience: experience,
-        equipment: equipment,
+    await _s.profile.completeOnboarding(
+      OnboardingRequest(
+        goal,
+        AboutYouData(
+          gender: p.gender,
+          birthDate: p.birthDate,
+          heightCm: p.heightCm,
+          weightKg: p.weightKg,
+          daysPerWeek: days,
+          experience: experience,
+          equipment: equipment,
+        ),
       ),
-    ));
+    );
     await _loadProfile(); // first, so the screens rebuilt below see it
     await Future.wait([
       _plan.refreshFromServer(),
@@ -673,24 +769,28 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   /// A real page instead of a SnackBar for features that are not built yet.
   void _comingSoon(String title, IconData icon) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => ComingSoonScreen(
-        title: title,
-        icon: icon,
-        onBack: () => Navigator.of(ctx).pop(),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => ComingSoonScreen(
+          title: title,
+          icon: icon,
+          onBack: () => Navigator.of(ctx).pop(),
+        ),
       ),
-    ));
+    );
   }
 
   /// More > All changes saved: opens the sync details page.
   void _openSync() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => SyncScreen(
-        sync: _scope.sync,
-        onSyncNow: _syncNow,
-        onBack: () => Navigator.of(ctx).pop(),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => SyncScreen(
+          sync: _scope.sync,
+          onSyncNow: _syncNow,
+          onBack: () => Navigator.of(ctx).pop(),
+        ),
       ),
-    ));
+    );
   }
 
   /// "Sync now": try to send the queue and refresh from the server. Returns
@@ -719,18 +819,22 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Log out?'),
-        content: Text(unsynced > 0
-            ? '$unsynced change${unsynced == 1 ? '' : 's'} made offline '
-                'have not been sent yet and will be LOST if you log out. '
-                'Connect to the internet first to keep them.'
-            : 'You will need to log in again.'),
+        content: Text(
+          unsynced > 0
+              ? '$unsynced change${unsynced == 1 ? '' : 's'} made offline '
+                    'have not been sent yet and will be LOST if you log out. '
+                    'Connect to the internet first to keep them.'
+              : 'You will need to log in again.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Log out')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Log out'),
+          ),
         ],
       ),
     );
@@ -751,10 +855,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge(
-            [_plan, _nutrition, _progress, _scope.sync, _reminders, _subscription]),
-        builder: (_, _) => _buildTabs(),
-      );
+    listenable: Listenable.merge([
+      _plan,
+      _nutrition,
+      _progress,
+      _scope.sync,
+      _reminders,
+      _subscription,
+    ]),
+    builder: (_, _) => _buildTabs(),
+  );
 
   Widget _buildTabs() {
     final today = DateTime.now().weekday;
@@ -804,8 +914,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onRequirePremium: _requirePremium,
         reminder: nudge,
         onReminderAction: nudge == null ? null : () => _onReminderAction(nudge),
-        onReminderDismiss:
-            nudge == null ? null : () => _reminders.dismiss(nudge.kind),
+        onReminderDismiss: nudge == null
+            ? null
+            : () => _reminders.dismiss(nudge.kind),
         loadError: nutritionFailed ? _nutrition.error : null,
         syncNotice: sync.needsAttention ? sync.title : null,
         onRetry: _nutrition.load,
@@ -833,7 +944,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ),
       ProgressScreen(
         data: _progress.data,
-        loading: _progress.status == LoadStatus.idle ||
+        loading:
+            _progress.status == LoadStatus.idle ||
             _progress.status == LoadStatus.loading,
         error: _progress.status == LoadStatus.error ? _progress.error : null,
         onRetry: _progress.load,
@@ -858,8 +970,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onOpenPlans: _openPlans,
         onOpenFaq: _openFaq,
         onOpenSupport: _openSupport,
-        onCheckUpdates: platformSupportsApkUpdates ? _checkUpdatesManually : null,
-        onOpenAdmin: FeatureFlags.showAdminEntry ? _openAdmin : null,
+        onCheckUpdates: platformSupportsApkUpdates
+            ? _checkUpdatesManually
+            : null,
+        onOpenAdmin: (FeatureFlags.showAdminEntry || _isAdmin)
+            ? _openAdmin
+            : null,
         syncTitle: sync.title,
         syncDetail: sync.detail,
         onSyncNow: _openSync,
