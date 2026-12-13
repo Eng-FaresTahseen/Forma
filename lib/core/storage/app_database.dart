@@ -54,8 +54,9 @@ class AppDatabase {
   /// Changes of [owner] not yet sent to the server.
   Future<int> pendingCount(String owner) async {
     final db = await instance;
-    final r = await db
-        .rawQuery('SELECT COUNT(*) FROM outbox WHERE owner = ?', [owner]);
+    final r = await db.rawQuery('SELECT COUNT(*) FROM outbox WHERE owner = ?', [
+      owner,
+    ]);
     return Sqflite.firstIntValue(r) ?? 0;
   }
 
