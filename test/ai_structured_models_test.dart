@@ -6,39 +6,82 @@ import 'package:forma/models/workout_models.dart';
 
 void main() {
   group('AiFoodAnalysisReply', () {
-    test('is built from the real estimate answer and recomputes kcal 4/4/9', () {
-      final e = MealEstimate.fromJson({
-        'name': 'Chicken and rice', 'proteinG': 40, 'carbsG': 60, 'fatG': 10,
-        'confidence': 'low', 'note': 'Portion is a guess.',
-      });
-      final r = AiFoodAnalysisReply.fromEstimate(e);
-      expect(r.name, 'Chicken and rice');
-      expect(r.kcal, 40 * 4 + 60 * 4 + 10 * 9);
-      expect(r.isLowConfidence, true);
-      expect(r.toFood().carbsG, 60);
-    });
+    test(
+      'is built from the real estimate answer and recomputes kcal 4/4/9',
+      () {
+        final e = MealEstimate.fromJson({
+          'name': 'Chicken and rice',
+          'proteinG': 40,
+          'carbsG': 60,
+          'fatG': 10,
+          'confidence': 'low',
+          'note': 'Portion is a guess.',
+        });
+        final r = AiFoodAnalysisReply.fromEstimate(e);
+        expect(r.name, 'Chicken and rice');
+        expect(r.kcal, 40 * 4 + 60 * 4 + 10 * 9);
+        expect(r.isLowConfidence, true);
+        expect(r.toFood().carbsG, 60);
+      },
+    );
   });
 
   group('AiNutritionPlanReply', () {
     test('is built from the goal; calories come from the grams', () {
-      const g = NutritionGoal(proteinG: 170, carbsG: 260, fatG: 72, waterMl: 2500);
+      const g = NutritionGoal(
+        proteinG: 170,
+        carbsG: 260,
+        fatG: 72,
+        waterMl: 2500,
+      );
       final r = AiNutritionPlanReply.fromGoal(g);
       expect(r.calories, 170 * 4 + 260 * 4 + 72 * 9);
       expect(r.waterMl, 2500);
       expect(r.isEmpty, false);
     });
-    test('an empty goal is reported empty (the coach says there is no plan yet)', () {
-      expect(AiNutritionPlanReply.fromGoal(NutritionGoal.empty).isEmpty, true);
-    });
+    test(
+      'an empty goal is reported empty (the coach says there is no plan yet)',
+      () {
+        expect(
+          AiNutritionPlanReply.fromGoal(NutritionGoal.empty).isEmpty,
+          true,
+        );
+      },
+    );
   });
 
   group('AiWorkoutPlanReply', () {
-    const bench = ExerciseDef('bench', 'Barbell Bench Press', MuscleGroup.chest, Equipment.barbell, compound: true);
-    const squat = ExerciseDef('squat', 'Barbell Squat', MuscleGroup.quads, Equipment.barbell, compound: true);
-    final plan = WorkoutPlan(name: 'Push / Legs', exercises: [
-      PlannedExercise(id: 'b', exercise: bench, day: 3, sets: const [PlannedSet(8, 60), PlannedSet(8, 60)]),
-      PlannedExercise(id: 's', exercise: squat, day: 1, sets: const [PlannedSet(5, 100)]),
-    ]);
+    const bench = ExerciseDef(
+      'bench',
+      'Barbell Bench Press',
+      MuscleGroup.chest,
+      Equipment.barbell,
+      compound: true,
+    );
+    const squat = ExerciseDef(
+      'squat',
+      'Barbell Squat',
+      MuscleGroup.quads,
+      Equipment.barbell,
+      compound: true,
+    );
+    final plan = WorkoutPlan(
+      name: 'Push / Legs',
+      exercises: [
+        PlannedExercise(
+          id: 'b',
+          exercise: bench,
+          day: 3,
+          sets: const [PlannedSet(8, 60), PlannedSet(8, 60)],
+        ),
+        PlannedExercise(
+          id: 's',
+          exercise: squat,
+          day: 1,
+          sets: const [PlannedSet(5, 100)],
+        ),
+      ],
+    );
 
     test('groups exercises by weekday, Monday first, skipping rest days', () {
       final r = AiWorkoutPlanReply.fromPlan(plan);
@@ -65,16 +108,28 @@ void main() {
 
   group('ChatMessage / AiUsage additions', () {
     test('a card is not saved with the chat, only its text is', () {
-      const m = ChatMessage('Here is your plan', isUser: false,
-          structured: AiNutritionPlanReply(title: 't', proteinG: 1, carbsG: 1, fatG: 1));
+      const m = ChatMessage(
+        'Here is your plan',
+        isUser: false,
+        structured: AiNutritionPlanReply(
+          title: 't',
+          proteinG: 1,
+          carbsG: 1,
+          fatG: 1,
+        ),
+      );
       final back = ChatMessage.fromJson(m.toJson());
       expect(back.text, 'Here is your plan');
       expect(back.structured, isNull);
     });
     test('usage counters are read from GET /api/coach/usage', () {
       final u = AiUsage.fromJson({
-        'plan': 'free', 'tokensUsed': 15000, 'tokensLimit': 60000,
-        'requestsUsed': 6, 'requestsLimit': 30, 'percentLeft': 75,
+        'plan': 'free',
+        'tokensUsed': 15000,
+        'tokensLimit': 60000,
+        'requestsUsed': 6,
+        'requestsLimit': 30,
+        'percentLeft': 75,
       });
       expect(u.hasCounters, true);
       expect(u.tokensLimit, 60000);
