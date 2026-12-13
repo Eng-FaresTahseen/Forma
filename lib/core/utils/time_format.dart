@@ -8,15 +8,29 @@ String formatWhen(DateTime when, {DateTime? now}) {
   final sameDay =
       when.year == n.year && when.month == n.month && when.day == n.day;
   if (sameDay || diff.inHours < 12) return '${diff.inHours} h ago';
-  final yesterday = DateTime(n.year, n.month, n.day).subtract(const Duration(days: 1));
+  final yesterday = DateTime(
+    n.year,
+    n.month,
+    n.day,
+  ).subtract(const Duration(days: 1));
   if (when.year == yesterday.year &&
       when.month == yesterday.month &&
       when.day == yesterday.day) {
     return 'Yesterday';
   }
   const m = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   final base = '${m[when.month - 1]} ${when.day}';
   return when.year == n.year ? base : '$base, ${when.year}';
@@ -41,8 +55,18 @@ String formatCount(int v) {
 /// end of a subscription).
 String formatDate(DateTime d) {
   const m = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   return '${m[d.month - 1]} ${d.day}, ${d.year}';
 }
