@@ -48,8 +48,11 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     _shown = n;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
-        _scroll.animateTo(_scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
       }
     });
   }
@@ -69,21 +72,28 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
         content: const Text('The user will not be able to reply any more.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Close')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Close'),
+          ),
         ],
       ),
     );
     if (ok != true) return;
     final closed = await _t.close();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(closed
-            ? 'Conversation closed.'
-            : (_t.error ?? 'Could not close it. Please try again.'))));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          closed
+              ? 'Conversation closed.'
+              : (_t.error ?? 'Could not close it. Please try again.'),
+        ),
+      ),
+    );
   }
 
   @override
@@ -106,18 +116,22 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                     ? IconButton(
                         tooltip: 'Close conversation',
                         onPressed: _t.closing ? null : _confirmClose,
-                        icon: const Icon(Icons.check_circle_outline_rounded,
-                            color: AppColors.textMuted),
+                        icon: const Icon(
+                          Icons.check_circle_outline_rounded,
+                          color: AppColors.textMuted,
+                        ),
                       )
                     : null,
               ),
               if (_t.isAdminView && ticket.userName.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Text('${ticket.userName} · ${ticket.userEmail}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: formaText(13, FontWeight.w500, AppColors.textMuted)),
+                  child: Text(
+                    '${ticket.userName} · ${ticket.userEmail}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: formaText(13, FontWeight.w500, AppColors.textMuted),
+                  ),
                 ),
               if (_t.error != null && _t.hasFailed)
                 Padding(
@@ -126,15 +140,17 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                 ),
               if (_t.refreshing)
                 const LinearProgressIndicator(
-                    minHeight: 2,
-                    color: AppColors.primary,
-                    backgroundColor: Colors.transparent),
+                  minHeight: 2,
+                  color: AppColors.primary,
+                  backgroundColor: Colors.transparent,
+                ),
               Expanded(
                 child: msgs.isEmpty
                     ? const FormaEmptyState(
                         icon: Icons.chat_bubble_outline_rounded,
                         title: 'No messages yet',
-                        message: 'Write the first message below.')
+                        message: 'Write the first message below.',
+                      )
                     : RefreshIndicator(
                         color: AppColors.primary,
                         backgroundColor: AppColors.surface,
@@ -156,12 +172,13 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                               sender: mine
                                   ? null
                                   : (m.fromAdmin
-                                      ? 'Forma support'
-                                      : (ticket.userName.isEmpty
-                                          ? 'User'
-                                          : ticket.userName)),
-                              caption:
-                                  m.pending ? 'Sending...' : formatWhen(m.sentAt),
+                                        ? 'Forma support'
+                                        : (ticket.userName.isEmpty
+                                              ? 'User'
+                                              : ticket.userName)),
+                              caption: m.pending
+                                  ? 'Sending...'
+                                  : formatWhen(m.sentAt),
                               onRetry: m.failed ? () => _t.retry(m.id) : null,
                             );
                           },
@@ -175,15 +192,21 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
-                        const Icon(Icons.lock_outline_rounded,
-                            size: 18, color: AppColors.textMuted),
+                        const Icon(
+                          Icons.lock_outline_rounded,
+                          size: 18,
+                          color: AppColors.textMuted,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                              _t.isAdminView
-                                  ? 'This conversation is closed.'
-                                  : 'This conversation is closed. Start a new one if you still need help.',
-                              style: formaText(14, FontWeight.w500, AppColors.textMuted)),
+                            _t.isAdminView ? 'This conversation is closed.' : 'This conversation is closed. Start a new one if you still need help.',
+                            style: formaText(
+                              14,
+                              FontWeight.w500,
+                              AppColors.textMuted,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -191,7 +214,12 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                 )
               else
                 Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, keyboardOpen ? 8 : 16),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    0,
+                    16,
+                    keyboardOpen ? 8 : 16,
+                  ),
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(22, 6, 6, 6),
                     decoration: BoxDecoration(
@@ -208,13 +236,20 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                             maxLines: 4,
                             maxLength: 2000,
                             textCapitalization: TextCapitalization.sentences,
-                            style: formaText(16, FontWeight.w500, AppColors.textPrimary),
+                            style: formaText(
+                              16,
+                              FontWeight.w500,
+                              AppColors.textPrimary,
+                            ),
                             decoration: InputDecoration(
                               hintText: _t.isAdminView
                                   ? 'Reply to the user...'
                                   : 'Write a message...',
-                              hintStyle:
-                                  formaText(16, FontWeight.w400, AppColors.textMuted),
+                              hintStyle: formaText(
+                                16,
+                                FontWeight.w400,
+                                AppColors.textMuted,
+                              ),
                               border: InputBorder.none,
                               counterText: '',
                             ),
@@ -229,8 +264,11 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                             child: const SizedBox(
                               width: 52,
                               height: 52,
-                              child: Icon(Icons.chevron_right_rounded,
-                                  color: AppColors.onPrimary, size: 30),
+                              child: Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppColors.onPrimary,
+                                size: 30,
+                              ),
                             ),
                           ),
                         ),
@@ -248,7 +286,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
 
 /// Colour for a ticket status tag, shared by the user and admin lists.
 Color ticketStatusColor(TicketStatus s) => switch (s) {
-      TicketStatus.open => AppColors.warning,
-      TicketStatus.answered => AppColors.primary,
-      TicketStatus.closed => AppColors.textMuted,
-    };
+  TicketStatus.open => AppColors.warning,
+  TicketStatus.answered => AppColors.primary,
+  TicketStatus.closed => AppColors.textMuted,
+};
