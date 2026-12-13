@@ -16,8 +16,8 @@ import 'app_services.dart';
 /// that sends it. The shell creates it on entry and disposes it on exit.
 class UserScope {
   UserScope(AppServices services, UserModel user)
-      : kv = KvStore(services.database, user.id),
-        sync = SyncEngine(Outbox(services.database, user.id)) {
+    : kv = KvStore(services.database, user.id),
+      sync = SyncEngine(Outbox(services.database, user.id)) {
     workoutStore = WorkoutLocalStore(kv);
     nutritionStore = NutritionLocalStore(kv);
     progressStore = ProgressLocalStore(kv);
