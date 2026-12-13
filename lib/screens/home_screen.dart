@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/utils/reminders.dart';
 import '../core/widgets/forma_ui.dart';
@@ -34,6 +36,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback? onOpenNutrition;
   final VoidCallback? onWaterTap;
   final VoidCallback? onBurnedTap;
+
   /// Saves a food (API). Throws on failure (the sheet shows the message).
   final Future<void> Function(NewFood food)? onAddFood;
 
@@ -43,7 +46,7 @@ class HomeScreen extends StatefulWidget {
   /// Premium: AI estimate from a photo, and the check run when the image icon
   /// is tapped (shows the subscription popup to Free users).
   final Future<MealEstimate> Function(String imageBase64, String description)?
-      onEstimateMealPhoto;
+  onEstimateMealPhoto;
   final Future<bool> Function()? onRequirePremium;
 
   /// A reminder card (water / workout) shown under the greeting, or null.
@@ -140,11 +143,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openAddFood() async {
     final save = widget.onAddFood;
     if (save == null) return;
-    final saved = await showAddFoodSheet(context,
-        onSave: save,
-        onEstimate: widget.onEstimateMeal,
-        onEstimatePhoto: widget.onEstimateMealPhoto,
-        onRequirePremium: widget.onRequirePremium);
+    final saved = await showAddFoodSheet(
+      context,
+      onSave: save,
+      onEstimate: widget.onEstimateMeal,
+      onEstimatePhoto: widget.onEstimateMealPhoto,
+      onRequirePremium: widget.onRequirePremium,
+    );
     if (!saved || !mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Food added')));
@@ -164,26 +169,37 @@ class _HomeScreenState extends State<HomeScreen> {
     final base = formaText(16, FontWeight.w400, AppColors.textPrimary, h: 1.4);
     if (widget.insight != null) return Text(widget.insight!, style: base);
     if (widget.proteinTarget <= 0) {
-      return Text('Log your first meal and I will track your protein.',
-          style: base);
+      return Text(
+        'Log your first meal and I will track your protein.',
+        style: base,
+      );
     }
     final gap = (widget.proteinTarget - _protein).round();
     if (gap <= 0) {
       return Text('Great job! You hit your protein target today.', style: base);
     }
-    return Text.rich(TextSpan(style: base, children: [
-      const TextSpan(text: "You're making progress! You're still "),
+    return Text.rich(
       TextSpan(
-          text: '$gap g',
-          style: formaText(16, FontWeight.w800, AppColors.primary, h: 1.4)),
-      const TextSpan(text: ' away from your daily protein target.'),
-    ]));
+        style: base,
+        children: [
+          const TextSpan(text: "You're making progress! You're still "),
+          TextSpan(
+            text: '$gap g',
+            style: formaText(16, FontWeight.w800, AppColors.primary, h: 1.4),
+          ),
+          const TextSpan(text: ' away from your daily protein target.'),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return FormaScaffold(
-      bottom: FormaBottomNav(currentIndex: widget.navIndex, onTap: widget.onNavTap),
+      bottom: FormaBottomNav(
+        currentIndex: widget.navIndex,
+        onTap: widget.onNavTap,
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
         children: [
@@ -192,47 +208,70 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               const FormaLogo(size: 34),
               const SizedBox(width: 10),
-              Text('FORMA',
-                  style: formaText(26, FontWeight.w800, AppColors.primary,
-                      ls: 1.2)),
+              Text(
+                'FORMA',
+                style: formaText(
+                  26,
+                  FontWeight.w800,
+                  AppColors.primary,
+                  ls: 1.2,
+                ),
+              ),
               const Spacer(),
               FormaAvatar(
-                  initials: widget.user.initials,
-                  image: widget.avatar,
-                  ring: true,
-                  onTap: widget.onProfileTap),
+                initials: widget.user.initials,
+                image: widget.avatar,
+                ring: true,
+                onTap: widget.onProfileTap,
+              ),
             ],
           ),
           const SizedBox(height: 14),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text('$_greeting, ${widget.user.firstName}!',
-                style: formaText(42, FontWeight.w800, AppColors.textPrimary,
-                    ls: -1)),
+            child: Text(
+              '$_greeting, ${widget.user.firstName}!',
+              style: formaText(
+                42,
+                FontWeight.w800,
+                AppColors.textPrimary,
+                ls: -1,
+              ),
+            ),
           ),
           const SizedBox(height: 2),
-          Text('Ready to reach your goals?',
-              style: formaText(18, FontWeight.w400, AppColors.textMuted)),
+          Text(
+            'Ready to reach your goals?',
+            style: formaText(18, FontWeight.w400, AppColors.textMuted),
+          ),
           const SizedBox(height: 20),
 
           if (widget.syncNotice != null) ...[
-            Row(children: [
-              const Icon(Icons.cloud_off_rounded,
-                  size: 16, color: AppColors.warning),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: Text(widget.syncNotice!,
-                      style: formaText(
-                          13, FontWeight.w600, AppColors.warning))),
-            ]),
+            Row(
+              children: [
+                const Icon(
+                  Icons.cloud_off_rounded,
+                  size: 16,
+                  color: AppColors.warning,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    widget.syncNotice!,
+                    style: formaText(13, FontWeight.w600, AppColors.warning),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 14),
           ],
 
           if (widget.loadError != null) ...[
             FormaRetryBanner(
-                message: widget.loadError!,
-                onRetry: widget.onRetry ?? () {}),
+              message: widget.loadError!,
+              onRetry: widget.onRetry ?? () {},
+            ),
             const SizedBox(height: 16),
           ],
 
@@ -256,8 +295,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.local_fire_department_rounded,
-                          color: AppColors.primary, size: 36),
+                      const Icon(
+                        Icons.local_fire_department_rounded,
+                        color: AppColors.primary,
+                        size: 36,
+                      ),
                       const SizedBox(width: 10),
                       Container(width: 1, height: 48, color: AppColors.border),
                       const SizedBox(width: 12),
@@ -265,23 +307,40 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Calories Consumed',
-                                style: formaText(
-                                    13, FontWeight.w500, AppColors.textMuted)),
+                            Text(
+                              'Calories Consumed',
+                              style: formaText(
+                                13,
+                                FontWeight.w500,
+                                AppColors.textMuted,
+                              ),
+                            ),
                             const SizedBox(height: 2),
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
-                              child: Text.rich(TextSpan(children: [
+                              child: Text.rich(
                                 TextSpan(
-                                    text: _n(_eaten),
-                                    style: formaText(30, FontWeight.w800,
-                                        AppColors.textPrimary)),
-                                TextSpan(
-                                    text: ' / ${_n(widget.calorieGoal)} kcal',
-                                    style: formaText(17, FontWeight.w500,
-                                        AppColors.textPrimary)),
-                              ])),
+                                  children: [
+                                    TextSpan(
+                                      text: _n(_eaten),
+                                      style: formaText(
+                                        30,
+                                        FontWeight.w800,
+                                        AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: ' / ${_n(widget.calorieGoal)} kcal',
+                                      style: formaText(
+                                        17,
+                                        FontWeight.w500,
+                                        AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -294,19 +353,31 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.primaryGlow,
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: Text('${_n(_remaining)} kcal',
-                                style: formaText(
-                                    14, FontWeight.w800, AppColors.primary)),
+                            child: Text(
+                              '${_n(_remaining)} kcal',
+                              style: formaText(
+                                14,
+                                FontWeight.w800,
+                                AppColors.primary,
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 4),
-                          Text('remaining',
-                              style: formaText(
-                                  13, FontWeight.w400, AppColors.textMuted)),
+                          Text(
+                            'remaining',
+                            style: formaText(
+                              13,
+                              FontWeight.w400,
+                              AppColors.textMuted,
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -318,8 +389,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       value: _ratio(_eaten, widget.calorieGoal).clamp(0.0, 1.0),
                       minHeight: 14,
                       backgroundColor: AppColors.track,
-                      valueColor:
-                          const AlwaysStoppedAnimation(AppColors.primary),
+                      valueColor: const AlwaysStoppedAnimation(
+                        AppColors.primary,
+                      ),
                     ),
                   ),
                 ],
@@ -332,8 +404,10 @@ class _HomeScreenState extends State<HomeScreen> {
           Row(
             children: [
               Expanded(
-                child: Text("Today's Nutrition",
-                    style: formaText(22, FontWeight.w800, AppColors.textPrimary)),
+                child: Text(
+                  "Today's Nutrition",
+                  style: formaText(22, FontWeight.w800, AppColors.textPrimary),
+                ),
               ),
               _AddFoodButton(onTap: _openAddFood),
             ],
@@ -343,16 +417,31 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                  child: _MacroCard(Icons.egg_alt_rounded, 'Protein', _protein,
-                      widget.proteinTarget)),
+                child: _MacroCard(
+                  Icons.egg_alt_rounded,
+                  'Protein',
+                  _protein,
+                  widget.proteinTarget,
+                ),
+              ),
               const SizedBox(width: 10),
               Expanded(
-                  child: _MacroCard(Icons.grass_rounded, 'Carbs', _carbs,
-                      widget.carbsTarget)),
+                child: _MacroCard(
+                  Icons.grass_rounded,
+                  'Carbs',
+                  _carbs,
+                  widget.carbsTarget,
+                ),
+              ),
               const SizedBox(width: 10),
               Expanded(
-                  child: _MacroCard(Icons.water_drop_rounded, 'Fats', _fat,
-                      widget.fatTarget)),
+                child: _MacroCard(
+                  Icons.water_drop_rounded,
+                  'Fats',
+                  _fat,
+                  widget.fatTarget,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 18),
@@ -369,17 +458,27 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.calendar_month_outlined,
-                              color: AppColors.primary, size: 22),
+                          const Icon(
+                            Icons.calendar_month_outlined,
+                            color: AppColors.primary,
+                            size: 22,
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text("Today's Workout",
-                                style: formaText(
-                                    16, FontWeight.w500, AppColors.textMuted)),
+                            child: Text(
+                              "Today's Workout",
+                              style: formaText(
+                                16,
+                                FontWeight.w500,
+                                AppColors.textMuted,
+                              ),
+                            ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 6),
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.primaryGlow,
                               borderRadius: BorderRadius.circular(14),
@@ -391,49 +490,77 @@ class _HomeScreenState extends State<HomeScreen> {
                                   width: 8,
                                   height: 8,
                                   decoration: const BoxDecoration(
-                                      color: AppColors.primary,
-                                      shape: BoxShape.circle),
+                                    color: AppColors.primary,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                    widget.workoutDone
-                                        ? 'Done'
-                                        : (widget.exerciseCount == 0
+                                  widget.workoutDone
+                                      ? 'Done'
+                                      : (widget.exerciseCount == 0
                                             ? 'Rest'
                                             : 'Upcoming'),
-                                    style: formaText(13, FontWeight.w700,
-                                        AppColors.primary)),
+                                  style: formaText(
+                                    13,
+                                    FontWeight.w700,
+                                    AppColors.primary,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Text(widget.workoutTitle,
-                          style: formaText(
-                              32, FontWeight.w800, AppColors.textPrimary,
-                              ls: -0.4)),
+                      Text(
+                        widget.workoutTitle,
+                        style: formaText(
+                          32,
+                          FontWeight.w800,
+                          AppColors.textPrimary,
+                          ls: -0.4,
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          const Icon(Icons.schedule_rounded,
-                              size: 18, color: AppColors.textMuted),
+                          const Icon(
+                            Icons.schedule_rounded,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
                           const SizedBox(width: 6),
-                          Text(widget.workoutMinutes == 0 ? '-- min' : '${widget.workoutMinutes} min',
-                              style: formaText(
-                                  15, FontWeight.w500, AppColors.textMuted)),
+                          Text(
+                            widget.workoutMinutes == 0
+                                ? '-- min'
+                                : '${widget.workoutMinutes} min',
+                            style: formaText(
+                              15,
+                              FontWeight.w500,
+                              AppColors.textMuted,
+                            ),
+                          ),
                           Container(
                             width: 1,
                             height: 18,
                             margin: const EdgeInsets.symmetric(horizontal: 14),
                             color: AppColors.border,
                           ),
-                          const Icon(Icons.fitness_center,
-                              size: 18, color: AppColors.textMuted),
+                          const Icon(
+                            Icons.fitness_center,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
                           const SizedBox(width: 6),
-                          Text('${widget.exerciseCount} Exercises',
-                              style: formaText(
-                                  15, FontWeight.w500, AppColors.textMuted)),
+                          Text(
+                            '${widget.exerciseCount} Exercises',
+                            style: formaText(
+                              15,
+                              FontWeight.w500,
+                              AppColors.textMuted,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 18),
@@ -441,12 +568,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         widthFactor: 0.74,
                         alignment: Alignment.centerLeft,
                         child: _StartButton(
-                            label: widget.exerciseCount == 0
-                                ? 'Plan workout'
-                                : (widget.workoutDone
+                          label: widget.exerciseCount == 0
+                              ? 'Plan workout'
+                              : (widget.workoutDone
                                     ? 'Train again'
                                     : 'Start Workout'),
-                            onTap: widget.onStartWorkout),
+                          onTap: widget.onStartWorkout,
+                        ),
                       ),
                     ],
                   ),
@@ -458,9 +586,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: IgnorePointer(
                     child: Transform.rotate(
                       angle: -0.55,
-                      child: Icon(Icons.fitness_center,
-                          size: 150,
-                          color: AppColors.textPrimary.withValues(alpha: 0.06)),
+                      child: Icon(
+                        Icons.fitness_center,
+                        size: 150,
+                        color: AppColors.textPrimary.withValues(alpha: 0.06),
+                      ),
                     ),
                   ),
                 ),
@@ -509,12 +639,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.auto_awesome,
-                              color: AppColors.primary, size: 22),
+                          const Icon(
+                            Icons.auto_awesome,
+                            color: AppColors.primary,
+                            size: 22,
+                          ),
                           const SizedBox(width: 8),
-                          Text('AI Coach',
-                              style: formaText(
-                                  19, FontWeight.w800, AppColors.primary)),
+                          Text(
+                            'AI Coach',
+                            style: formaText(
+                              19,
+                              FontWeight.w800,
+                              AppColors.primary,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -525,12 +663,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('Chat with your coach',
-                                style: formaText(
-                                    15, FontWeight.w800, AppColors.primary)),
+                            Text(
+                              'Chat with your coach',
+                              style: formaText(
+                                15,
+                                FontWeight.w800,
+                                AppColors.primary,
+                              ),
+                            ),
                             const SizedBox(width: 6),
-                            const Icon(Icons.arrow_forward_rounded,
-                                color: AppColors.primary, size: 18),
+                            const Icon(
+                              Icons.arrow_forward_rounded,
+                              color: AppColors.primary,
+                              size: 18,
+                            ),
                           ],
                         ),
                       ),
@@ -542,9 +688,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: 64,
                   height: 64,
                   decoration: const BoxDecoration(
-                      color: AppColors.primaryGlow, shape: BoxShape.circle),
-                  child: const Icon(Icons.smart_toy_rounded,
-                      color: AppColors.primary, size: 34),
+                    color: AppColors.primaryGlow,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.smart_toy_rounded,
+                    color: AppColors.primary,
+                    size: 34,
+                  ),
                 ),
               ],
             ),
@@ -574,10 +725,16 @@ class _AddFoodButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.add_rounded, size: 22, color: AppColors.onPrimary),
+              const Icon(
+                Icons.add_rounded,
+                size: 22,
+                color: AppColors.onPrimary,
+              ),
               const SizedBox(width: 6),
-              Text('Add Food',
-                  style: formaText(15, FontWeight.w800, AppColors.onPrimary)),
+              Text(
+                'Add Food',
+                style: formaText(15, FontWeight.w800, AppColors.onPrimary),
+              ),
             ],
           ),
         ),
@@ -606,9 +763,11 @@ class _MacroCard extends StatelessWidget {
               Icon(icon, color: AppColors.primary, size: 22),
               const SizedBox(width: 6),
               Flexible(
-                child: Text(label,
-                    overflow: TextOverflow.ellipsis,
-                    style: formaText(14, FontWeight.w500, AppColors.textMuted)),
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: formaText(14, FontWeight.w500, AppColors.textMuted),
+                ),
               ),
             ],
           ),
@@ -616,18 +775,30 @@ class _MacroCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text.rich(TextSpan(children: [
+            child: Text.rich(
               TextSpan(
-                  text: '${current.round()}',
-                  style: formaText(26, FontWeight.w800, AppColors.textPrimary)),
-              TextSpan(
-                  text: ' / ${target.round()} g',
-                  style: formaText(14, FontWeight.w500, AppColors.textMuted)),
-            ])),
+                children: [
+                  TextSpan(
+                    text: '${current.round()}',
+                    style: formaText(
+                      26,
+                      FontWeight.w800,
+                      AppColors.textPrimary,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' / ${target.round()} g',
+                    style: formaText(14, FontWeight.w500, AppColors.textMuted),
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 4),
-          Text('${(ratio * 100).round()}%',
-              style: formaText(15, FontWeight.w800, AppColors.primary)),
+          Text(
+            '${(ratio * 100).round()}%',
+            style: formaText(15, FontWeight.w800, AppColors.primary),
+          ),
           const SizedBox(height: 8),
           FormaProgressBar(ratio),
         ],
@@ -648,7 +819,10 @@ class _StartButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
         boxShadow: const [
           BoxShadow(
-              color: AppColors.primaryGlow, blurRadius: 22, offset: Offset(0, 8)),
+            color: AppColors.primaryGlow,
+            blurRadius: 22,
+            offset: Offset(0, 8),
+          ),
         ],
       ),
       child: Material(
@@ -664,12 +838,16 @@ class _StartButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.play_arrow_rounded,
-                      color: AppColors.onPrimary, size: 26),
+                  const Icon(
+                    Icons.play_arrow_rounded,
+                    color: AppColors.onPrimary,
+                    size: 26,
+                  ),
                   const SizedBox(width: 8),
-                  Text(label,
-                      style:
-                          formaText(16, FontWeight.w800, AppColors.onPrimary)),
+                  Text(
+                    label,
+                    style: formaText(16, FontWeight.w800, AppColors.onPrimary),
+                  ),
                 ],
               ),
             ),
@@ -713,27 +891,32 @@ class _InfoTile extends StatelessWidget {
                   Icon(icon, color: iconColor, size: 28),
                   const Spacer(),
                   if (onTap != null)
-                    const Icon(Icons.chevron_right_rounded,
-                        color: AppColors.textMuted, size: 22),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textMuted,
+                      size: 22,
+                    ),
                 ],
               ),
               const SizedBox(height: 10),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(label,
-                    maxLines: 1,
-                    style:
-                        formaText(14, FontWeight.w500, AppColors.textMuted)),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: formaText(14, FontWeight.w500, AppColors.textMuted),
+                ),
               ),
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(value,
-                    maxLines: 1,
-                    style:
-                        formaText(22, FontWeight.w800, AppColors.textPrimary)),
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  style: formaText(22, FontWeight.w800, AppColors.textPrimary),
+                ),
               ),
             ],
           ),
@@ -763,24 +946,30 @@ class _BurnedSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final net = eaten - burned;
     Widget row(String label, String value, {bool strong = false}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(label,
-                    style: formaText(
-                        16,
-                        strong ? FontWeight.w800 : FontWeight.w500,
-                        strong ? AppColors.textPrimary : AppColors.textMuted)),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: formaText(
+                16,
+                strong ? FontWeight.w800 : FontWeight.w500,
+                strong ? AppColors.textPrimary : AppColors.textMuted,
               ),
-              Text('$value kcal',
-                  style: formaText(
-                      18,
-                      FontWeight.w800,
-                      strong ? AppColors.primary : AppColors.textPrimary)),
-            ],
+            ),
           ),
-        );
+          Text(
+            '$value kcal',
+            style: formaText(
+              18,
+              FontWeight.w800,
+              strong ? AppColors.primary : AppColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -800,18 +989,24 @@ class _BurnedSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                    color: AppColors.track,
-                    borderRadius: BorderRadius.circular(2)),
+                  color: AppColors.track,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
             const SizedBox(height: 18),
             Row(
               children: [
-                const Icon(Icons.local_fire_department_rounded,
-                    color: AppColors.primary, size: 28),
+                const Icon(
+                  Icons.local_fire_department_rounded,
+                  color: AppColors.primary,
+                  size: 28,
+                ),
                 const SizedBox(width: 10),
-                Text('Calories today',
-                    style: formaText(24, FontWeight.w800, AppColors.textPrimary)),
+                Text(
+                  'Calories today',
+                  style: formaText(24, FontWeight.w800, AppColors.textPrimary),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -821,10 +1016,16 @@ class _BurnedSheet extends StatelessWidget {
             row('Net', _n(net), strong: true),
             const SizedBox(height: 6),
             Text(
-                burned == 0
-                    ? 'Finish a workout and the calories you burn will show here.'
-                    : 'Net = eaten minus burned. Your daily goal already accounts for your normal activity.',
-                style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.4)),
+              burned == 0
+                  ? 'Finish a workout and the calories you burn will show here.'
+                  : 'Net = eaten minus burned. Your daily goal already accounts for your normal activity.',
+              style: formaText(
+                14,
+                FontWeight.w400,
+                AppColors.textMuted,
+                h: 1.4,
+              ),
+            ),
           ],
         ),
       ),
@@ -852,24 +1053,39 @@ class _ReminderBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(isWater ? Icons.water_drop_rounded : Icons.fitness_center,
-              color: color, size: 26),
+          Icon(
+            isWater ? Icons.water_drop_rounded : Icons.fitness_center,
+            color: color,
+            size: 26,
+          ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(nudge.message,
-                style: formaText(14, FontWeight.w600, AppColors.textPrimary, h: 1.3)),
+            child: Text(
+              nudge.message,
+              style: formaText(
+                14,
+                FontWeight.w600,
+                AppColors.textPrimary,
+                h: 1.3,
+              ),
+            ),
           ),
           const SizedBox(width: 8),
           TextButton(
             onPressed: onAction,
-            child: Text(nudge.actionLabel,
-                style: formaText(15, FontWeight.w800, color)),
+            child: Text(
+              nudge.actionLabel,
+              style: formaText(15, FontWeight.w800, color),
+            ),
           ),
           IconButton(
             tooltip: 'Remind me later',
             onPressed: onDismiss,
-            icon: const Icon(Icons.close_rounded,
-                size: 20, color: AppColors.textMuted),
+            icon: const Icon(
+              Icons.close_rounded,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
           ),
         ],
       ),
