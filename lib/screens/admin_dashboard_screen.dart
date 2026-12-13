@@ -14,7 +14,11 @@ import 'admin_support_screen.dart';
 class AdminDashboardScreen extends StatefulWidget {
   final AdminController controller;
   final VoidCallback? onBack;
-  const AdminDashboardScreen({super.key, required this.controller, this.onBack});
+  const AdminDashboardScreen({
+    super.key,
+    required this.controller,
+    this.onBack,
+  });
 
   @override
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
@@ -60,54 +64,70 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         Row(
                           children: [
                             Expanded(
-                                child: FormaStatTile(
-                                    label: 'Open chats',
-                                    value: '${d.openTickets}')),
+                              child: FormaStatTile(
+                                label: 'Open chats',
+                                value: '${d.openTickets}',
+                              ),
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
-                                child: FormaStatTile(
-                                    label: 'Need a reply',
-                                    value: '${d.awaitingReply}',
-                                    valueColor: d.awaitingReply > 0
-                                        ? AppColors.warning
-                                        : AppColors.primary)),
+                              child: FormaStatTile(
+                                label: 'Need a reply',
+                                value: '${d.awaitingReply}',
+                                valueColor: d.awaitingReply > 0
+                                    ? AppColors.warning
+                                    : AppColors.primary,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 12),
                         Row(
                           children: [
                             Expanded(
-                                child: FormaStatTile(
-                                    label: 'Subscribers',
-                                    value: '${d.activeSubscribers}')),
+                              child: FormaStatTile(
+                                label: 'Subscribers',
+                                value: '${d.activeSubscribers}',
+                              ),
+                            ),
                             const SizedBox(width: 12),
                             Expanded(
-                                child: FormaStatTile(
-                                    label: 'Pending requests',
-                                    value: '${d.pendingRequests}',
-                                    valueColor: d.pendingRequests > 0
-                                        ? AppColors.warning
-                                        : AppColors.primary)),
+                              child: FormaStatTile(
+                                label: 'Pending requests',
+                                value: '${d.pendingRequests}',
+                                valueColor: d.pendingRequests > 0
+                                    ? AppColors.warning
+                                    : AppColors.primary,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 22),
                         const FormaSectionLabel('Manage'),
                         const SizedBox(height: 10),
                         FormaMenuTile(
-                            icon: Icons.forum_outlined,
-                            title: 'Support inbox',
-                            subtitle: '${d.awaitingReply} waiting for a reply',
-                            onTap: () => _push((ctx) => AdminSupportScreen(
-                                controller: _c,
-                                onBack: () => Navigator.of(ctx).pop()))),
+                          icon: Icons.forum_outlined,
+                          title: 'Support inbox',
+                          subtitle: '${d.awaitingReply} waiting for a reply',
+                          onTap: () => _push(
+                            (ctx) => AdminSupportScreen(
+                              controller: _c,
+                              onBack: () => Navigator.of(ctx).pop(),
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         FormaMenuTile(
-                            icon: Icons.workspace_premium_rounded,
-                            title: 'Subscriptions',
-                            subtitle: '${d.pendingRequests} pending requests',
-                            onTap: () => _push((ctx) => AdminSubscriptionsScreen(
-                                controller: _c,
-                                onBack: () => Navigator.of(ctx).pop()))),
+                          icon: Icons.workspace_premium_rounded,
+                          title: 'Subscriptions',
+                          subtitle: '${d.pendingRequests} pending requests',
+                          onTap: () => _push(
+                            (ctx) => AdminSubscriptionsScreen(
+                              controller: _c,
+                              onBack: () => Navigator.of(ctx).pop(),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
