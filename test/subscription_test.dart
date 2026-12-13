@@ -34,7 +34,8 @@ void main() {
 
     test('survives a round trip through the phone cache', () {
       final i = SubscriptionInfo.fromJson(
-          const SubscriptionInfo(premium: true, priceGbp: 5.5).toJson());
+        const SubscriptionInfo(premium: true, priceGbp: 5.5).toJson(),
+      );
       expect(i.premium, true);
       expect(i.priceGbp, 5.5);
     });
@@ -42,16 +43,21 @@ void main() {
 
   group('ChatMessage photo flag', () {
     test('is saved as hadPhoto, but the picture itself is not', () {
-      final json = const ChatMessage('Photo of my meal', isUser: true, hadPhoto: true)
-          .toJson();
+      final json = const ChatMessage(
+        'Photo of my meal',
+        isUser: true,
+        hadPhoto: true,
+      ).toJson();
       expect(json['hadPhoto'], true);
       expect(ChatMessage.fromJson(json).hadPhoto, true);
       expect(ChatMessage.fromJson(json).photo, isNull);
     });
 
     test('is left out of the saved chat when there was no photo', () {
-      expect(const ChatMessage('Hi', isUser: true).toJson().containsKey('hadPhoto'),
-          false);
+      expect(
+        const ChatMessage('Hi', isUser: true).toJson().containsKey('hadPhoto'),
+        false,
+      );
     });
   });
 }
