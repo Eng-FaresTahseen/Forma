@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/sync/sync_engine.dart';
 import '../core/sync/sync_status.dart';
 import '../core/theme/app_colors.dart';
@@ -54,10 +55,11 @@ class _SyncScreenState extends State<SyncScreen> {
           final icon = busy
               ? Icons.sync_rounded
               : status.needsAttention
-                  ? Icons.cloud_off_rounded
-                  : Icons.check_circle_rounded;
-          final color =
-              status.needsAttention ? AppColors.danger : AppColors.primary;
+              ? Icons.cloud_off_rounded
+              : Icons.check_circle_rounded;
+          final color = status.needsAttention
+              ? AppColors.danger
+              : AppColors.primary;
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -70,9 +72,14 @@ class _SyncScreenState extends State<SyncScreen> {
                   ),
                   Expanded(
                     child: Center(
-                      child: Text('Sync',
-                          style: formaText(
-                              20, FontWeight.w800, AppColors.textPrimary)),
+                      child: Text(
+                        'Sync',
+                        style: formaText(
+                          20,
+                          FontWeight.w800,
+                          AppColors.textPrimary,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 48),
@@ -89,14 +96,24 @@ class _SyncScreenState extends State<SyncScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(busy ? 'Syncing...' : status.title,
-                              style: formaText(
-                                  18, FontWeight.w800, AppColors.textPrimary)),
+                          Text(
+                            busy ? 'Syncing...' : status.title,
+                            style: formaText(
+                              18,
+                              FontWeight.w800,
+                              AppColors.textPrimary,
+                            ),
+                          ),
                           const SizedBox(height: 2),
-                          Text(status.detail,
-                              style: formaText(
-                                  14, FontWeight.w400, AppColors.textMuted,
-                                  h: 1.35)),
+                          Text(
+                            status.detail,
+                            style: formaText(
+                              14,
+                              FontWeight.w400,
+                              AppColors.textMuted,
+                              h: 1.35,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -108,12 +125,16 @@ class _SyncScreenState extends State<SyncScreen> {
                 children: [
                   Expanded(
                     child: FormaStatTile(
-                        label: 'WAITING', value: '${s.pending}'),
+                      label: 'WAITING',
+                      value: '${s.pending}',
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: FormaStatTile(
-                        label: 'LAST SYNC', value: _lastSync(s.lastSyncAt)),
+                      label: 'LAST SYNC',
+                      value: _lastSync(s.lastSyncAt),
+                    ),
                   ),
                 ],
               ),
@@ -124,23 +145,36 @@ class _SyncScreenState extends State<SyncScreen> {
               if (_result != null) ...[
                 const SizedBox(height: 14),
                 FormaPanel(
-                  child: Text(_result!,
-                      style: formaText(
-                          14, FontWeight.w600, AppColors.textPrimary)),
+                  child: Text(
+                    _result!,
+                    style: formaText(
+                      14,
+                      FontWeight.w600,
+                      AppColors.textPrimary,
+                    ),
+                  ),
                 ),
               ],
               const SizedBox(height: 18),
               FormaPrimaryButton(
-                  label: 'Sync now', loading: busy, onTap: busy ? null : _syncNow),
+                label: 'Sync now',
+                loading: busy,
+                onTap: busy ? null : _syncNow,
+              ),
               const SizedBox(height: 14),
               Text(
-                  'Forma saves everything on this phone first, so workouts, '
-                  'meals, water and plan edits work offline. Changes are sent '
-                  'to your account automatically, and every 20 seconds while '
-                  'something is waiting. Do not log out while changes are '
-                  'waiting: they would be lost.',
-                  style: formaText(13, FontWeight.w400, AppColors.textMuted,
-                      h: 1.35)),
+                'Forma saves everything on this phone first, so workouts, '
+                'meals, water and plan edits work offline. Changes are sent '
+                'to your account automatically, and every 20 seconds while '
+                'something is waiting. Do not log out while changes are '
+                'waiting: they would be lost.',
+                style: formaText(
+                  13,
+                  FontWeight.w400,
+                  AppColors.textMuted,
+                  h: 1.35,
+                ),
+              ),
             ],
           );
         },
