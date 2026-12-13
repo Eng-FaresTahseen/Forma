@@ -38,8 +38,9 @@ WorkoutStats statsForToday(WorkoutStats s, DateTime now) {
 /// Stats after the user finished a session at [when].
 WorkoutStats statsAfterSession(WorkoutStats before, DateTime when) {
   final s = statsForToday(before, when);
-  final last =
-      s.lastWorkoutDate == null ? null : DateTime.tryParse(s.lastWorkoutDate!);
+  final last = s.lastWorkoutDate == null
+      ? null
+      : DateTime.tryParse(s.lastWorkoutDate!);
   final gap = last == null ? null : _daysBetween(last, when);
 
   final int streak;
@@ -67,7 +68,9 @@ typedef PersonalBests = Map<String, double>;
 /// bests in [bests]. A first-ever lift is not called a record (nothing to
 /// beat), bodyweight work (0 kg) never is.
 List<String> recordPersonalBests(
-    PersonalBests bests, List<LoggedExercise> done) {
+  PersonalBests bests,
+  List<LoggedExercise> done,
+) {
   final prs = <String>[];
   for (final e in done) {
     var top = 0.0;
