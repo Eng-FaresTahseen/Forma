@@ -17,9 +17,12 @@ class _FlakySupport extends MockSupportRepository {
   @override
   Future<SupportMessage> send(String ticketId, String text) {
     if (failSend) {
-      return Future.error(const ApiException(
+      return Future.error(
+        const ApiException(
           'Cannot reach the server. Check your connection and try again.',
-          isNetwork: true));
+          isNetwork: true,
+        ),
+      );
     }
     return super.send(ticketId, text);
   }
@@ -45,12 +48,15 @@ void main() {
       expect(c.tickets.data!.first.messages.single.fromAdmin, false);
     });
 
-    test('release builds: the screen gets "unavailable", not an error', () async {
-      final c = SupportController(const UnavailableSupportRepository());
-      await c.load();
-      expect(c.tickets.unavailable, true);
-      expect(c.tickets.hasError, false);
-    });
+    test(
+      'release builds: the screen gets "unavailable", not an error',
+      () async {
+        final c = SupportController(const UnavailableSupportRepository());
+        await c.load();
+        expect(c.tickets.unavailable, true);
+        expect(c.tickets.hasError, false);
+      },
+    );
   });
 
   group('Support chat (user side)', () {
@@ -72,25 +78,31 @@ void main() {
       expect(th.ticket.status, TicketStatus.open);
     });
 
-    test('a failed send stays visible with a friendly error, and retry works', () async {
-      final store = MockBackendStore();
-      final repo = _FlakySupport(store);
-      final list = SupportController(repo);
-      await list.load();
-      final th = list.thread(list.tickets.data!.first);
+    test(
+      'a failed send stays visible with a friendly error, and retry works',
+      () async {
+        final store = MockBackendStore();
+        final repo = _FlakySupport(store);
+        final list = SupportController(repo);
+        await list.load();
+        final th = list.thread(list.tickets.data!.first);
 
-      repo.failSend = true;
-      await th.send('Are you there?');
-      expect(th.messages.last.failed, true);
-      expect(th.hasFailed, true);
-      expect(th.error, 'Cannot reach the server. Check your connection and try again.');
+        repo.failSend = true;
+        await th.send('Are you there?');
+        expect(th.messages.last.failed, true);
+        expect(th.hasFailed, true);
+        expect(
+          th.error,
+          'Cannot reach the server. Check your connection and try again.',
+        );
 
-      repo.failSend = false;
-      await th.retry(th.messages.last.id);
-      expect(th.hasFailed, false);
-      expect(th.messages.last.text, 'Are you there?');
-      expect(th.messages.last.failed, false);
-    });
+        repo.failSend = false;
+        await th.retry(th.messages.last.id);
+        expect(th.hasFailed, false);
+        expect(th.messages.last.text, 'Are you there?');
+        expect(th.messages.last.failed, false);
+      },
+    );
 
     test('an empty message is ignored', () async {
       final list = SupportController(MockSupportRepository(MockBackendStore()));
@@ -118,14 +130,19 @@ void main() {
       final store = MockBackendStore();
       final admin = AdminController(MockAdminRepository(store));
       await admin.loadTickets();
-      final open = admin.tickets.data!.firstWhere((t) => t.status == TicketStatus.open);
+      final open = admin.tickets.data!.firstWhere(
+        (t) => t.status == TicketStatus.open,
+      );
       final th = admin.thread(open);
       await th.send('Please reinstall and use Forgot password.');
       expect(th.ticket.status, TicketStatus.answered);
       expect(th.isMine(th.messages.last), true);
       expect(th.messages.last.fromAdmin, true);
       // Same store: the list in the admin controller is updated too.
-      expect(admin.tickets.data!.firstWhere((t) => t.id == open.id).status, TicketStatus.answered);
+      expect(
+        admin.tickets.data!.firstWhere((t) => t.id == open.id).status,
+        TicketStatus.answered,
+      );
     });
 
     test('closing works once and then the composer is gone', () async {
@@ -203,31 +220,47 @@ void main() {
       }
     });
 
-    test('a server refusal (403) is shown in plain words and clears the busy flag', () async {
-      final admin = AdminController(_Forbidden());
-      final r = ProRequest(id: 'x', userName: 'a', userEmail: 'a@b.c', status: ProRequestStatus.pending, requestedAt: DateTime.now());
-      try {
-        await admin.approve(r);
-        fail('should have been refused');
-      } on ApiException catch (e) {
-        expect(e.isForbidden, true);
-        expect(friendlyError(e), 'You are not allowed to do that.');
-      }
-      expect(admin.isBusy('x'), false);
-    });
+    test(
+      'a server refusal (403) is shown in plain words and clears the busy flag',
+      () async {
+        final admin = AdminController(_Forbidden());
+        final r = ProRequest(
+          id: 'x',
+          userName: 'a',
+          userEmail: 'a@b.c',
+          status: ProRequestStatus.pending,
+          requestedAt: DateTime.now(),
+        );
+        try {
+          await admin.approve(r);
+          fail('should have been refused');
+        } on ApiException catch (e) {
+          expect(e.isForbidden, true);
+          expect(friendlyError(e), 'You are not allowed to do that.');
+        }
+        expect(admin.isBusy('x'), false);
+      },
+    );
 
     test('release builds: admin screens get "unavailable"', () async {
       final admin = AdminController(const UnavailableAdminRepository());
       await admin.loadDashboard();
       await admin.loadTickets();
       await admin.loadRequests();
-      expect(admin.dashboard.unavailable && admin.tickets.unavailable && admin.requests.unavailable, true);
+      expect(
+        admin.dashboard.unavailable &&
+            admin.tickets.unavailable &&
+            admin.requests.unavailable,
+        true,
+      );
     });
   });
 
   group('User upgrade request', () {
     test('submit then a second one is refused while the first waits', () async {
-      final c = ProRequestController(MockProRequestRepository(MockBackendStore()));
+      final c = ProRequestController(
+        MockProRequestRepository(MockBackendStore()),
+      );
       await c.load();
       expect(c.mine.data, isNull);
       await c.submit('Paid by transfer, ref 123');
@@ -263,5 +296,7 @@ class _Forbidden extends MockAdminRepository {
   _Forbidden() : super(MockBackendStore());
   @override
   Future<ProRequest> approve(String requestId, {int months = 1}) =>
-      Future.error(const ApiException('You are not allowed to do that.', statusCode: 403));
+      Future.error(
+        const ApiException('You are not allowed to do that.', statusCode: 403),
+      );
 }
