@@ -59,6 +59,20 @@ class _CoachScreenState extends State<CoachScreen> {
   int _shown = 0;
   MealPhoto? _photo;
 
+  /// (chip label, the request, response type): the AI answers with a card.
+  static const _planPrompts = [
+    (
+      'AI workout plan',
+      'Create a workout plan for me based on my goal and experience.',
+      'WORKOUT_PLAN',
+    ),
+    (
+      'AI meal plan',
+      'Create a daily nutrition plan for me based on my goal.',
+      'NUTRITION_PLAN',
+    ),
+  ];
+
   /// (chip label, the question that is sent)
   static const _quickPrompts = [
     (
@@ -129,7 +143,7 @@ class _CoachScreenState extends State<CoachScreen> {
     return 'at $hh:$mm';
   }
 
-  void _send([String? preset]) {
+  void _send([String? preset, String? responseType]) {
     final text = (preset ?? _text.text).trim();
     final photo = preset == null ? _photo : null;
 
@@ -138,7 +152,11 @@ class _CoachScreenState extends State<CoachScreen> {
     _text.clear();
     setState(() => _photo = null);
 
-    widget.controller.send(text, photo: photo?.bytes);
+    widget.controller.send(
+      text,
+      photo: photo?.bytes,
+      responseType: responseType,
+    );
   }
 
   /// The image icon: Free users get the subscription popup, Premium users
@@ -387,7 +405,10 @@ class _CoachScreenState extends State<CoachScreen> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: widget.shortcuts.length + _quickPrompts.length,
+                  itemCount:
+                      widget.shortcuts.length +
+                      _planPrompts.length +
+                      _quickPrompts.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, i) {
                     // Shortcuts are answered on the phone: no AI allowance used.
@@ -405,7 +426,23 @@ class _CoachScreenState extends State<CoachScreen> {
                       );
                     }
 
-                    final q = _quickPrompts[i - widget.shortcuts.length];
+                    final pi = i - widget.shortcuts.length;
+                    if (pi < _planPrompts.length) {
+                      final p = _planPrompts[pi];
+                      return ActionChip(
+                        avatar: const Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 16,
+                          color: AppColors.primary,
+                        ),
+                        label: Text(p.$1),
+                        onPressed: c.waiting || c.blocked
+                            ? null
+                            : () => _send(p.$2, p.$3),
+                      );
+                    }
+
+                    final q = _quickPrompts[pi - _planPrompts.length];
 
                     return ActionChip(
                       label: Text(q.$1),
