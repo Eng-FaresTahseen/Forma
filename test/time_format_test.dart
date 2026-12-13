@@ -5,8 +5,14 @@ void main() {
   final now = DateTime(2026, 12, 12, 15, 0);
   group('formatWhen', () {
     test('recent', () {
-      expect(formatWhen(DateTime(2026, 12, 12, 14, 59, 40), now: now), 'Just now');
-      expect(formatWhen(DateTime(2026, 12, 12, 14, 45), now: now), '15 min ago');
+      expect(
+        formatWhen(DateTime(2026, 12, 12, 14, 59, 40), now: now),
+        'Just now',
+      );
+      expect(
+        formatWhen(DateTime(2026, 12, 12, 14, 45), now: now),
+        '15 min ago',
+      );
       expect(formatWhen(DateTime(2026, 12, 12, 11, 0), now: now), '4 h ago');
     });
     test('yesterday and older', () {
