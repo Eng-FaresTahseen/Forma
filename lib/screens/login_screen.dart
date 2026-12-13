@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/utils/validators.dart';
 import '../core/widgets/forma_ui.dart';
@@ -47,10 +48,12 @@ class _LoginScreenState extends State<LoginScreen> {
       _passErr = Validators.password(_password.text);
     });
     if (_emailErr != null || _passErr != null) return;
-    widget.onLogin?.call(LoginData(
-      email: _email.text.trim().toLowerCase(),
-      password: _password.text,
-    ));
+    widget.onLogin?.call(
+      LoginData(
+        email: _email.text.trim().toLowerCase(),
+        password: _password.text,
+      ),
+    );
   }
 
   @override
@@ -67,18 +70,27 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   FormaSquareIconButton(
-                      icon: Icons.arrow_back_ios_new_rounded,
-                      onTap: widget.onBack ?? () => Navigator.maybePop(context)),
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    onTap: widget.onBack ?? () => Navigator.maybePop(context),
+                  ),
                   const FormaLogo(size: 48),
                 ],
               ),
               const SizedBox(height: 40),
-              Text('Welcome back',
-                  style: formaText(36, FontWeight.w800, AppColors.textPrimary,
-                      ls: -0.5)),
+              Text(
+                'Welcome back',
+                style: formaText(
+                  36,
+                  FontWeight.w800,
+                  AppColors.textPrimary,
+                  ls: -0.5,
+                ),
+              ),
               const SizedBox(height: 6),
-              Text('Log in to continue your streak.',
-                  style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+              Text(
+                'Log in to continue your streak.',
+                style: formaText(16, FontWeight.w400, AppColors.textMuted),
+              ),
               const SizedBox(height: 32),
               if (widget.errorMessage != null) ...[
                 FormaErrorBanner(widget.errorMessage!),
@@ -119,31 +131,46 @@ class _LoginScreenState extends State<LoginScreen> {
                   onTap: widget.onForgotPassword,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text('Forgot password?',
-                        style: formaText(
-                            15, FontWeight.w600, AppColors.textPrimary)),
+                    child: Text(
+                      'Forgot password?',
+                      style: formaText(
+                        15,
+                        FontWeight.w600,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 20),
               FormaPrimaryButton(
-                  label: 'Log in', loading: widget.isLoading, onTap: _submit),
+                label: 'Log in',
+                loading: widget.isLoading,
+                onTap: _submit,
+              ),
               const SizedBox(height: 20),
               Row(
                 children: [
                   const Expanded(child: Divider(color: AppColors.border)),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text('or',
-                        style:
-                            formaText(14, FontWeight.w400, AppColors.textMuted)),
+                    child: Text(
+                      'or',
+                      style: formaText(
+                        14,
+                        FontWeight.w400,
+                        AppColors.textMuted,
+                      ),
+                    ),
                   ),
                   const Expanded(child: Divider(color: AppColors.border)),
                 ],
               ),
               const SizedBox(height: 20),
               FormaSecondaryButton(
-                  label: 'Continue with Google', onTap: widget.onGoogle),
+                label: 'Continue with Google',
+                onTap: widget.onGoogle,
+              ),
               const SizedBox(height: 40),
               Center(
                 child: GestureDetector(
@@ -151,12 +178,20 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: RichText(
                     text: TextSpan(
                       text: 'New to Forma? ',
-                      style: formaText(15, FontWeight.w400, AppColors.textMuted),
+                      style: formaText(
+                        15,
+                        FontWeight.w400,
+                        AppColors.textMuted,
+                      ),
                       children: [
                         TextSpan(
-                            text: 'Create account',
-                            style: formaText(
-                                15, FontWeight.w800, AppColors.primary)),
+                          text: 'Create account',
+                          style: formaText(
+                            15,
+                            FontWeight.w800,
+                            AppColors.primary,
+                          ),
+                        ),
                       ],
                     ),
                   ),
