@@ -19,12 +19,12 @@ class Crew {
   });
 
   factory Crew.fromJson(Map<String, dynamic> j) => Crew(
-        id: asString(j['id']),
-        name: asString(j['name'], 'My crew'),
-        joinCode: asString(j['joinCode']),
-        memberCount: asInt(j['memberCount']),
-        isOwner: asBool(j['isOwner']),
-      );
+    id: asString(j['id']),
+    name: asString(j['name'], 'My crew'),
+    joinCode: asString(j['joinCode']),
+    memberCount: asInt(j['memberCount']),
+    isOwner: asBool(j['isOwner']),
+  );
 }
 
 class LeaderboardEntry {
@@ -42,12 +42,12 @@ class LeaderboardEntry {
   });
 
   factory LeaderboardEntry.fromJson(Map<String, dynamic> j) => LeaderboardEntry(
-        rank: asInt(j['rank']),
-        userId: asString(j['userId']),
-        name: asString(j['name']),
-        points: asInt(j['points']),
-        isYou: asBool(j['isYou']),
-      );
+    rank: asInt(j['rank']),
+    userId: asString(j['userId']),
+    name: asString(j['name']),
+    points: asInt(j['points']),
+    isYou: asBool(j['isYou']),
+  );
 }
 
 class Challenge {
