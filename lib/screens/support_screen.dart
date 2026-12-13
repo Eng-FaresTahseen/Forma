@@ -15,8 +15,12 @@ class SupportScreen extends StatefulWidget {
   final SupportController controller;
   final VoidCallback? onBack;
   final VoidCallback? onOpenFaq;
-  const SupportScreen(
-      {super.key, required this.controller, this.onBack, this.onOpenFaq});
+  const SupportScreen({
+    super.key,
+    required this.controller,
+    this.onBack,
+    this.onOpenFaq,
+  });
 
   @override
   State<SupportScreen> createState() => _SupportScreenState();
@@ -32,10 +36,14 @@ class _SupportScreenState extends State<SupportScreen> {
   }
 
   void _open(SupportTicket t) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (ctx) => SupportChatScreen(
-          thread: _c.thread(t), onBack: () => Navigator.of(ctx).pop()),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => SupportChatScreen(
+          thread: _c.thread(t),
+          onBack: () => Navigator.of(ctx).pop(),
+        ),
+      ),
+    );
   }
 
   Future<void> _newRequest() async {
@@ -69,11 +77,12 @@ class _SupportScreenState extends State<SupportScreen> {
                     emptyBuilder: () => FormaEmptyState(
                       icon: Icons.forum_outlined,
                       title: 'No conversations yet',
-                      message:
-                          'Questions, problems or ideas: write to the Forma team and the replies will appear here.',
+                      message: 'Questions, problems or ideas: write to the Forma team and the replies will appear here.',
                       actionLabel: 'New request',
                       onAction: _newRequest,
-                      secondaryLabel: widget.onOpenFaq == null ? null : 'Read the FAQ first',
+                      secondaryLabel: widget.onOpenFaq == null
+                          ? null
+                          : 'Read the FAQ first',
                       onSecondary: widget.onOpenFaq,
                     ),
                     builder: (context, list) => RefreshIndicator(
@@ -86,10 +95,11 @@ class _SupportScreenState extends State<SupportScreen> {
                         children: [
                           if (widget.onOpenFaq != null) ...[
                             FormaMenuTile(
-                                icon: Icons.help_outline_rounded,
-                                title: 'Help & FAQ',
-                                subtitle: 'Quick answers, no waiting',
-                                onTap: widget.onOpenFaq),
+                              icon: Icons.help_outline_rounded,
+                              title: 'Help & FAQ',
+                              subtitle: 'Quick answers, no waiting',
+                              onTap: widget.onOpenFaq,
+                            ),
                             const SizedBox(height: 18),
                           ],
                           const FormaSectionLabel('Your conversations'),
@@ -108,7 +118,9 @@ class _SupportScreenState extends State<SupportScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                   child: FormaPrimaryButton(
-                      label: 'New request', onTap: _newRequest),
+                    label: 'New request',
+                    onTap: _newRequest,
+                  ),
                 ),
             ],
           );
@@ -125,8 +137,12 @@ class TicketTile extends StatelessWidget {
 
   /// Administrators see who wrote it.
   final bool showUser;
-  const TicketTile(
-      {super.key, required this.ticket, required this.onTap, this.showUser = false});
+  const TicketTile({
+    super.key,
+    required this.ticket,
+    required this.onTap,
+    this.showUser = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -143,32 +159,50 @@ class TicketTile extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(ticket.subject,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: formaText(17, FontWeight.w800, AppColors.textPrimary)),
+                    child: Text(
+                      ticket.subject,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: formaText(
+                        17,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   FormaStatusPill(
-                      label: ticket.status.label,
-                      color: ticketStatusColor(ticket.status)),
+                    label: ticket.status.label,
+                    color: ticketStatusColor(ticket.status),
+                  ),
                 ],
               ),
               if (showUser && ticket.userName.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(ticket.userName,
-                    style: formaText(13, FontWeight.w700, AppColors.primary)),
+                Text(
+                  ticket.userName,
+                  style: formaText(13, FontWeight.w700, AppColors.primary),
+                ),
               ],
               if (ticket.lastMessagePreview.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                Text(ticket.lastMessagePreview,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.35)),
+                Text(
+                  ticket.lastMessagePreview,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: formaText(
+                    14,
+                    FontWeight.w400,
+                    AppColors.textMuted,
+                    h: 1.35,
+                  ),
+                ),
               ],
               const SizedBox(height: 8),
-              Text(formatWhen(ticket.updatedAt),
-                  style: formaText(12, FontWeight.w500, AppColors.textMuted)),
+              Text(
+                formatWhen(ticket.updatedAt),
+                style: formaText(12, FontWeight.w500, AppColors.textMuted),
+              ),
             ],
           ),
         ),
@@ -192,6 +226,7 @@ class _NewTicketSheetState extends State<_NewTicketSheet> {
   String? _messageError;
   String? _error;
   bool _working = false;
+  SupportCategory _category = SupportCategory.other;
 
   @override
   void dispose() {
@@ -205,22 +240,36 @@ class _NewTicketSheetState extends State<_NewTicketSheet> {
     final subject = _subject.text.trim();
     final message = _message.text.trim();
     setState(() {
-      _subjectError = subject.length < 3 ? 'Give your request a short title' : null;
-      _messageError = message.length < 5 ? 'Tell us a little more' : null;
+      _subjectError = subject.length < 3
+          ? 'Give your request a short title'
+          : subject.length > 120
+          ? 'Keep the title under 120 characters'
+          : null;
+      _messageError = message.length < 5
+          ? 'Tell us a little more'
+          : message.length > 4000
+          ? 'Please shorten your message (4000 characters at most)'
+          : null;
       _error = null;
     });
     if (_subjectError != null || _messageError != null) return;
 
     setState(() => _working = true);
     try {
-      final t = await widget.controller.create(subject, message);
+      final t = await widget.controller.create(
+        subject,
+        message,
+        category: _category,
+      );
       if (mounted) Navigator.of(context).pop(t);
     } catch (e) {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = friendlyError(e,
-              fallback: 'Could not send your request. Please try again.');
+          _error = friendlyError(
+            e,
+            fallback: 'Could not send your request. Please try again.',
+          );
         });
       }
     }
@@ -232,12 +281,33 @@ class _NewTicketSheetState extends State<_NewTicketSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('New request',
-              style: formaText(24, FontWeight.w800, AppColors.textPrimary)),
+          Text(
+            'New request',
+            style: formaText(24, FontWeight.w800, AppColors.textPrimary),
+          ),
           const SizedBox(height: 6),
-          Text('We usually reply here in the app.',
-              style: formaText(14, FontWeight.w400, AppColors.textMuted)),
+          Text(
+            'We usually reply here in the app.',
+            style: formaText(14, FontWeight.w400, AppColors.textMuted),
+          ),
           const SizedBox(height: 16),
+          const FormaSectionLabel('TOPIC'),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final c in SupportCategory.values)
+                ChoiceChip(
+                  label: Text(c.label),
+                  selected: _category == c,
+                  onSelected: _working
+                      ? null
+                      : (_) => setState(() => _category = c),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
           FormaTextField(
             label: 'TITLE',
             hint: 'e.g. Problem with meal photos',
@@ -265,8 +335,9 @@ class _NewTicketSheetState extends State<_NewTicketSheet> {
           FormaPrimaryButton(label: 'Send', loading: _working, onTap: _send),
           const SizedBox(height: 10),
           FormaSecondaryButton(
-              label: 'Cancel',
-              onTap: _working ? null : () => Navigator.of(context).pop()),
+            label: 'Cancel',
+            onTap: _working ? null : () => Navigator.of(context).pop(),
+          ),
         ],
       ),
     );
