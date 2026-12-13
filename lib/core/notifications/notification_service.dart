@@ -63,13 +63,15 @@ class NotificationService {
       if (defaultTargetPlatform == TargetPlatform.android) {
         return await _plugin
                 .resolvePlatformSpecificImplementation<
-                    AndroidFlutterLocalNotificationsPlugin>()
+                  AndroidFlutterLocalNotificationsPlugin
+                >()
                 ?.areNotificationsEnabled() ??
             false;
       }
       final options = await _plugin
           .resolvePlatformSpecificImplementation<
-              IOSFlutterLocalNotificationsPlugin>()
+            IOSFlutterLocalNotificationsPlugin
+          >()
           ?.checkPermissions();
       return options?.isEnabled ?? false;
     } catch (_) {
@@ -87,13 +89,15 @@ class NotificationService {
       if (defaultTargetPlatform == TargetPlatform.android) {
         return await _plugin
                 .resolvePlatformSpecificImplementation<
-                    AndroidFlutterLocalNotificationsPlugin>()
+                  AndroidFlutterLocalNotificationsPlugin
+                >()
                 ?.requestNotificationsPermission() ??
             false;
       }
       return await _plugin
               .resolvePlatformSpecificImplementation<
-                  IOSFlutterLocalNotificationsPlugin>()
+                IOSFlutterLocalNotificationsPlugin
+              >()
               ?.requestPermissions(alert: true, sound: true) ??
           false;
     } catch (_) {
@@ -104,9 +108,10 @@ class NotificationService {
   /// Makes the phone's scheduled notifications match [items]. Skips the work
   /// when nothing changed since the last call, unless [force] is true (use it
   /// after the permission changed).
-  Future<void> apply(List<PlannedNotification> items,
-      {bool force = false}) {
-    final signature = (items.map((i) => i.signature).toList()..sort()).join(';');
+  Future<void> apply(List<PlannedNotification> items, {bool force = false}) {
+    final signature = (items.map((i) => i.signature).toList()..sort()).join(
+      ';',
+    );
     _tail = _tail.then((_) async {
       if (!force && signature == _lastSignature) return;
       await init();
