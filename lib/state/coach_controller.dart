@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/network/api_exception.dart';
 import '../data/coach_local_store.dart';
 import '../data/coach_repository.dart';
@@ -10,9 +10,12 @@ import '../models/coach_models.dart';
 /// The AI coach conversation. Screens never call the repository: they read
 /// [messages] and call [send], [retry] or [clear].
 class CoachController extends ChangeNotifier {
-  CoachController(this._repo, this._store,
-      {required String firstName, this.onPremiumRequired})
-      : _firstName = firstName {
+  CoachController(
+    this._repo,
+    this._store, {
+    required this._firstName,
+    this.onPremiumRequired,
+  }) {
     _messages = [_greeting()];
   }
 
@@ -48,9 +51,10 @@ class CoachController extends ChangeNotifier {
   bool get canRetry => _lastFailed != null && !_waiting;
 
   ChatMessage _greeting() => ChatMessage(
-      'Hi $_firstName! I am your Forma coach. Ask me about your workout, '
-      'meals or progress.',
-      isUser: false);
+    'Hi $_firstName! I am your Forma coach. Ask me about your workout, '
+    'meals or progress.',
+    isUser: false,
+  );
 
   @override
   void notifyListeners() {
@@ -81,7 +85,14 @@ class CoachController extends ChangeNotifier {
 
   /// Sends a question, optionally with a meal [photo] (Premium; JPEG bytes).
   /// A photo alone is fine: the coach then estimates the meal.
-  Future<void> send(String raw, {Uint8List? photo}) async {
+  ///
+  /// [responseType] asks for a structured answer: 'WORKOUT_PLAN' or
+  /// 'NUTRITION_PLAN' (shown as a card, never saved to the user's plan).
+  Future<void> send(
+    String raw, {
+    Uint8List? photo,
+    String? responseType,
+  }) async {
     final text = raw.trim();
     if ((text.isEmpty && photo == null) || _waiting || blocked) return;
 
@@ -89,8 +100,11 @@ class CoachController extends ChangeNotifier {
     _messages = [
       for (final m in _messages)
         if (!m.isError) m,
-      ChatMessage(text.isEmpty ? 'Photo of my meal' : text,
-          isUser: true, photo: photo),
+      ChatMessage(
+        text.isEmpty ? 'Photo of my meal' : text,
+        isUser: true,
+        photo: photo,
+      ),
     ];
     _lastFailed = null;
     _lastFailedPhoto = null;
@@ -98,25 +112,44 @@ class CoachController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final reply = await _repo.chat(
-        text.isEmpty ? 'Estimate the calories and macros of this meal.' : text,
-        history: history,
-        imageBase64: photo == null ? null : base64Encode(photo),
-      );
+      // A meal photo goes to the food-analysis endpoint (its own allowance).
+      final reply = photo != null
+          ? await _repo.analyzeFood(photo, note: text)
+          : await _repo.chat(
+              text,
+              history: history,
+              responseType: responseType,
+            );
+      if (reply.usage != null) _usage = reply.usage;
       _messages = [
         ..._messages,
-        ChatMessage(reply.text, isUser: false, flagged: reply.flagged),
+        ChatMessage(
+          reply.text,
+          isUser: false,
+          flagged: reply.flagged,
+          structured: reply.structured,
+        ),
       ];
       unawaited(_store.save(_messages));
     } on ApiException catch (e) {
       // 429 = daily allowance used up, 402 = a photo needs Premium: sending
       // the same question again cannot work.
-      _fail(text, e.message,
-          retry: e.statusCode != 429 && e.statusCode != 402, photo: photo);
-      if (e.statusCode == 402) onPremiumRequired?.call();
+      // 403 on a photo = food analysis is Premium only (402 on older servers).
+      final needsPremium =
+          e.statusCode == 402 || (photo != null && e.statusCode == 403);
+      _fail(
+        text,
+        e.message,
+        retry: e.statusCode != 429 && !needsPremium,
+        photo: photo,
+      );
+      if (needsPremium) onPremiumRequired?.call();
     } catch (_) {
-      _fail(text, 'Sorry, something went wrong. Please try again.',
-          photo: photo);
+      _fail(
+        text,
+        'Sorry, something went wrong. Please try again.',
+        photo: photo,
+      );
     }
     _waiting = false;
     notifyListeners();
@@ -133,8 +166,11 @@ class CoachController extends ChangeNotifier {
       for (final m in _messages)
         if (!m.isError) m,
       ChatMessage(s.label, isUser: true),
-      ChatMessage(card == null ? s.emptyText : s.intro,
-          isUser: false, structured: card),
+      ChatMessage(
+        card == null ? s.emptyText : s.intro,
+        isUser: false,
+        structured: card,
+      ),
     ];
     _lastFailed = null;
     _lastFailedPhoto = null;
@@ -151,11 +187,18 @@ class CoachController extends ChangeNotifier {
     }
   }
 
-  void _fail(String question, String message,
-      {bool retry = true, Uint8List? photo}) {
+  void _fail(
+    String question,
+    String message, {
+    bool retry = true,
+    Uint8List? photo,
+  }) {
     _lastFailed = retry ? question : null;
     _lastFailedPhoto = retry ? photo : null;
-    _messages = [..._messages, ChatMessage(message, isUser: false, isError: true)];
+    _messages = [
+      ..._messages,
+      ChatMessage(message, isUser: false, isError: true),
+    ];
   }
 
   /// Sends the question that failed once more (removes the failed attempt first).
