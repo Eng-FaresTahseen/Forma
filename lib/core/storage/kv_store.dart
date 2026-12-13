@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
+
 import 'app_database.dart';
 
 /// Reads and writes JSON documents for ONE owner. Repositories use it as
@@ -14,11 +16,13 @@ class KvStore {
   /// Decoded JSON (Map or List) or null when nothing is stored.
   Future<Object?> get(String key) async {
     final db = await _database.instance;
-    final rows = await db.query('kv',
-        columns: ['json'],
-        where: 'owner = ? AND key = ?',
-        whereArgs: [owner, key],
-        limit: 1);
+    final rows = await db.query(
+      'kv',
+      columns: ['json'],
+      where: 'owner = ? AND key = ?',
+      whereArgs: [owner, key],
+      limit: 1,
+    );
     if (rows.isEmpty) return null;
     try {
       return jsonDecode(rows.first['json']! as String);
@@ -34,21 +38,20 @@ class KvStore {
 
   Future<void> put(String key, Object json) async {
     final db = await _database.instance;
-    await db.insert(
-      'kv',
-      {
-        'owner': owner,
-        'key': key,
-        'json': jsonEncode(json),
-        'updated_at': DateTime.now().millisecondsSinceEpoch,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('kv', {
+      'owner': owner,
+      'key': key,
+      'json': jsonEncode(json),
+      'updated_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<void> remove(String key) async {
     final db = await _database.instance;
-    await db
-        .delete('kv', where: 'owner = ? AND key = ?', whereArgs: [owner, key]);
+    await db.delete(
+      'kv',
+      where: 'owner = ? AND key = ?',
+      whereArgs: [owner, key],
+    );
   }
 }
