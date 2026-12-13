@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/utils/reminders.dart';
 import '../core/widgets/forma_ui.dart';
@@ -102,8 +103,14 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                   ),
                   Expanded(
                     child: Center(
-                      child: Text('Notifications',
-                          style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
+                      child: Text(
+                        'Notifications',
+                        style: formaText(
+                          20,
+                          FontWeight.w800,
+                          AppColors.textPrimary,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 48),
@@ -111,9 +118,15 @@ class _NotificationsScreenState extends State<NotificationsScreen>
               ),
               const SizedBox(height: 20),
               Text(
-                  'Reminders arrive as phone notifications, even when Forma is '
-                  'closed. Changes are saved automatically.',
-                  style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.35)),
+                'Reminders arrive as phone notifications, even when Forma is '
+                'closed. Changes are saved automatically.',
+                style: formaText(
+                  14,
+                  FontWeight.w400,
+                  AppColors.textMuted,
+                  h: 1.35,
+                ),
+              ),
               const SizedBox(height: 18),
 
               if (widget.isPermissionGranted != null && _granted != null) ...[
@@ -143,39 +156,52 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          Expanded(child: FormaStepper(
-                            label: 'FROM',
-                            value: hourLabel(s.startHour),
-                            onMinus: s.startHour > 0
-                                ? () => _c
-                                    .update(s.copyWith(startHour: s.startHour - 1))
-                                : null,
-                            onPlus: s.startHour < s.endHour - 1
-                                ? () => _c
-                                    .update(s.copyWith(startHour: s.startHour + 1))
-                                : null,
-                          )),
-                          Expanded(child: FormaStepper(
-                            label: 'UNTIL',
-                            value: hourLabel(s.endHour),
-                            onMinus: s.endHour > s.startHour + 1
-                                ? () =>
-                                    _c.update(s.copyWith(endHour: s.endHour - 1))
-                                : null,
-                            onPlus: s.endHour < 24
-                                ? () =>
-                                    _c.update(s.copyWith(endHour: s.endHour + 1))
-                                : null,
-                          )),
+                          Expanded(
+                            child: FormaStepper(
+                              label: 'FROM',
+                              value: hourLabel(s.startHour),
+                              onMinus: s.startHour > 0
+                                  ? () => _c.update(
+                                      s.copyWith(startHour: s.startHour - 1),
+                                    )
+                                  : null,
+                              onPlus: s.startHour < s.endHour - 1
+                                  ? () => _c.update(
+                                      s.copyWith(startHour: s.startHour + 1),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                          Expanded(
+                            child: FormaStepper(
+                              label: 'UNTIL',
+                              value: hourLabel(s.endHour),
+                              onMinus: s.endHour > s.startHour + 1
+                                  ? () => _c.update(
+                                      s.copyWith(endHour: s.endHour - 1),
+                                    )
+                                  : null,
+                              onPlus: s.endHour < 24
+                                  ? () => _c.update(
+                                      s.copyWith(endHour: s.endHour + 1),
+                                    )
+                                  : null,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),
                       Text(
-                          'You get a reminder every 2 hours inside this window. '
-                          'While Forma is open, Home also shows a one-tap '
-                          '+250 ml if you fall behind.',
-                          style: formaText(13, FontWeight.w400, AppColors.textMuted,
-                              h: 1.35)),
+                        'You get a reminder every 2 hours inside this window. '
+                        'While Forma is open, Home also shows a one-tap '
+                        '+250 ml if you fall behind.',
+                        style: formaText(
+                          13,
+                          FontWeight.w400,
+                          AppColors.textMuted,
+                          h: 1.35,
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -204,8 +230,11 @@ class _PermissionPanel extends StatelessWidget {
   final bool granted;
   final bool asking;
   final VoidCallback onAllow;
-  const _PermissionPanel(
-      {required this.granted, required this.asking, required this.onAllow});
+  const _PermissionPanel({
+    required this.granted,
+    required this.asking,
+    required this.onAllow,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -214,12 +243,17 @@ class _PermissionPanel extends StatelessWidget {
         highlighted: true,
         child: Row(
           children: [
-            const Icon(Icons.check_circle_rounded,
-                color: AppColors.primary, size: 24),
+            const Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.primary,
+              size: 24,
+            ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text('Phone notifications are on',
-                  style: formaText(15, FontWeight.w700, AppColors.textPrimary)),
+              child: Text(
+                'Phone notifications are on',
+                style: formaText(15, FontWeight.w700, AppColors.textPrimary),
+              ),
             ),
           ],
         ),
@@ -231,25 +265,32 @@ class _PermissionPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.notifications_off_outlined,
-                  color: AppColors.textMuted, size: 24),
+              const Icon(
+                Icons.notifications_off_outlined,
+                color: AppColors.textMuted,
+                size: 24,
+              ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text('Phone notifications are off',
-                    style: formaText(15, FontWeight.w700, AppColors.textPrimary)),
+                child: Text(
+                  'Phone notifications are off',
+                  style: formaText(15, FontWeight.w700, AppColors.textPrimary),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-              'Allow notifications to get reminders when Forma is closed. '
-              'If the prompt does not appear, turn them on for Forma in your '
-              'phone settings.',
-              style: formaText(13, FontWeight.w400, AppColors.textMuted, h: 1.35)),
+            'Allow notifications to get reminders when Forma is closed. '
+            'If the prompt does not appear, turn them on for Forma in your '
+            'phone settings.',
+            style: formaText(13, FontWeight.w400, AppColors.textMuted, h: 1.35),
+          ),
           const SizedBox(height: 12),
           FormaSecondaryButton(
-              label: asking ? 'Asking...' : 'Allow notifications',
-              onTap: asking ? null : onAllow),
+            label: asking ? 'Asking...' : 'Allow notifications',
+            onTap: asking ? null : onAllow,
+          ),
         ],
       ),
     );
@@ -282,11 +323,15 @@ class _SwitchRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title,
-                  style: formaText(17, FontWeight.w800, AppColors.textPrimary)),
+              Text(
+                title,
+                style: formaText(17, FontWeight.w800, AppColors.textPrimary),
+              ),
               const SizedBox(height: 2),
-              Text(subtitle,
-                  style: formaText(13, FontWeight.w400, AppColors.textMuted)),
+              Text(
+                subtitle,
+                style: formaText(13, FontWeight.w400, AppColors.textMuted),
+              ),
             ],
           ),
         ),
