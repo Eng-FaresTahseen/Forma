@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/utils/plan_insights.dart';
 import '../core/widgets/forma_ui.dart';
@@ -64,8 +66,9 @@ class TrainScreen extends StatelessWidget {
                 const FormaPageTitle('Workouts'),
                 const SizedBox(height: 16),
                 FormaRetryBanner(
-                    message: controller.error ?? 'Could not load your plan.',
-                    onRetry: controller.load),
+                  message: controller.error ?? 'Could not load your plan.',
+                  onRetry: controller.load,
+                ),
               ],
             );
           }
@@ -73,8 +76,11 @@ class TrainScreen extends StatelessWidget {
           final plan = controller.plan;
           final today = DateTime.now().weekday;
           final trainingToday = plan.isTrainingDay(today);
-          final insights = PlanInsights.generate(plan,
-              goal: goal, available: available);
+          final insights = PlanInsights.generate(
+            plan,
+            goal: goal,
+            available: available,
+          );
 
           DayStatus status(int d) {
             if (completedDays.contains(d)) return DayStatus.done;
@@ -99,12 +105,20 @@ class TrainScreen extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.edit_rounded,
-                                size: 18, color: AppColors.onPrimary),
+                            const Icon(
+                              Icons.edit_rounded,
+                              size: 18,
+                              color: AppColors.onPrimary,
+                            ),
                             const SizedBox(width: 6),
-                            Text('Edit plan',
-                                style: formaText(
-                                    15, FontWeight.w800, AppColors.onPrimary)),
+                            Text(
+                              'Edit plan',
+                              style: formaText(
+                                15,
+                                FontWeight.w800,
+                                AppColors.onPrimary,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -126,15 +140,18 @@ class TrainScreen extends StatelessWidget {
                           onTap: () => onEditPlan?.call(d, false),
                           child: Column(
                             children: [
-                              Text(_letters[d - 1],
-                                  style: formaText(
-                                      16,
-                                      d == today
-                                          ? FontWeight.w800
-                                          : FontWeight.w400,
-                                      d == today
-                                          ? AppColors.primary
-                                          : AppColors.textMuted)),
+                              Text(
+                                _letters[d - 1],
+                                style: formaText(
+                                  16,
+                                  d == today
+                                      ? FontWeight.w800
+                                      : FontWeight.w400,
+                                  d == today
+                                      ? AppColors.primary
+                                      : AppColors.textMuted,
+                                ),
+                              ),
                               const SizedBox(height: 10),
                               _DayDot(status: status(d)),
                             ],
@@ -156,26 +173,41 @@ class TrainScreen extends StatelessWidget {
                     children: [
                       FormaSectionLabel('Today · ${kDayShort[today - 1]}'),
                       const SizedBox(height: 8),
-                      Text(plan.dayTitle(today),
-                          style: formaText(
-                              30, FontWeight.w800, AppColors.textPrimary)),
+                      Text(
+                        plan.dayTitle(today),
+                        style: formaText(
+                          30,
+                          FontWeight.w800,
+                          AppColors.textPrimary,
+                        ),
+                      ),
                       const SizedBox(height: 4),
                       Text(
-                          '${plan.exercisesOn(today).length} exercises · '
-                          '${plan.setsOn(today)} sets · '
-                          '~${plan.minutesOn(today)} min',
-                          style: formaText(
-                              16, FontWeight.w400, AppColors.textMuted)),
+                        '${plan.exercisesOn(today).length} exercises · '
+                        '${plan.setsOn(today)} sets · '
+                        '~${plan.minutesOn(today)} min',
+                        style: formaText(
+                          16,
+                          FontWeight.w400,
+                          AppColors.textMuted,
+                        ),
+                      ),
                       const SizedBox(height: 4),
-                      Text(plan.daySubtitle(today),
-                          style: formaText(
-                              15, FontWeight.w600, AppColors.primary)),
+                      Text(
+                        plan.daySubtitle(today),
+                        style: formaText(
+                          15,
+                          FontWeight.w600,
+                          AppColors.primary,
+                        ),
+                      ),
                       const SizedBox(height: 18),
                       FormaPrimaryButton(
-                          label: completedDays.contains(today)
-                              ? 'Train again'
-                              : 'Open workout',
-                          onTap: onOpenWorkout),
+                        label: completedDays.contains(today)
+                            ? 'Train again'
+                            : 'Open workout',
+                        onTap: onOpenWorkout,
+                      ),
                     ],
                   ),
                 )
@@ -198,38 +230,44 @@ class TrainScreen extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text('My plan',
-                        style: formaText(
-                            22, FontWeight.w800, AppColors.textPrimary)),
+                    child: Text(
+                      'My plan',
+                      style: formaText(
+                        22,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                   ),
                   Text(
-                      '${plan.trainingDays.length} days · ${plan.totalSets} sets',
-                      style:
-                          formaText(16, FontWeight.w400, AppColors.textMuted)),
+                    '${plan.trainingDays.length} days · ${plan.totalSets} sets',
+                    style: formaText(16, FontWeight.w400, AppColors.textMuted),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
               if (plan.trainingDays.isEmpty)
                 FormaPanel(
-                  child: Text('No exercises yet. Tap Edit plan to start.',
-                      style:
-                          formaText(16, FontWeight.w400, AppColors.textMuted)),
+                  child: Text(
+                    'No exercises yet. Tap Edit plan to start.',
+                    style: formaText(16, FontWeight.w400, AppColors.textMuted),
+                  ),
                 ),
               for (final d in plan.trainingDays) ...[
                 _PlanTile(
                   day: d,
                   title: plan.dayTitle(d),
                   subtitle: plan.daySubtitle(d),
-                  detail:
-                      '${plan.setsOn(d)} sets · ~${plan.minutesOn(d)} min',
+                  detail: '${plan.setsOn(d)} sets · ~${plan.minutesOn(d)} min',
                   done: completedDays.contains(d),
                   onTap: () => onEditPlan?.call(d, false),
                 ),
                 const SizedBox(height: 12),
               ],
               FormaSecondaryButton(
-                  label: 'Add exercise',
-                  onTap: () => onEditPlan?.call(null, true)),
+                label: 'Add exercise',
+                onTap: () => onEditPlan?.call(null, true),
+              ),
               const SizedBox(height: 22),
 
               // Muscle balance
@@ -259,16 +297,18 @@ class _RestCard extends StatelessWidget {
         children: [
           FormaSectionLabel('Today · ${kDayShort[today - 1]}'),
           const SizedBox(height: 8),
-          Text('Rest day',
-              style: formaText(30, FontWeight.w800, AppColors.textPrimary)),
+          Text(
+            'Rest day',
+            style: formaText(30, FontWeight.w800, AppColors.textPrimary),
+          ),
           const SizedBox(height: 4),
           Text(
-              next == null
-                  ? 'Nothing is planned yet.'
-                  : 'Next: ${plan.dayTitle(next)} on ${kDayFull[next - 1]}. '
+            next == null
+                ? 'Nothing is planned yet.'
+                : 'Next: ${plan.dayTitle(next)} on ${kDayFull[next - 1]}. '
                       'Recovery is when muscles grow.',
-              style: formaText(16, FontWeight.w400, AppColors.textMuted,
-                  h: 1.35)),
+            style: formaText(16, FontWeight.w400, AppColors.textMuted, h: 1.35),
+          ),
         ],
       ),
     );
@@ -289,10 +329,16 @@ class _PlanCheck extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome, color: AppColors.primary, size: 20),
+              const Icon(
+                Icons.auto_awesome,
+                color: AppColors.primary,
+                size: 20,
+              ),
               const SizedBox(width: 8),
-              Text('Plan check',
-                  style: formaText(19, FontWeight.w800, AppColors.primary)),
+              Text(
+                'Plan check',
+                style: formaText(19, FontWeight.w800, AppColors.primary),
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -312,20 +358,29 @@ class _PlanCheck extends StatelessWidget {
                       onTap: () => onApply(insights[i]),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 9),
+                          horizontal: 14,
+                          vertical: 9,
+                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.add_rounded,
-                                size: 18, color: AppColors.primary),
+                            const Icon(
+                              Icons.add_rounded,
+                              size: 18,
+                              color: AppColors.primary,
+                            ),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                  'Add ${insights[i].suggested!.name} to '
-                                  '${kDayShort[insights[i].day! - 1]}',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: formaText(14, FontWeight.w800,
-                                      AppColors.primary)),
+                                'Add ${insights[i].suggested!.name} to '
+                                '${kDayShort[insights[i].day! - 1]}',
+                                overflow: TextOverflow.ellipsis,
+                                style: formaText(
+                                  14,
+                                  FontWeight.w800,
+                                  AppColors.primary,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -349,7 +404,8 @@ class _MuscleBalance extends StatelessWidget {
   Widget build(BuildContext context) {
     final sets = plan.setsPerMuscle;
     if (sets.isEmpty) return const SizedBox.shrink();
-    final keys = sets.keys.toList()..sort((a, b) => sets[b]!.compareTo(sets[a]!));
+    final keys = sets.keys.toList()
+      ..sort((a, b) => sets[b]!.compareTo(sets[a]!));
     final peak = sets.values.fold<int>(1, math.max);
 
     return FormaPanel(
@@ -364,17 +420,23 @@ class _MuscleBalance extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 96,
-                  child: Text(m.label,
-                      style: formaText(
-                          15, FontWeight.w500, AppColors.textMuted)),
+                  child: Text(
+                    m.label,
+                    style: formaText(15, FontWeight.w500, AppColors.textMuted),
+                  ),
                 ),
                 Expanded(child: FormaProgressBar(sets[m]! / peak)),
                 SizedBox(
                   width: 34,
-                  child: Text('${sets[m]}',
-                      textAlign: TextAlign.right,
-                      style: formaText(
-                          16, FontWeight.w800, AppColors.textPrimary)),
+                  child: Text(
+                    '${sets[m]}',
+                    textAlign: TextAlign.right,
+                    style: formaText(
+                      16,
+                      FontWeight.w800,
+                      AppColors.textPrimary,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -398,9 +460,14 @@ class _DayDot extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: const BoxDecoration(
-              color: AppColors.primary, shape: BoxShape.circle),
-          child: const Icon(Icons.check_rounded,
-              color: AppColors.onPrimary, size: 21),
+            color: AppColors.primary,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.check_rounded,
+            color: AppColors.onPrimary,
+            size: 21,
+          ),
         );
       case DayStatus.today:
         return Container(
@@ -417,9 +484,14 @@ class _DayDot extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: const BoxDecoration(
-              color: AppColors.surfaceHigh, shape: BoxShape.circle),
-          child: const Icon(Icons.fitness_center,
-              color: AppColors.textMuted, size: 16),
+            color: AppColors.surfaceHigh,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.fitness_center,
+            color: AppColors.textMuted,
+            size: 16,
+          ),
         );
       case DayStatus.none:
         return Container(
@@ -470,33 +542,53 @@ class _PlanTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: done
-                    ? const Icon(Icons.check_rounded,
-                        color: AppColors.onPrimary, size: 26)
-                    : Text(kDayShort[day - 1],
+                    ? const Icon(
+                        Icons.check_rounded,
+                        color: AppColors.onPrimary,
+                        size: 26,
+                      )
+                    : Text(
+                        kDayShort[day - 1],
                         style: formaText(
-                            15, FontWeight.w800, AppColors.primary)),
+                          15,
+                          FontWeight.w800,
+                          AppColors.primary,
+                        ),
+                      ),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: formaText(
-                            20, FontWeight.w800, AppColors.textPrimary)),
+                    Text(
+                      title,
+                      style: formaText(
+                        20,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text(subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: formaText(
-                            15, FontWeight.w400, AppColors.textMuted)),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: formaText(
+                        15,
+                        FontWeight.w400,
+                        AppColors.textMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              Text(detail,
-                  textAlign: TextAlign.right,
-                  style: formaText(14, FontWeight.w500, AppColors.textMuted)),
+              Text(
+                detail,
+                textAlign: TextAlign.right,
+                style: formaText(14, FontWeight.w500, AppColors.textMuted),
+              ),
             ],
           ),
         ),
