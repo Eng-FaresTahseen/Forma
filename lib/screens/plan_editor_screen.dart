@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/workout_models.dart';
@@ -47,8 +48,10 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
       MaterialPageRoute(
         builder: (_) => ExercisePickerScreen(
           dayLabel: kDayFull[_day - 1],
-          alreadyIn:
-              _c.plan.exercisesOn(_day).map((e) => e.exercise.id).toSet(),
+          alreadyIn: _c.plan
+              .exercisesOn(_day)
+              .map((e) => e.exercise.id)
+              .toSet(),
           available: widget.available,
         ),
       ),
@@ -87,14 +90,18 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                   children: [
                     FormaSquareIconButton(
                       icon: Icons.arrow_back_ios_new_rounded,
-                      onTap:
-                          widget.onBack ?? () => Navigator.of(context).pop(),
+                      onTap: widget.onBack ?? () => Navigator.of(context).pop(),
                     ),
                     Expanded(
                       child: Center(
-                        child: Text('Edit plan',
-                            style: formaText(
-                                20, FontWeight.w800, AppColors.textPrimary)),
+                        child: Text(
+                          'Edit plan',
+                          style: formaText(
+                            20,
+                            FontWeight.w800,
+                            AppColors.textPrimary,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 48),
@@ -136,17 +143,27 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                         children: [
                           FormaSectionLabel(kDayFull[_day - 1]),
                           const SizedBox(height: 2),
-                          Text(plan.dayTitle(_day),
-                              style: formaText(28, FontWeight.w800,
-                                  AppColors.textPrimary, ls: -0.3)),
+                          Text(
+                            plan.dayTitle(_day),
+                            style: formaText(
+                              28,
+                              FontWeight.w800,
+                              AppColors.textPrimary,
+                              ls: -0.3,
+                            ),
+                          ),
                         ],
                       ),
                     ),
                     if (items.isNotEmpty)
                       Text(
-                          '${plan.setsOn(_day)} sets · ~${plan.minutesOn(_day)} min',
-                          style: formaText(
-                              15, FontWeight.w500, AppColors.textMuted)),
+                        '${plan.setsOn(_day)} sets · ~${plan.minutesOn(_day)} min',
+                        style: formaText(
+                          15,
+                          FontWeight.w500,
+                          AppColors.textMuted,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -181,7 +198,9 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 child: FormaPrimaryButton(
-                    label: 'Add exercise', onTap: _addExercises),
+                  label: 'Add exercise',
+                  onTap: _addExercises,
+                ),
               ),
             ],
           ),
@@ -205,17 +224,28 @@ class _RestDay extends StatelessWidget {
           padding: const EdgeInsets.all(22),
           child: Column(
             children: [
-              const Icon(Icons.hotel_rounded,
-                  color: AppColors.primary, size: 34),
+              const Icon(
+                Icons.hotel_rounded,
+                color: AppColors.primary,
+                size: 34,
+              ),
               const SizedBox(height: 10),
-              Text('Rest day',
-                  style: formaText(22, FontWeight.w800, AppColors.textPrimary)),
+              Text(
+                'Rest day',
+                style: formaText(22, FontWeight.w800, AppColors.textPrimary),
+              ),
               const SizedBox(height: 4),
-              Text('Nothing planned on $dayName. Add an exercise to turn it '
-                  'into a training day.',
-                  textAlign: TextAlign.center,
-                  style: formaText(15, FontWeight.w400, AppColors.textMuted,
-                      h: 1.35)),
+              Text(
+                'Nothing planned on $dayName. Add an exercise to turn it '
+                'into a training day.',
+                textAlign: TextAlign.center,
+                style: formaText(
+                  15,
+                  FontWeight.w400,
+                  AppColors.textMuted,
+                  h: 1.35,
+                ),
+              ),
             ],
           ),
         ),
@@ -228,8 +258,11 @@ class _EditorTile extends StatelessWidget {
   final PlannedExercise entry;
   final int index;
   final VoidCallback onTap;
-  const _EditorTile(
-      {required this.entry, required this.index, required this.onTap});
+  const _EditorTile({
+    required this.entry,
+    required this.index,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -251,42 +284,62 @@ class _EditorTile extends StatelessWidget {
                   color: AppColors.surfaceHigh,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Text('${index + 1}',
-                    style: formaText(18, FontWeight.w800, AppColors.primary)),
+                child: Text(
+                  '${index + 1}',
+                  style: formaText(18, FontWeight.w800, AppColors.primary),
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ex.name,
-                        style: formaText(
-                            17, FontWeight.w800, AppColors.textPrimary)),
+                    Text(
+                      ex.name,
+                      style: formaText(
+                        17,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text('${ex.primary.label} · ${ex.equipment.label}',
-                        style: formaText(
-                            14, FontWeight.w400, AppColors.textMuted)),
+                    Text(
+                      '${ex.primary.label} · ${ex.equipment.label}',
+                      style: formaText(
+                        14,
+                        FontWeight.w400,
+                        AppColors.textMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(entry.setsLabel,
-                      style: formaText(
-                          16, FontWeight.w800, AppColors.textPrimary)),
+                  Text(
+                    entry.setsLabel,
+                    style: formaText(
+                      16,
+                      FontWeight.w800,
+                      AppColors.textPrimary,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(entry.weightLabel,
-                      style: formaText(
-                          13, FontWeight.w500, AppColors.textMuted)),
+                  Text(
+                    entry.weightLabel,
+                    style: formaText(13, FontWeight.w500, AppColors.textMuted),
+                  ),
                 ],
               ),
               ReorderableDragStartListener(
                 index: index,
                 child: const Padding(
                   padding: EdgeInsets.all(10),
-                  child: Icon(Icons.drag_handle_rounded,
-                      color: AppColors.textMuted),
+                  child: Icon(
+                    Icons.drag_handle_rounded,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ),
             ],
@@ -336,14 +389,19 @@ class ExerciseEditorSheet extends StatelessWidget {
 
         return Container(
           constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.88),
+            maxHeight: MediaQuery.of(context).size.height * 0.88,
+          ),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             border: Border.all(color: AppColors.border),
           ),
           padding: EdgeInsets.fromLTRB(
-              20, 12, 20, 20 + MediaQuery.of(context).padding.bottom),
+            20,
+            12,
+            20,
+            20 + MediaQuery.of(context).padding.bottom,
+          ),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -360,19 +418,21 @@ class ExerciseEditorSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text(e.exercise.name,
-                    style:
-                        formaText(24, FontWeight.w800, AppColors.textPrimary)),
+                Text(
+                  e.exercise.name,
+                  style: formaText(24, FontWeight.w800, AppColors.textPrimary),
+                ),
                 const SizedBox(height: 2),
-                Text('${e.exercise.primary.label} · ${e.exercise.equipment.label}',
-                    style: formaText(15, FontWeight.w400, AppColors.textMuted)),
+                Text(
+                  '${e.exercise.primary.label} · ${e.exercise.equipment.label}',
+                  style: formaText(15, FontWeight.w400, AppColors.textMuted),
+                ),
                 const SizedBox(height: 18),
 
                 // header
                 Row(
                   children: [
-                    SizedBox(
-                        width: 36, child: FormaSectionLabel('Set')),
+                    SizedBox(width: 36, child: FormaSectionLabel('Set')),
                     const Expanded(child: FormaSectionLabel('Reps')),
                     const Expanded(child: FormaSectionLabel('Weight (kg)')),
                     const SizedBox(width: 36),
@@ -385,21 +445,30 @@ class ExerciseEditorSheet extends StatelessWidget {
                     children: [
                       SizedBox(
                         width: 36,
-                        child: Text('${i + 1}',
-                            style: formaText(
-                                18, FontWeight.w800, AppColors.primary)),
+                        child: Text(
+                          '${i + 1}',
+                          style: formaText(
+                            18,
+                            FontWeight.w800,
+                            AppColors.primary,
+                          ),
+                        ),
                       ),
                       Expanded(
                         child: _Stepper(
                           label: '${e.sets[i].reps}',
                           onMinus: () => setAt(
-                              i,
-                              e.sets[i].copyWith(
-                                  reps: (e.sets[i].reps - 1).clamp(1, 50).toInt())),
+                            i,
+                            e.sets[i].copyWith(
+                              reps: (e.sets[i].reps - 1).clamp(1, 50).toInt(),
+                            ),
+                          ),
                           onPlus: () => setAt(
-                              i,
-                              e.sets[i].copyWith(
-                                  reps: (e.sets[i].reps + 1).clamp(1, 50).toInt())),
+                            i,
+                            e.sets[i].copyWith(
+                              reps: (e.sets[i].reps + 1).clamp(1, 50).toInt(),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -409,15 +478,21 @@ class ExerciseEditorSheet extends StatelessWidget {
                               ? (bw ? 'BW' : '0')
                               : formatKg(e.sets[i].weightKg),
                           onMinus: () => setAt(
-                              i,
-                              e.sets[i].copyWith(
-                                  weightKg: (e.sets[i].weightKg - 2.5)
-                                      .clamp(0.0, 500.0).toDouble())),
+                            i,
+                            e.sets[i].copyWith(
+                              weightKg: (e.sets[i].weightKg - 2.5)
+                                  .clamp(0.0, 500.0)
+                                  .toDouble(),
+                            ),
+                          ),
                           onPlus: () => setAt(
-                              i,
-                              e.sets[i].copyWith(
-                                  weightKg: (e.sets[i].weightKg + 2.5)
-                                      .clamp(0.0, 500.0).toDouble())),
+                            i,
+                            e.sets[i].copyWith(
+                              weightKg: (e.sets[i].weightKg + 2.5)
+                                  .clamp(0.0, 500.0)
+                                  .toDouble(),
+                            ),
+                          ),
                         ),
                       ),
                       SizedBox(
@@ -426,9 +501,14 @@ class ExerciseEditorSheet extends StatelessWidget {
                             ? IconButton(
                                 padding: EdgeInsets.zero,
                                 onPressed: () => controller.updateSets(
-                                    e.id, [...e.sets]..removeAt(i)),
-                                icon: const Icon(Icons.close_rounded,
-                                    color: AppColors.textMuted, size: 20),
+                                  e.id,
+                                  [...e.sets]..removeAt(i),
+                                ),
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  color: AppColors.textMuted,
+                                  size: 20,
+                                ),
                               )
                             : null,
                       ),
@@ -474,9 +554,10 @@ class ExerciseEditorSheet extends StatelessWidget {
                 Center(
                   child: TextButton(
                     onPressed: () => controller.remove(e.id),
-                    child: Text('Remove from plan',
-                        style: formaText(
-                            16, FontWeight.w800, AppColors.danger)),
+                    child: Text(
+                      'Remove from plan',
+                      style: formaText(16, FontWeight.w800, AppColors.danger),
+                    ),
                   ),
                 ),
               ],
@@ -492,8 +573,11 @@ class _Stepper extends StatelessWidget {
   final String label;
   final VoidCallback onMinus;
   final VoidCallback onPlus;
-  const _Stepper(
-      {required this.label, required this.onMinus, required this.onPlus});
+  const _Stepper({
+    required this.label,
+    required this.onMinus,
+    required this.onPlus,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -510,9 +594,10 @@ class _Stepper extends StatelessWidget {
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(label,
-                    style: formaText(
-                        17, FontWeight.w800, AppColors.textPrimary)),
+                child: Text(
+                  label,
+                  style: formaText(17, FontWeight.w800, AppColors.textPrimary),
+                ),
               ),
             ),
           ),
