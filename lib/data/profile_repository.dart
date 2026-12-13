@@ -12,16 +12,26 @@ class ProfileRepository {
   final ApiClient _api;
 
   Future<UserProfile> me() async => UserProfile.fromJson(
-      asObject(await _api.get(ApiConfig.url('profile', 'me'))));
+    asObject(await _api.get(ApiConfig.url('profile', 'me'))),
+  );
 
   Future<OnboardingResult> completeOnboarding(OnboardingRequest r) async =>
-      OnboardingResult.fromJson(asObject(await _api.post(
-          ApiConfig.url('profile', 'onboarding'),
-          body: r.toJson())));
+      OnboardingResult.fromJson(
+        asObject(
+          await _api.post(
+            ApiConfig.url('profile', 'onboarding'),
+            body: r.toJson(),
+          ),
+        ),
+      );
 
   /// Sets (or, with null, clears) the weight the user is working towards.
-  Future<UserProfile> setTargetWeight(double? kg) async =>
-      UserProfile.fromJson(asObject(await _api.put(
-          ApiConfig.url('profile', 'target-weight'),
-          body: {'targetWeightKg': kg})));
+  Future<UserProfile> setTargetWeight(double? kg) async => UserProfile.fromJson(
+    asObject(
+      await _api.put(
+        ApiConfig.url('profile', 'target-weight'),
+        body: {'targetWeightKg': kg},
+      ),
+    ),
+  );
 }
