@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../data/admin_repository.dart';
 import '../models/admin_models.dart';
 import '../models/support_models.dart';
@@ -50,41 +51,50 @@ class AdminController extends ChangeNotifier {
   }
 
   /// [filter] null = all conversations.
-  Future<void> loadTickets({TicketStatus? filter, bool keepFilter = false}) async {
+  Future<void> loadTickets({
+    TicketStatus? filter,
+    bool keepFilter = false,
+  }) async {
     if (!keepFilter) _ticketFilter = filter;
     _tickets = _tickets.toLoading();
     notifyListeners();
-    _tickets = await runLoad(() => _repo.tickets(status: _ticketFilter),
-        keep: _tickets.data);
+    _tickets = await runLoad(
+      () => _repo.tickets(status: _ticketFilter),
+      keep: _tickets.data,
+    );
     notifyListeners();
   }
 
   /// [filter] null = all requests.
-  Future<void> loadRequests(
-      {ProRequestStatus? filter, bool keepFilter = false}) async {
+  Future<void> loadRequests({
+    ProRequestStatus? filter,
+    bool keepFilter = false,
+  }) async {
     if (!keepFilter) _requestFilter = filter;
     _requests = _requests.toLoading();
     notifyListeners();
-    _requests = await runLoad(() => _repo.proRequests(status: _requestFilter),
-        keep: _requests.data);
+    _requests = await runLoad(
+      () => _repo.proRequests(status: _requestFilter),
+      keep: _requests.data,
+    );
     notifyListeners();
   }
 
   /// The controller of one conversation, administrator's side.
   SupportThreadController thread(SupportTicket t) => SupportThreadController(
-        initial: t,
-        isAdminView: true,
-        reload: () => _repo.ticket(t.id),
-        sendText: (text) => _repo.reply(t.id, text),
-        closeTicket: () => _repo.close(t.id),
-        onChanged: (updated) {
-          final list = [...?_tickets.data];
-          final i = list.indexWhere((x) => x.id == updated.id);
-          if (i >= 0) list[i] = updated;
-          _tickets = LoadState(status: LoadStatus.ready, data: list);
-          notifyListeners();
-        },
-      );
+    initial: t,
+    isAdminView: true,
+    reload: () => _repo.ticket(t.id),
+    sendText: (text) => _repo.reply(t.id, text),
+    closeTicket: () => _repo.close(t.id),
+    onChanged: (updated) {
+      final list = [...?_tickets.data];
+      final i = list.indexWhere((x) => x.id == updated.id);
+      if (i >= 0) list[i] = updated;
+      _tickets = LoadState(status: LoadStatus.ready, data: list);
+      notifyListeners();
+    },
+  );
 
   /// Each of these throws an `ApiException` when the server refuses; the
   /// screen shows it. On success the request is updated in the list (or
