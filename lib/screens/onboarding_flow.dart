@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/network/api_exception.dart';
 import '../data/profile_repository.dart';
 import '../models/profile_models.dart';
@@ -15,8 +16,11 @@ import 'plan_ready_screen.dart';
 class OnboardingFlow extends StatefulWidget {
   final SessionController session;
   final ProfileRepository profile;
-  const OnboardingFlow(
-      {super.key, required this.session, required this.profile});
+  const OnboardingFlow({
+    super.key,
+    required this.session,
+    required this.profile,
+  });
 
   @override
   State<OnboardingFlow> createState() => _OnboardingFlowState();
@@ -37,8 +41,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       _error = null;
     });
     try {
-      final r = await widget.profile
-          .completeOnboarding(OnboardingRequest(goal.type, about));
+      final r = await widget.profile.completeOnboarding(
+        OnboardingRequest(goal.type, about),
+      );
       if (!mounted) return;
       setState(() {
         _result = r;
@@ -67,14 +72,18 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Sign out?'),
-        content: const Text('You can log in again and finish setting up later.'),
+        content: const Text(
+          'You can log in again and finish setting up later.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Stay')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Stay'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Sign out')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Sign out'),
+          ),
         ],
       ),
     );
@@ -99,7 +108,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     final minutes = days.isEmpty
         ? 0
         : (days.fold<int>(0, (a, d) => a + r.plan.minutesOn(d)) / days.length)
-            .round();
+              .round();
 
     return PlanReadyScreen(
       calories: g.calories,
@@ -111,8 +120,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       trainingTitle: days.isEmpty
           ? 'Your plan is empty. Add exercises in Workouts.'
           : '${days.length} days a week, ${r.plan.name}',
-      trainingSubtitle:
-          minutes == 0 ? '' : 'About $minutes minutes per session',
+      trainingSubtitle: minutes == 0
+          ? ''
+          : 'About $minutes minutes per session',
       onBack: _back,
       onGoToDashboard: widget.session.finishOnboarding,
     );
