@@ -1,8 +1,13 @@
 import '../core/utils/json_utils.dart';
 
-/// GET /api/plan, POST /api/plan/subscribe, POST /api/plan/cancel.
+/// The user's plan. Built from GET /api/coach/usage (`plan`: FREE | PREMIUM),
+/// the documented read of the plan; Forma Pro is obtained with a request or a
+/// redeem code (see `ProRequestRepository`), so there is no price and no
+/// self-service switch: [canSubscribe] is false then.
 ///
+/// (The older GET /api/plan JSON -
 /// {plan: 'free' | 'premium', premium, priceGbp, period, since, canSubscribe}
+/// - is still understood by [SubscriptionInfo.fromJson].)
 ///
 /// Premium unlocks meal photos: "Add food" and the AI Coach can read a photo
 /// of a meal and estimate calories and macros. The price comes from the
@@ -36,13 +41,13 @@ class SubscriptionInfo {
   }
 
   Map<String, dynamic> toJson() => {
-        'plan': planKey,
-        'premium': premium,
-        'priceGbp': priceGbp,
-        'period': 'month',
-        if (since != null) 'since': since!.toUtc().toIso8601String(),
-        'canSubscribe': canSubscribe,
-      };
+    'plan': planKey,
+    'premium': premium,
+    'priceGbp': priceGbp,
+    'period': 'month',
+    if (since != null) 'since': since!.toUtc().toIso8601String(),
+    'canSubscribe': canSubscribe,
+  };
 
   String get planKey => premium ? 'premium' : 'free';
 
@@ -52,6 +57,6 @@ class SubscriptionInfo {
   /// "£6.99"
   String get priceLabel => '£${priceGbp.toStringAsFixed(2)}';
 
-  /// "£6.99 / month"
-  String get monthlyLabel => '$priceLabel / month';
+  /// "£6.99 / month" (empty when there is no self-service price)
+  String get monthlyLabel => canSubscribe ? '$priceLabel / month' : '';
 }
