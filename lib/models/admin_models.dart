@@ -1,17 +1,32 @@
 /// Admin dashboard and paid-plan requests.
 ///
-/// UI models only: the server contract for these is not published yet
-/// (lib/docs/BACKEND_CONTRACT_NEEDED.md). Every admin action is authorised by
-/// the SERVER; the app only offers the buttons.
-enum ProRequestStatus { pending, approved, rejected, revoked }
+/// UI models. The Http repositories (`data/http_feature_repositories.dart`)
+/// map the server's DTOs into them. Every admin action is authorised by the
+/// SERVER; the app only offers the buttons.
+enum ProRequestStatus {
+  pending,
+  approved,
+  rejected,
+
+  /// An administrator ended an approved subscription.
+  revoked,
+
+  /// The user withdrew a pending request.
+  cancelled,
+
+  /// Approved, but the granted period is over.
+  expired,
+}
 
 extension ProRequestStatusText on ProRequestStatus {
   String get label => switch (this) {
-        ProRequestStatus.pending => 'Pending',
-        ProRequestStatus.approved => 'Active',
-        ProRequestStatus.rejected => 'Rejected',
-        ProRequestStatus.revoked => 'Revoked',
-      };
+    ProRequestStatus.pending => 'Pending',
+    ProRequestStatus.approved => 'Active',
+    ProRequestStatus.rejected => 'Rejected',
+    ProRequestStatus.revoked => 'Revoked',
+    ProRequestStatus.cancelled => 'Cancelled',
+    ProRequestStatus.expired => 'Expired',
+  };
 }
 
 class ProRequest {
@@ -46,17 +61,30 @@ class ProRequest {
     ProRequestStatus? status,
     DateTime? decidedAt,
     DateTime? expiresAt,
-  }) =>
-      ProRequest(
-        id: id,
-        userName: userName,
-        userEmail: userEmail,
-        note: note,
-        status: status ?? this.status,
-        requestedAt: requestedAt,
-        decidedAt: decidedAt ?? this.decidedAt,
-        expiresAt: expiresAt ?? this.expiresAt,
-      );
+  }) => ProRequest(
+    id: id,
+    userName: userName,
+    userEmail: userEmail,
+    note: note,
+    status: status ?? this.status,
+    requestedAt: requestedAt,
+    decidedAt: decidedAt ?? this.decidedAt,
+    expiresAt: expiresAt ?? this.expiresAt,
+  );
+}
+
+/// What redeeming a Forma Pro code gave (POST /api/redemption-codes/redeem).
+class RedeemResult {
+  final DateTime? expiresAt;
+  final int grantedDays;
+
+  /// Added on top of a Pro period that was still running.
+  final bool extended;
+  const RedeemResult({
+    this.expiresAt,
+    this.grantedDays = 0,
+    this.extended = false,
+  });
 }
 
 class AdminDashboard {
