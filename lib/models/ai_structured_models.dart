@@ -1,17 +1,18 @@
+import '../core/utils/json_utils.dart';
 import 'nutrition_models.dart';
 import 'workout_models.dart';
 
 /// What the AI Coach can answer with besides plain text. Each kind has its own
 /// widget in `core/widgets/ai_cards.dart`.
 ///
-/// The server's structured-answer DTO is NOT specified yet, so these classes
-/// have no `fromJson` on purpose (nothing may be guessed). Today they are built
-/// from data the app already gets from documented endpoints:
-///   * [AiWorkoutPlanReply.fromPlan]      <- GET /api/workout/plan
-///   * [AiNutritionPlanReply.fromGoal]    <- GET /api/nutrition/summary (goal)
-///   * [AiFoodAnalysisReply.fromEstimate] <- POST /api/nutrition/estimate
-/// When the backend publishes the structured DTO, add ONE mapper in
-/// `CoachRepository` that returns these classes; no widget changes.
+/// Built from the server's structured answers (`data` of the coach reply) with
+/// the `fromJson` factories below:
+///   * [AiWorkoutPlanReply.fromJson]    <- type WORKOUT_PLAN  (WorkoutPlanData)
+///   * [AiNutritionPlanReply.fromJson]  <- type NUTRITION_PLAN (NutritionPlanData)
+///   * [AiFoodAnalysisReply.fromJson]   <- POST /api/coach/food-analysis
+/// and, for the on-phone shortcuts, from data the app already has:
+///   * [AiWorkoutPlanReply.fromPlan]    <- GET /api/workout/plan
+///   * [AiNutritionPlanReply.fromGoal]  <- GET /api/nutrition/summary (goal)
 sealed class AiStructuredReply {
   const AiStructuredReply();
 }
@@ -54,6 +55,37 @@ class AiWorkoutPlanReply extends AiStructuredReply {
   final List<AiWorkoutDay> days;
   const AiWorkoutPlanReply({required this.title, required this.days});
 
+  factory AiWorkoutPlanReply.fromJson(Map<String, dynamic> j) {
+    final days = <AiWorkoutDay>[];
+    for (final d in asObjects(j['days'])) {
+      final exercises = <AiWorkoutExercise>[];
+      for (final e in asObjects(d['exercises'])) {
+        final sets = asInt(e['sets']);
+        final reps = asString(e['reps']).trim();
+        exercises.add(
+          AiWorkoutExercise(
+            name: asString(e['name']),
+            setsLabel: sets > 0 && reps.isNotEmpty
+                ? '$sets x $reps'
+                : (reps.isNotEmpty ? reps : (sets > 0 ? '$sets sets' : '')),
+            note: asString(e['notes']),
+          ),
+        );
+      }
+      days.add(
+        AiWorkoutDay(
+          label: asString(d['name']),
+          focus: asString(d['focus']),
+          exercises: exercises,
+        ),
+      );
+    }
+    return AiWorkoutPlanReply(
+      title: asString(j['title'], 'Workout plan'),
+      days: days,
+    );
+  }
+
   bool get isEmpty => days.every((d) => d.exercises.isEmpty);
   int get exerciseCount => days.fold(0, (n, d) => n + d.exercises.length);
 
@@ -63,18 +95,20 @@ class AiWorkoutPlanReply extends AiStructuredReply {
     for (var d = 1; d <= 7; d++) {
       final items = plan.exercisesOn(d);
       if (items.isEmpty) continue;
-      days.add(AiWorkoutDay(
-        label: weekdayName(d),
-        focus: plan.topMuscles(d, n: 2).map((m) => m.label).join(' and '),
-        exercises: [
-          for (final e in items)
-            AiWorkoutExercise(
-              name: e.exercise.name,
-              setsLabel: e.setsLabel,
-              weightLabel: e.weightLabel,
-            ),
-        ],
-      ));
+      days.add(
+        AiWorkoutDay(
+          label: weekdayName(d),
+          focus: plan.topMuscles(d, n: 2).map((m) => m.label).join(' and '),
+          exercises: [
+            for (final e in items)
+              AiWorkoutExercise(
+                name: e.exercise.name,
+                setsLabel: e.setsLabel,
+                weightLabel: e.weightLabel,
+              ),
+          ],
+        ),
+      );
     }
     return AiWorkoutPlanReply(title: plan.name, days: days);
   }
@@ -105,19 +139,51 @@ class AiNutritionPlanReply extends AiStructuredReply {
     this.note = '',
   });
 
+  factory AiNutritionPlanReply.fromJson(Map<String, dynamic> j) {
+    final meals = <AiMealSuggestion>[];
+    for (final m in asObjects(j['meals'])) {
+      final items = [
+        for (final i in asObjects(m['items']))
+          [
+            asString(i['food']),
+            if (asDouble(i['quantity']) > 0)
+              '${_trim(asDouble(i['quantity']))} ${asString(i['unit'])}'.trim(),
+          ].where((s) => s.isNotEmpty).join(' '),
+      ].where((s) => s.isNotEmpty).join(', ');
+      final note = asString(m['notes']).trim();
+      final kcal = asInt(m['caloriesKcal']);
+      meals.add(
+        AiMealSuggestion(
+          name: asString(m['name']),
+          detail: [items, note].where((s) => s.isNotEmpty).join('. '),
+          kcal: kcal > 0 ? kcal : null,
+        ),
+      );
+    }
+    return AiNutritionPlanReply(
+      title: asString(j['title'], 'Nutrition plan'),
+      proteinG: asDouble(j['proteinGrams']),
+      carbsG: asDouble(j['carbsGrams']),
+      fatG: asDouble(j['fatGrams']),
+      meals: meals,
+      note: _strings(j['notes']).join(' '),
+    );
+  }
+
   /// Calories are always derived from the grams (4 / 4 / 9), like everywhere.
   int get calories => kcalFromMacros(proteinG, carbsG, fatG);
   bool get isEmpty => proteinG <= 0 && carbsG <= 0 && fatG <= 0;
 
-  factory AiNutritionPlanReply.fromGoal(NutritionGoal g,
-          {String title = 'Your daily targets'}) =>
-      AiNutritionPlanReply(
-        title: title,
-        proteinG: g.proteinG,
-        carbsG: g.carbsG,
-        fatG: g.fatG,
-        waterMl: g.waterMl,
-      );
+  factory AiNutritionPlanReply.fromGoal(
+    NutritionGoal g, {
+    String title = 'Your daily targets',
+  }) => AiNutritionPlanReply(
+    title: title,
+    proteinG: g.proteinG,
+    carbsG: g.carbsG,
+    fatG: g.fatG,
+    waterMl: g.waterMl,
+  );
 }
 
 // ── Food analysis ─────────────────────────────────────────────────────────
@@ -141,6 +207,24 @@ class AiFoodAnalysisReply extends AiStructuredReply {
   int get kcal => kcalFromMacros(proteinG, carbsG, fatG);
   bool get isLowConfidence => confidence == 'low';
 
+  /// `FoodAnalysisData`: {summary, totals, assumptions, uncertainties,
+  /// confidence: HIGH | MEDIUM | LOW, ...}.
+  factory AiFoodAnalysisReply.fromJson(Map<String, dynamic> j) {
+    final totals = asObject(j['totals']);
+    final c = asString(j['confidence'], 'medium').toLowerCase();
+    return AiFoodAnalysisReply(
+      name: asString(j['summary'], 'Meal'),
+      proteinG: asDouble(totals['proteinG']),
+      carbsG: asDouble(totals['carbsG']),
+      fatG: asDouble(totals['fatG']),
+      confidence: (c == 'high' || c == 'low') ? c : 'medium',
+      note: [
+        ..._strings(j['assumptions']),
+        ..._strings(j['uncertainties']),
+      ].join(' '),
+    );
+  }
+
   factory AiFoodAnalysisReply.fromEstimate(MealEstimate e) =>
       AiFoodAnalysisReply(
         name: e.name,
@@ -155,10 +239,26 @@ class AiFoodAnalysisReply extends AiStructuredReply {
   NewFood toFood() => NewFood(proteinG: proteinG, carbsG: carbsG, fatG: fatG);
 }
 
+List<String> _strings(Object? v) => v is List
+    ? [
+        for (final e in v)
+          if (e is String && e.trim().isNotEmpty) e.trim(),
+      ]
+    : const [];
+
+String _trim(double v) =>
+    v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
 /// "Monday" for the app's weekday numbers (1 = Monday ... 7 = Sunday).
 String weekdayName(int weekday) {
   const names = [
-    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
   ];
   return names[(weekday - 1).clamp(0, 6).toInt()];
 }
