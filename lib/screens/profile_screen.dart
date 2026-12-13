@@ -67,9 +67,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               Expanded(
                 child: Center(
-                  child: Text('Profile',
-                      style:
-                          formaText(20, FontWeight.w800, AppColors.textPrimary)),
+                  child: Text(
+                    'Profile',
+                    style: formaText(
+                      20,
+                      FontWeight.w800,
+                      AppColors.textPrimary,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 48),
@@ -83,22 +88,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Row(
               children: [
                 FormaAvatar(
-                    initials: u.initials, image: widget.avatar, size: 88),
+                  initials: u.initials,
+                  image: widget.avatar,
+                  size: 88,
+                ),
                 const SizedBox(width: 18),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(u.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: formaText(
-                              26, FontWeight.w800, AppColors.textPrimary)),
+                      Text(
+                        u.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: formaText(
+                          26,
+                          FontWeight.w800,
+                          AppColors.textPrimary,
+                        ),
+                      ),
                       if (widget.levelAndGoal.isNotEmpty) ...[
                         const SizedBox(height: 4),
-                        Text(widget.levelAndGoal,
-                            style: formaText(
-                                16, FontWeight.w400, AppColors.textMuted)),
+                        Text(
+                          widget.levelAndGoal,
+                          style: formaText(
+                            16,
+                            FontWeight.w400,
+                            AppColors.textMuted,
+                          ),
+                        ),
                       ],
                       const SizedBox(height: 8),
                       PlanBadge(premium: widget.subscription.premium),
@@ -113,12 +131,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Row(
             children: [
               Expanded(
-                  child: FormaStatTile(
-                      label: 'Streak', value: '${widget.streakDays} days')),
+                child: FormaStatTile(
+                  label: 'Streak',
+                  value: '${widget.streakDays} days',
+                ),
+              ),
               const SizedBox(width: 12),
               Expanded(
-                  child: FormaStatTile(
-                      label: 'Workouts', value: '${widget.workouts}')),
+                child: FormaStatTile(
+                  label: 'Workouts',
+                  value: '${widget.workouts}',
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -135,20 +159,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Row(
                   children: [
                     Expanded(
-                        child: _InfoRow(
-                            label: 'Plan',
-                            value: widget.subscription.premium
-                                ? 'Premium · ${widget.subscription.monthlyLabel}'
-                                : 'Free',
-                            valueColor: widget.subscription.premium
-                                ? AppColors.primary
-                                : AppColors.textPrimary)),
-                    if (!widget.subscription.premium && widget.onUpgrade != null)
+                      child: _InfoRow(
+                        label: 'Plan',
+                        value: widget.subscription.premium
+                            ? (widget.subscription.canSubscribe
+                                  ? 'Premium · ${widget.subscription.monthlyLabel}'
+                                  : 'Premium')
+                            : 'Free',
+                        valueColor: widget.subscription.premium
+                            ? AppColors.primary
+                            : AppColors.textPrimary,
+                      ),
+                    ),
+                    if (!widget.subscription.premium &&
+                        widget.onUpgrade != null)
                       TextButton(
                         onPressed: widget.onUpgrade,
-                        child: Text('Upgrade',
-                            style: formaText(
-                                15, FontWeight.w800, AppColors.primary)),
+                        child: Text(
+                          'Upgrade',
+                          style: formaText(
+                            15,
+                            FontWeight.w800,
+                            AppColors.primary,
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -158,10 +192,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Row(
                   children: [
                     Expanded(
-                        child: _InfoRow(
-                            label: 'Your ID (share with friends)',
-                            value: u.publicId,
-                            valueColor: AppColors.primary)),
+                      child: _InfoRow(
+                        label: 'Your ID (share with friends)',
+                        value: u.publicId,
+                        valueColor: AppColors.primary,
+                      ),
+                    ),
                     FormaSquareIconButton(
                       icon: _copied ? Icons.check_rounded : Icons.copy_rounded,
                       onTap: _copyId,
@@ -194,10 +230,12 @@ class _InfoRow extends StatelessWidget {
       children: [
         Text(label, style: formaText(14, FontWeight.w500, AppColors.textMuted)),
         const SizedBox(height: 2),
-        Text(value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: formaText(18, FontWeight.w800, valueColor)),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: formaText(18, FontWeight.w800, valueColor),
+        ),
       ],
     );
   }
