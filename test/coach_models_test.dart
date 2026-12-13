@@ -4,6 +4,7 @@ import 'package:forma/models/nutrition_models.dart';
 
 void main() {
   aiUsageTests();
+  aiUsageNewContractTests();
   aiKeyTests();
   group('historyForServer', () {
     test('maps roles and skips error bubbles', () {
@@ -13,7 +14,7 @@ void main() {
         ChatMessage('Sure...', isUser: false),
         ChatMessage('No internet', isUser: false, isError: true),
       ]);
-      expect(h.map((e) => e['role']), ['assistant', 'user', 'assistant']);
+      expect(h.map((e) => e['role']), ['coach', 'user', 'coach']);
       expect(h[1]['text'], 'Plan my week');
     });
 
@@ -27,12 +28,16 @@ void main() {
     });
   });
 
-  test('ChatMessage round trip drops the error flag but keeps the safety flag', () {
-    final m = ChatMessage.fromJson(
-        const ChatMessage('x', isUser: false, flagged: true).toJson());
-    expect(m.flagged, isTrue);
-    expect(m.isError, isFalse);
-  });
+  test(
+    'ChatMessage round trip drops the error flag but keeps the safety flag',
+    () {
+      final m = ChatMessage.fromJson(
+        const ChatMessage('x', isUser: false, flagged: true).toJson(),
+      );
+      expect(m.flagged, isTrue);
+      expect(m.isError, isFalse);
+    },
+  );
 
   group('MealEstimate', () {
     test('calories come from the grams, never from the server', () {
@@ -61,8 +66,11 @@ void main() {
 void aiUsageTests() {
   group('AiUsage', () {
     test('reads the server answer and clamps the percentage', () {
-      final u = AiUsage.fromJson(
-          {'plan': 'free', 'percentLeft': 150, 'resetsAt': '2026-12-01T00:00:00Z'});
+      final u = AiUsage.fromJson({
+        'plan': 'free',
+        'percentLeft': 150,
+        'resetsAt': '2026-12-01T00:00:00Z',
+      });
       expect(u.percentLeft, 100);
       expect(u.resetsAt, isNotNull);
       expect(u.exhausted, isFalse);
@@ -80,7 +88,11 @@ void aiUsageTests() {
 void aiKeyTests() {
   group('own AI key', () {
     test('status is read from the server answer', () {
-      final s = AiKeyStatus.fromJson({'enabled': true, 'hasOwnKey': true, 'hint': '...ab12'});
+      final s = AiKeyStatus.fromJson({
+        'enabled': true,
+        'hasOwnKey': true,
+        'hint': '...ab12',
+      });
       expect(s.enabled, isTrue);
       expect(s.hasOwnKey, isTrue);
       expect(s.hint, '...ab12');
@@ -88,9 +100,32 @@ void aiKeyTests() {
     });
 
     test('with an own key the app limit never blocks', () {
-      final u = AiUsage.fromJson({'plan': 'own-key', 'percentLeft': 0, 'usingOwnKey': true});
+      final u = AiUsage.fromJson({
+        'plan': 'own-key',
+        'percentLeft': 0,
+        'usingOwnKey': true,
+      });
       expect(u.usingOwnKey, isTrue);
       expect(u.exhausted, isFalse);
+    });
+  });
+}
+
+void aiUsageNewContractTests() {
+  group('AiUsage (remaining / dailyLimit)', () {
+    test('derives percent and counters from the documented shape', () {
+      final u = AiUsage.fromJson(
+          {'plan': 'FREE', 'remaining': 9, 'dailyLimit': 10});
+      expect(u.plan, 'free');
+      expect(u.percentLeft, 90);
+      expect(u.requestsUsed, 1);
+      expect(u.requestsLimit, 10);
+    });
+
+    test('no allowance left means exhausted', () {
+      final u = AiUsage.fromJson(
+          {'plan': 'PREMIUM', 'remaining': 0, 'dailyLimit': 100});
+      expect(u.exhausted, isTrue);
     });
   });
 }
