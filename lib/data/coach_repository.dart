@@ -1,42 +1,86 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
 import '../core/network/api_client.dart';
 import '../core/network/api_config.dart';
 import '../core/network/api_exception.dart';
 import '../core/utils/json_utils.dart';
+import '../models/ai_structured_models.dart';
 import '../models/coach_models.dart';
 
 /// /api/coach/*
-///   POST chat   {message, history?: [{role, text}], imageBase64?} -> {reply, flagged}
-///               (imageBase64 = a meal photo, Premium only: a Free user gets 402)
-///   GET  status -> {available, provider}
-///   GET  usage  -> {plan, tokensUsed, tokensLimit, requestsUsed, requestsLimit, percentLeft, resetsAt}
+///   POST chat  {message, history?: [{role: user|coach, text}], responseType?}
+///        -> {reply, plan, remaining, dailyLimit, type, data}
+///        type TEXT | WORKOUT_PLAN | NUTRITION_PLAN (data = the plan)
+///   POST food-analysis (multipart: image, note?) -> same envelope, type
+///        FOOD_ANALYSIS. Premium only: a Free user gets 403.
+///   GET  usage -> {plan, remaining, dailyLimit}
 /// The AI provider key lives on the server only - never in the app.
 class CoachRepository {
   CoachRepository(this._api);
   final ApiClient _api;
 
+  /// [responseType]: null / 'TEXT', 'WORKOUT_PLAN' or 'NUTRITION_PLAN'.
   Future<CoachReply> chat(
     String message, {
     List<Map<String, String>> history = const [],
-    String? imageBase64,
+    String? responseType,
   }) async {
-    final j = asObject(await _api
-        .post(ApiConfig.url('coach', 'chat'), body: {
-          'message': message,
-          if (history.isNotEmpty) 'history': history,
-          if (imageBase64 != null) 'imageBase64': imageBase64,
-        })
-        .onlineOnly('The AI coach'));
+    final j = asObject(
+      await _api
+          .post(
+            ApiConfig.url('coach', 'chat'),
+            body: {
+              'message': message.length > 2000
+                  ? message.substring(0, 2000)
+                  : message,
+              if (history.isNotEmpty) 'history': history,
+              if (responseType != null && responseType != 'TEXT')
+                'responseType': responseType,
+            },
+            // The AI can take a while (queue + provider).
+            receiveTimeout: const Duration(seconds: 60),
+          )
+          .onlineOnly('The AI coach'),
+    );
     return CoachReply(
       asString(j['reply'], 'Sorry, I have no answer right now.'),
-      flagged: asBool(j['flagged']),
+      structured: _structured(asString(j['type']), asObject(j['data'])),
+      usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
     );
+  }
+
+  /// Premium: a meal photo -> structured calories and macros. Saves nothing.
+  /// A Free user gets an [ApiException] with statusCode 403.
+  Future<CoachReply> analyzeFood(Uint8List image, {String note = ''}) async {
+    final r = await analyzeFoodPhoto(_api, image, note: note);
+    return CoachReply(r.reply, structured: r.analysis);
+  }
+
+  static AiStructuredReply? _structured(
+    String type,
+    Map<String, dynamic> data,
+  ) {
+    if (data.isEmpty) return null;
+    switch (type.toUpperCase()) {
+      case 'WORKOUT_PLAN':
+        final p = AiWorkoutPlanReply.fromJson(data);
+        return p.isEmpty ? null : p;
+      case 'NUTRITION_PLAN':
+        final p = AiNutritionPlanReply.fromJson(data);
+        return p.isEmpty ? null : p;
+      default:
+        return null;
+    }
   }
 
   /// Today's AI allowance, or null when it cannot be read (offline...).
   Future<AiUsage?> usage() async {
     try {
       return AiUsage.fromJson(
-          asObject(await _api.get(ApiConfig.url('coach', 'usage'))));
+        asObject(await _api.get(ApiConfig.url('coach', 'usage'))),
+      );
     } on ApiException {
       return null;
     }
@@ -53,4 +97,68 @@ class CoachRepository {
       return true;
     }
   }
+}
+
+/// The answer of POST /api/coach/food-analysis.
+class FoodAnalysisResult {
+  final String reply;
+  final AiFoodAnalysisReply analysis;
+  const FoodAnalysisResult(this.reply, this.analysis);
+}
+
+/// POST /api/coach/food-analysis (multipart/form-data: `image`, optional
+/// `note` up to 300 characters). JPEG, PNG or WebP up to 3 MB; the server
+/// checks the real bytes, so the part is labelled from them.
+Future<FoodAnalysisResult> analyzeFoodPhoto(
+  ApiClient api,
+  Uint8List image, {
+  String note = '',
+}) async {
+  final (ext, mime) = _sniffImage(image);
+  final trimmed = note.trim();
+  final form = FormData.fromMap({
+    'image': MultipartFile.fromBytes(
+      image,
+      filename: 'meal.$ext',
+      contentType: DioMediaType.parse(mime),
+    ),
+    if (trimmed.isNotEmpty)
+      'note': trimmed.length > 300 ? trimmed.substring(0, 300) : trimmed,
+  });
+  final j = asObject(
+    await api
+        .post(
+          ApiConfig.url('coach', 'food-analysis'),
+          body: form,
+          receiveTimeout: const Duration(seconds: 60),
+        )
+        .onlineOnly('Photo analysis'),
+  );
+  return FoodAnalysisResult(
+    asString(j['reply']),
+    AiFoodAnalysisReply.fromJson(asObject(j['data'])),
+  );
+}
+
+/// (extension, mime type) from the first bytes; JPEG when unknown.
+(String, String) _sniffImage(Uint8List b) {
+  if (b.length > 12 &&
+      b[0] == 0x52 &&
+      b[1] == 0x49 &&
+      b[2] == 0x46 &&
+      b[3] == 0x46 &&
+      b[8] == 0x57 &&
+      b[9] == 0x45 &&
+      b[10] == 0x42 &&
+      b[11] == 0x50) {
+    return ('webp', 'image/webp');
+  }
+  if (b.length > 4 &&
+      b[0] == 0x89 &&
+      b[1] == 0x50 &&
+      b[2] == 0x4E &&
+      b[3] == 0x47) {
+    return ('png', 'image/png');
+  }
+  return ('jpg', 'image/jpeg');
 }
