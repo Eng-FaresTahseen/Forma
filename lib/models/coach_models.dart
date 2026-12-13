@@ -39,29 +39,38 @@ class ChatMessage {
   }) : hadPhoto = hadPhoto || photo != null;
 
   Map<String, dynamic> toJson() => {
-        'text': text,
-        'isUser': isUser,
-        'flagged': flagged,
-        if (hadPhoto) 'hadPhoto': true,
-      };
+    'text': text,
+    'isUser': isUser,
+    'flagged': flagged,
+    if (hadPhoto) 'hadPhoto': true,
+  };
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
-        asString(j['text']),
-        isUser: asBool(j['isUser']),
-        flagged: asBool(j['flagged']),
-        hadPhoto: asBool(j['hadPhoto']),
-      );
+    asString(j['text']),
+    isUser: asBool(j['isUser']),
+    flagged: asBool(j['flagged']),
+    hadPhoto: asBool(j['hadPhoto']),
+  );
 }
 
-/// What POST /api/coach/chat answers: {reply, flagged}.
+/// What POST /api/coach/chat answers: {reply, plan, remaining, dailyLimit,
+/// type, data}.
 class CoachReply {
   final String text;
   final bool flagged;
 
-  /// Filled once the backend publishes its structured-answer DTO (see
-  /// `CoachRepository`). Null = a plain text answer.
+  /// A workout / nutrition plan or a food analysis. Null = a plain text answer.
   final AiStructuredReply? structured;
-  const CoachReply(this.text, {this.flagged = false, this.structured});
+
+  /// Today's coach allowance after this message (null = not sent, or this
+  /// reply used another allowance such as photo analyses).
+  final AiUsage? usage;
+  const CoachReply(
+    this.text, {
+    this.flagged = false,
+    this.structured,
+    this.usage,
+  });
 }
 
 /// A one-tap question in the coach that is answered on the phone from data the
@@ -82,7 +91,7 @@ class CoachShortcut {
 }
 
 /// The last turns of the chat in the shape the server expects:
-/// [{role: 'user' | 'assistant', text: '...'}], oldest first.
+/// [{role: 'user' | 'coach', text: '...'}], oldest first.
 ///
 /// The server keeps nothing, so every request carries the recent history and
 /// the coach can follow the conversation. Error bubbles are left out.
@@ -92,17 +101,22 @@ List<Map<String, String>> historyForServer(
 }) {
   final real = [
     for (final m in messages)
-      if (!m.isError && m.text.trim().isNotEmpty) m
+      if (!m.isError && m.text.trim().isNotEmpty) m,
   ];
   final start = real.length > maxTurns ? real.length - maxTurns : 0;
   return [
     for (final m in real.sublist(start))
-      {'role': m.isUser ? 'user' : 'assistant', 'text': m.text},
+      {
+        'role': m.isUser ? 'user' : 'coach',
+        // The server accepts at most 2000 characters per turn.
+        'text': m.text.length > 2000 ? m.text.substring(0, 2000) : m.text,
+      },
   ];
 }
 
-/// GET /api/coach/usage: today's AI allowance of this user. Coach chat and meal
-/// estimates share it. The server enforces it; the app only shows it.
+/// GET /api/coach/usage: today's coach-message allowance of this user (photo
+/// analyses have their own, GET /api/coach/food-analysis/usage). The server
+/// enforces it; the app only shows it.
 class AiUsage {
   final String plan;
   final int percentLeft; // 0..100
@@ -126,16 +140,35 @@ class AiUsage {
     this.requestsLimit = 0,
   });
 
-  factory AiUsage.fromJson(Map<String, dynamic> j) => AiUsage(
-        plan: asString(j['plan'], 'free'),
-        percentLeft: asInt(j['percentLeft'], 100).clamp(0, 100).toInt(),
-        resetsAt: DateTime.tryParse(asString(j['resetsAt']))?.toLocal(),
-        usingOwnKey: asBool(j['usingOwnKey']),
-        tokensUsed: asInt(j['tokensUsed']),
-        tokensLimit: asInt(j['tokensLimit']),
-        requestsUsed: asInt(j['requestsUsed']),
-        requestsLimit: asInt(j['requestsLimit']),
+  /// {plan, remaining, dailyLimit} (GET /api/coach/usage and every chat
+  /// reply). The older {percentLeft, requestsUsed...} shape still works.
+  factory AiUsage.fromJson(Map<String, dynamic> j) {
+    if (j['dailyLimit'] is num) {
+      final limit = asInt(j['dailyLimit']);
+      final left = asInt(
+        j['remaining'],
+        limit,
+      ).clamp(0, limit < 0 ? 0 : limit).toInt();
+      return AiUsage(
+        plan: asString(j['plan'], 'free').toLowerCase(),
+        percentLeft: limit > 0 ? (left * 100 / limit).round() : 100,
+        requestsUsed: limit - left,
+        requestsLimit: limit,
       );
+    }
+    return AiUsage._legacy(j);
+  }
+
+  factory AiUsage._legacy(Map<String, dynamic> j) => AiUsage(
+    plan: asString(j['plan'], 'free'),
+    percentLeft: asInt(j['percentLeft'], 100).clamp(0, 100).toInt(),
+    resetsAt: DateTime.tryParse(asString(j['resetsAt']))?.toLocal(),
+    usingOwnKey: asBool(j['usingOwnKey']),
+    tokensUsed: asInt(j['tokensUsed']),
+    tokensLimit: asInt(j['tokensLimit']),
+    requestsUsed: asInt(j['requestsUsed']),
+    requestsLimit: asInt(j['requestsLimit']),
+  );
 
   bool get hasCounters => tokensLimit > 0 || requestsLimit > 0;
 
@@ -150,11 +183,15 @@ class AiKeyStatus {
   final bool enabled;
   final bool hasOwnKey;
   final String hint;
-  const AiKeyStatus({this.enabled = false, this.hasOwnKey = false, this.hint = ''});
+  const AiKeyStatus({
+    this.enabled = false,
+    this.hasOwnKey = false,
+    this.hint = '',
+  });
 
   factory AiKeyStatus.fromJson(Map<String, dynamic> j) => AiKeyStatus(
-        enabled: asBool(j['enabled']),
-        hasOwnKey: asBool(j['hasOwnKey']),
-        hint: asString(j['hint']),
-      );
+    enabled: asBool(j['enabled']),
+    hasOwnKey: asBool(j['hasOwnKey']),
+    hint: asString(j['hint']),
+  );
 }
