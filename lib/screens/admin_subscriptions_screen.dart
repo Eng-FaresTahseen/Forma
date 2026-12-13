@@ -14,8 +14,11 @@ import '../state/admin_controller.dart';
 class AdminSubscriptionsScreen extends StatefulWidget {
   final AdminController controller;
   final VoidCallback? onBack;
-  const AdminSubscriptionsScreen(
-      {super.key, required this.controller, this.onBack});
+  const AdminSubscriptionsScreen({
+    super.key,
+    required this.controller,
+    this.onBack,
+  });
 
   @override
   State<AdminSubscriptionsScreen> createState() =>
@@ -61,16 +64,21 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Approve ${PlanLabels.paid}',
-                style: formaText(22, FontWeight.w800, AppColors.textPrimary)),
+            Text(
+              'Approve ${PlanLabels.paid}',
+              style: formaText(22, FontWeight.w800, AppColors.textPrimary),
+            ),
             const SizedBox(height: 4),
-            Text('${r.userName} · ${r.userEmail}',
-                style: formaText(14, FontWeight.w400, AppColors.textMuted)),
+            Text(
+              '${r.userName} · ${r.userEmail}',
+              style: formaText(14, FontWeight.w400, AppColors.textMuted),
+            ),
             const SizedBox(height: 16),
             for (final m in const [1, 3, 12]) ...[
               FormaSecondaryButton(
-                  label: m == 1 ? 'For 1 month' : 'For $m months',
-                  onTap: () => Navigator.of(context).pop(m)),
+                label: m == 1 ? 'For 1 month' : 'For $m months',
+                onTap: () => Navigator.of(context).pop(m),
+              ),
               const SizedBox(height: 10),
             ],
           ],
@@ -81,8 +89,13 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
     await _run(() => _c.approve(r, months: months), 'Approved.');
   }
 
-  Future<void> _confirm(String title, String body, String action,
-      Future<void> Function() job, String done) async {
+  Future<void> _confirm(
+    String title,
+    String body,
+    String action,
+    Future<void> Function() job,
+    String done,
+  ) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -90,10 +103,13 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
         content: Text(body),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(c, true), child: Text(action)),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(action),
+          ),
         ],
       ),
     );
@@ -113,7 +129,10 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
               height: 52,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 4,
+                ),
                 itemCount: _filters.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, i) => FormaPill(
@@ -154,17 +173,19 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
                           busy: busy,
                           onApprove: () => _approve(r),
                           onReject: () => _confirm(
-                              'Reject this request?',
-                              '${r.userName} will see that it was not approved.',
-                              'Reject',
-                              () => _c.reject(r),
-                              'Rejected.'),
+                            'Reject this request?',
+                            '${r.userName} will see that it was not approved.',
+                            'Reject',
+                            () => _c.reject(r),
+                            'Rejected.',
+                          ),
                           onRevoke: () => _confirm(
-                              'End this subscription?',
-                              '${r.userName} goes back to the ${PlanLabels.free} plan.',
-                              'End it',
-                              () => _c.revoke(r),
-                              'Subscription ended.'),
+                            'End this subscription?',
+                            '${r.userName} goes back to the ${PlanLabels.free} plan.',
+                            'End it',
+                            () => _c.revoke(r),
+                            'Subscription ended.',
+                          ),
                         );
                       },
                     ),
@@ -192,11 +213,13 @@ class _RequestTile extends StatelessWidget {
   });
 
   Color get _color => switch (request.status) {
-        ProRequestStatus.pending => AppColors.warning,
-        ProRequestStatus.approved => AppColors.primary,
-        ProRequestStatus.rejected => AppColors.danger,
-        ProRequestStatus.revoked => AppColors.textMuted,
-      };
+    ProRequestStatus.pending => AppColors.warning,
+    ProRequestStatus.approved => AppColors.primary,
+    ProRequestStatus.rejected => AppColors.danger,
+    ProRequestStatus.revoked ||
+    ProRequestStatus.cancelled ||
+    ProRequestStatus.expired => AppColors.textMuted,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -208,31 +231,43 @@ class _RequestTile extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(r.userName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: formaText(17, FontWeight.w800, AppColors.textPrimary)),
+                child: Text(
+                  r.userName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: formaText(17, FontWeight.w800, AppColors.textPrimary),
+                ),
               ),
               const SizedBox(width: 8),
               FormaStatusPill(label: r.status.label, color: _color),
             ],
           ),
           const SizedBox(height: 2),
-          Text(r.userEmail,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: formaText(13, FontWeight.w500, AppColors.textMuted)),
+          Text(
+            r.userEmail,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: formaText(13, FontWeight.w500, AppColors.textMuted),
+          ),
           if (r.note.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(r.note,
-                style: formaText(14, FontWeight.w400, AppColors.textPrimary, h: 1.35)),
+            Text(
+              r.note,
+              style: formaText(
+                14,
+                FontWeight.w400,
+                AppColors.textPrimary,
+                h: 1.35,
+              ),
+            ),
           ],
           const SizedBox(height: 8),
           Text(
-              r.isActive && r.expiresAt != null
-                  ? 'Active until ${formatDate(r.expiresAt!)}'
-                  : 'Requested ${formatWhen(r.requestedAt)}',
-              style: formaText(12, FontWeight.w500, AppColors.textMuted)),
+            r.isActive && r.expiresAt != null
+                ? 'Active until ${formatDate(r.expiresAt!)}'
+                : 'Requested ${formatWhen(r.requestedAt)}',
+            style: formaText(12, FontWeight.w500, AppColors.textMuted),
+          ),
           if (r.isPending || r.isActive) ...[
             const SizedBox(height: 14),
             if (busy)
@@ -241,10 +276,18 @@ class _RequestTile extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                      child: FormaSecondaryButton(label: 'Reject', onTap: onReject)),
+                    child: FormaSecondaryButton(
+                      label: 'Reject',
+                      onTap: onReject,
+                    ),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
-                      child: FormaPrimaryButton(label: 'Approve', onTap: onApprove)),
+                    child: FormaPrimaryButton(
+                      label: 'Approve',
+                      onTap: onApprove,
+                    ),
+                  ),
                 ],
               )
             else
