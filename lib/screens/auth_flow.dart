@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/network/api_exception.dart';
 import '../models/user_model.dart';
 import '../state/session_controller.dart';
@@ -15,19 +16,27 @@ class AuthFlow extends StatelessWidget {
   final SessionController session;
   const AuthFlow({super.key, required this.session});
 
-  static void openSignUp(BuildContext context, SessionController session,
-      {bool replace = false}) {
+  static void openSignUp(
+    BuildContext context,
+    SessionController session, {
+    bool replace = false,
+  }) {
     final route = MaterialPageRoute<void>(
-        builder: (_) => _SignUpPage(session: session));
+      builder: (_) => _SignUpPage(session: session),
+    );
     replace
         ? Navigator.of(context).pushReplacement(route)
         : Navigator.of(context).push(route);
   }
 
-  static void openLogin(BuildContext context, SessionController session,
-      {bool replace = false}) {
-    final route =
-        MaterialPageRoute<void>(builder: (_) => _LoginPage(session: session));
+  static void openLogin(
+    BuildContext context,
+    SessionController session, {
+    bool replace = false,
+  }) {
+    final route = MaterialPageRoute<void>(
+      builder: (_) => _LoginPage(session: session),
+    );
     replace
         ? Navigator.of(context).pushReplacement(route)
         : Navigator.of(context).push(route);
@@ -98,8 +107,11 @@ class _LoginPageState extends State<_LoginPage> {
       onGoToSignup: () =>
           AuthFlow.openSignUp(context, widget.session, replace: true),
       onGoogle: _google,
-      onForgotPassword: () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => _ForgotPasswordPage(session: widget.session))),
+      onForgotPassword: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => _ForgotPasswordPage(session: widget.session),
+        ),
+      ),
     );
   }
 }
@@ -132,8 +144,8 @@ class _SignUpPageState extends State<_SignUpPage> {
           _error = e.statusCode == 409
               ? 'This email already has an account. Try logging in.'
               : (e.fieldErrors.values.isNotEmpty
-                  ? e.fieldErrors.values.first
-                  : e.message);
+                    ? e.fieldErrors.values.first
+                    : e.message);
         });
       }
     }
@@ -190,9 +202,12 @@ class _ForgotPasswordPageState extends State<_ForgotPasswordPage> {
       await widget.session.requestPasswordReset(email);
       if (!mounted) return;
       setState(() => _loading = false);
-      await Navigator.of(context).push(MaterialPageRoute<void>(
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
           builder: (_) =>
-              _ResetPasswordPage(session: widget.session, email: email)));
+              _ResetPasswordPage(session: widget.session, email: email),
+        ),
+      );
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {
@@ -243,15 +258,21 @@ class _ResetPasswordPageState extends State<_ResetPasswordPage> {
     });
     try {
       await widget.session.resetPassword(
-          email: widget.email, code: code, newPassword: newPassword);
+        email: widget.email,
+        code: code,
+        newPassword: newPassword,
+      );
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       final nav = Navigator.of(context);
       // Close this page and the "forgot password" page: back on the login screen.
       nav.pop();
       nav.pop();
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Password changed. Log in with your new password.')));
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Password changed. Log in with your new password.'),
+        ),
+      );
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {
