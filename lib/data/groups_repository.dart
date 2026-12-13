@@ -15,30 +15,44 @@ class GroupsRepository {
   final ApiClient _api;
 
   Future<List<Crew>> mine() async => [
-        for (final j in asObjects(await _api
-            .get(ApiConfig.url('groups', 'mine'))
-            .onlineOnly('Gym Crew')))
-          Crew.fromJson(j)
-      ];
+    for (final j in asObjects(
+      await _api.get(ApiConfig.url('groups', 'mine')).onlineOnly('Gym Crew'),
+    ))
+      Crew.fromJson(j),
+  ];
 
-  Future<Crew> create(String name) async => Crew.fromJson(asObject(
+  Future<Crew> create(String name) async => Crew.fromJson(
+    asObject(
       await _api
-      .post(ApiConfig.url('groups'), body: {'name': name.trim()})
-      .onlineOnly('Gym Crew')));
+          .post(ApiConfig.url('groups'), body: {'name': name.trim()})
+          .onlineOnly('Gym Crew'),
+    ),
+  );
 
-  Future<Crew> join(String code) async => Crew.fromJson(asObject(await _api
-      .post(ApiConfig.url('groups', 'join'),
-          body: {'joinCode': code.trim().toUpperCase()})
-      .onlineOnly('Gym Crew')));
+  Future<Crew> join(String code) async => Crew.fromJson(
+    asObject(
+      await _api
+          .post(
+            ApiConfig.url('groups', 'join'),
+            body: {'joinCode': code.trim().toUpperCase()},
+          )
+          .onlineOnly('Gym Crew'),
+    ),
+  );
 
   Future<void> leave(String id) =>
       _api.post(ApiConfig.url('groups', '$id/leave')).onlineOnly('Gym Crew');
 
   Future<Leaderboard> leaderboard(String id, String range) async =>
       Leaderboard.fromJson(
-          asObject(await _api
-              .get(ApiConfig.url('groups', '$id/leaderboard'),
-                  query: {'range': range})
-              .onlineOnly('Gym Crew')),
-          range);
+        asObject(
+          await _api
+              .get(
+                ApiConfig.url('groups', '$id/leaderboard'),
+                query: {'range': range},
+              )
+              .onlineOnly('Gym Crew'),
+        ),
+        range,
+      );
 }
