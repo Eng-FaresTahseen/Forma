@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
@@ -38,43 +39,42 @@ class GroupsScreen extends StatelessWidget {
   }
 
   void _create(BuildContext context) => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => _InputSheet(
-          title: 'Create a crew',
-          subtitle: 'Pick a name. You get a code to share with friends.',
-          label: 'CREW NAME',
-          hint: 'e.g. Iron Squad',
-          button: 'Create crew',
-          capitalization: TextCapitalization.words,
-          validate: (v) => v.trim().length < 2 ? 'Enter a crew name' : null,
-          onSubmit: controller.create,
-        ),
-      );
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _InputSheet(
+      title: 'Create a crew',
+      subtitle: 'Pick a name. You get a code to share with friends.',
+      label: 'CREW NAME',
+      hint: 'e.g. Iron Squad',
+      button: 'Create crew',
+      capitalization: TextCapitalization.words,
+      validate: (v) => v.trim().length < 2 ? 'Enter a crew name' : null,
+      onSubmit: controller.create,
+    ),
+  );
 
   void _join(BuildContext context) => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => _InputSheet(
-          title: 'Join a crew',
-          subtitle: 'Enter the code your friend shared.',
-          label: 'CREW CODE',
-          hint: 'e.g. K7Q2-9XMA',
-          button: 'Join crew',
-          capitalization: TextCapitalization.characters,
-          validate: (v) => v.trim().length < 4 ? 'Enter the crew code' : null,
-          onSubmit: controller.join,
-        ),
-      );
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _InputSheet(
+      title: 'Join a crew',
+      subtitle: 'Enter the code your friend shared.',
+      label: 'CREW CODE',
+      hint: 'e.g. K7Q2-9XMA',
+      button: 'Join crew',
+      capitalization: TextCapitalization.characters,
+      validate: (v) => v.trim().length < 4 ? 'Enter the crew code' : null,
+      onSubmit: controller.join,
+    ),
+  );
 
-  void _invite(BuildContext context, Crew crew) =>
-      showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: Colors.transparent,
-        builder: (_) => _InviteSheet(crew: crew),
-      );
+  void _invite(BuildContext context, Crew crew) => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _InviteSheet(crew: crew),
+  );
 
   Future<void> _leave(BuildContext context, Crew crew) async {
     final ok = await showDialog<bool>(
@@ -84,11 +84,13 @@ class GroupsScreen extends StatelessWidget {
         content: const Text('You will disappear from its leaderboard.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Stay')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Stay'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Leave')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Leave'),
+          ),
         ],
       ),
     );
@@ -117,41 +119,50 @@ class GroupsScreen extends StatelessWidget {
         Row(
           children: [
             FormaSquareIconButton(
-                icon: Icons.arrow_back_ios_new_rounded,
-                onTap: onBack ?? () => Navigator.maybePop(context)),
+              icon: Icons.arrow_back_ios_new_rounded,
+              onTap: onBack ?? () => Navigator.maybePop(context),
+            ),
             Expanded(
               child: Center(
-                child: Text('Gym Crew',
-                    style:
-                        formaText(20, FontWeight.w800, AppColors.textPrimary)),
+                child: Text(
+                  'Gym Crew',
+                  style: formaText(20, FontWeight.w800, AppColors.textPrimary),
+                ),
               ),
             ),
             if (crew != null)
               FormaSquareIconButton(
-                  icon: Icons.logout_rounded,
-                  onTap: () => _leave(context, crew))
+                icon: Icons.logout_rounded,
+                onTap: () => _leave(context, crew),
+              )
             else
               const SizedBox(width: 48),
           ],
         ),
         const SizedBox(height: 16),
         if (crew != null) ...[
-          FormaPageTitle(crew.name,
-              subtitle:
-                  '${crew.memberCount} ${crew.memberCount == 1 ? 'member' : 'members'}'),
+          FormaPageTitle(
+            crew.name,
+            subtitle:
+                '${crew.memberCount} ${crew.memberCount == 1 ? 'member' : 'members'}',
+          ),
           const SizedBox(height: 16),
         ],
         if (controller.status == LoadStatus.loading && crew == null)
           const Padding(
-              padding: EdgeInsets.only(top: 80),
-              child: FormaLoading(label: 'Loading your crew'))
+            padding: EdgeInsets.only(top: 80),
+            child: FormaLoading(label: 'Loading your crew'),
+          )
         else if (controller.status == LoadStatus.error && crew == null)
           FormaRetryBanner(
-              message: controller.error ?? 'Could not load your crew.',
-              onRetry: controller.load)
+            message: controller.error ?? 'Could not load your crew.',
+            onRetry: controller.load,
+          )
         else if (crew == null)
           _EmptyState(
-              onCreate: () => _create(context), onJoin: () => _join(context))
+            onCreate: () => _create(context),
+            onJoin: () => _join(context),
+          )
         else ...[
           Row(
             children: [
@@ -177,8 +188,9 @@ class GroupsScreen extends StatelessWidget {
           if (board == null || board.entries.isEmpty)
             const FormaPanel(
               child: Text(
-                  'No points yet. Finish a workout to get on the board.',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 16)),
+                'No points yet. Finish a workout to get on the board.',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 16),
+              ),
             )
           else ...[
             _Podium(entries: board.entries.take(3).toList()),
@@ -201,22 +213,30 @@ class GroupsScreen extends StatelessWidget {
                       children: [
                         const FormaSectionLabel('WEEKLY CHALLENGE'),
                         const SizedBox(height: 6),
-                        Text(board!.challenge!.title,
-                            style: formaText(
-                                20, FontWeight.w800, AppColors.textPrimary)),
+                        Text(
+                          board!.challenge!.title,
+                          style: formaText(
+                            20,
+                            FontWeight.w800,
+                            AppColors.textPrimary,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  Text('${board.challenge!.done}/${board.challenge!.goal}',
-                      style: formaText(34, FontWeight.w800, AppColors.primary)),
+                  Text(
+                    '${board.challenge!.done}/${board.challenge!.goal}',
+                    style: formaText(34, FontWeight.w800, AppColors.primary),
+                  ),
                 ],
               ),
             ),
           ],
           const SizedBox(height: 16),
           FormaSecondaryButton(
-              label: 'Join or create another crew',
-              onTap: () => _join(context)),
+            label: 'Join or create another crew',
+            onTap: () => _join(context),
+          ),
         ],
       ],
     );
@@ -238,12 +258,15 @@ class _EmptyState extends StatelessWidget {
         children: [
           const Icon(Icons.groups_rounded, color: AppColors.primary, size: 40),
           const SizedBox(height: 12),
-          Text('You are not in a crew yet',
-              style: formaText(22, FontWeight.w800, AppColors.textPrimary)),
+          Text(
+            'You are not in a crew yet',
+            style: formaText(22, FontWeight.w800, AppColors.textPrimary),
+          ),
           const SizedBox(height: 6),
           Text(
-              'Create a crew and share its code, or join a friend with theirs. Every finished workout earns points.',
-              style: formaText(15, FontWeight.w400, AppColors.textMuted, h: 1.4)),
+            'Create a crew and share its code, or join a friend with theirs. Every finished workout earns points.',
+            style: formaText(15, FontWeight.w400, AppColors.textMuted, h: 1.4),
+          ),
           const SizedBox(height: 18),
           FormaPrimaryButton(label: 'Create a crew', onTap: onCreate),
           const SizedBox(height: 12),
@@ -268,8 +291,10 @@ class _InviteButton extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Text('Invite',
-              style: formaText(15, FontWeight.w800, AppColors.onPrimary)),
+          child: Text(
+            'Invite',
+            style: formaText(15, FontWeight.w800, AppColors.onPrimary),
+          ),
         ),
       ),
     );
@@ -329,19 +354,31 @@ class _PodiumSlot extends StatelessWidget {
             color: you ? AppColors.primary : AppColors.surfaceHigh,
             shape: BoxShape.circle,
           ),
-          child: Text(initialsFor(entry.name),
-              style: formaText(you ? 20 : 16, FontWeight.w800,
-                  you ? AppColors.onPrimary : AppColors.textPrimary)),
+          child: Text(
+            initialsFor(entry.name),
+            style: formaText(
+              you ? 20 : 16,
+              FontWeight.w800,
+              you ? AppColors.onPrimary : AppColors.textPrimary,
+            ),
+          ),
         ),
         const SizedBox(height: 8),
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(you ? 'You' : entry.name,
-              style: formaText(
-                  you ? 20 : 17, FontWeight.w700, AppColors.textPrimary)),
+          child: Text(
+            you ? 'You' : entry.name,
+            style: formaText(
+              you ? 20 : 17,
+              FontWeight.w700,
+              AppColors.textPrimary,
+            ),
+          ),
         ),
-        Text(_fmt(entry.points),
-            style: formaText(14, FontWeight.w400, AppColors.textMuted)),
+        Text(
+          _fmt(entry.points),
+          style: formaText(14, FontWeight.w400, AppColors.textMuted),
+        ),
         const SizedBox(height: 10),
         Container(
           width: double.infinity,
@@ -360,9 +397,14 @@ class _PodiumSlot extends StatelessWidget {
                 : null,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
           ),
-          child: Text('${entry.rank}',
-              style: formaText(22, FontWeight.w800,
-                  you ? AppColors.onPrimary : AppColors.textMuted)),
+          child: Text(
+            '${entry.rank}',
+            style: formaText(
+              22,
+              FontWeight.w800,
+              you ? AppColors.onPrimary : AppColors.textMuted,
+            ),
+          ),
         ),
       ],
     );
@@ -389,7 +431,10 @@ class _RankRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 30,
-            child: Text('${entry.rank}', style: formaText(18, FontWeight.w700, fg)),
+            child: Text(
+              '${entry.rank}',
+              style: formaText(18, FontWeight.w700, fg),
+            ),
           ),
           Container(
             width: 40,
@@ -399,19 +444,28 @@ class _RankRow extends StatelessWidget {
               color: you ? AppColors.onPrimary : AppColors.surfaceHigh,
               shape: BoxShape.circle,
             ),
-            child: Text(initialsFor(entry.name),
-                style: formaText(13, FontWeight.w800,
-                    you ? AppColors.primary : AppColors.textPrimary)),
+            child: Text(
+              initialsFor(entry.name),
+              style: formaText(
+                13,
+                FontWeight.w800,
+                you ? AppColors.primary : AppColors.textPrimary,
+              ),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
-            child: Text(you ? 'You' : entry.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: formaText(18, FontWeight.w700, fg)),
+            child: Text(
+              you ? 'You' : entry.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: formaText(18, FontWeight.w700, fg),
+            ),
           ),
-          Text('${_fmt(entry.points)} pts',
-              style: formaText(18, FontWeight.w800, fg)),
+          Text(
+            '${_fmt(entry.points)} pts',
+            style: formaText(18, FontWeight.w800, fg),
+          ),
         ],
       ),
     );
@@ -425,8 +479,9 @@ class _SheetFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding:
-          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -445,8 +500,9 @@ class _SheetFrame extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                      color: AppColors.track,
-                      borderRadius: BorderRadius.circular(2)),
+                    color: AppColors.track,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
@@ -515,48 +571,57 @@ class _InputSheetState extends State<_InputSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return _SheetFrame(children: [
-      Text(widget.title,
-          style: formaText(24, FontWeight.w800, AppColors.textPrimary)),
-      const SizedBox(height: 6),
-      Text(widget.subtitle,
-          style: formaText(15, FontWeight.w400, AppColors.textMuted)),
-      const SizedBox(height: 18),
-      FormaSectionLabel(widget.label),
-      const SizedBox(height: 8),
-      Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
+    return _SheetFrame(
+      children: [
+        Text(
+          widget.title,
+          style: formaText(24, FontWeight.w800, AppColors.textPrimary),
         ),
-        alignment: Alignment.center,
-        child: TextField(
-          controller: _c,
-          autofocus: true,
-          textCapitalization: widget.capitalization,
-          maxLength: 40,
-          onSubmitted: (_) => _submit(),
-          style: formaText(16, FontWeight.w500, AppColors.textPrimary),
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            hintStyle: formaText(16, FontWeight.w400, AppColors.textMuted),
-            counterText: '',
-            border: InputBorder.none,
-            isDense: true,
+        const SizedBox(height: 6),
+        Text(
+          widget.subtitle,
+          style: formaText(15, FontWeight.w400, AppColors.textMuted),
+        ),
+        const SizedBox(height: 18),
+        FormaSectionLabel(widget.label),
+        const SizedBox(height: 8),
+        Container(
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          alignment: Alignment.center,
+          child: TextField(
+            controller: _c,
+            autofocus: true,
+            textCapitalization: widget.capitalization,
+            maxLength: 40,
+            onSubmitted: (_) => _submit(),
+            style: formaText(16, FontWeight.w500, AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              hintStyle: formaText(16, FontWeight.w400, AppColors.textMuted),
+              counterText: '',
+              border: InputBorder.none,
+              isDense: true,
+            ),
           ),
         ),
-      ),
-      if (_error != null) ...[
-        const SizedBox(height: 12),
-        FormaErrorBanner(_error!),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          FormaErrorBanner(_error!),
+        ],
+        const SizedBox(height: 20),
+        FormaPrimaryButton(
+          label: widget.button,
+          loading: _busy,
+          onTap: _busy ? null : _submit,
+        ),
       ],
-      const SizedBox(height: 20),
-      FormaPrimaryButton(
-          label: widget.button, loading: _busy, onTap: _busy ? null : _submit),
-    ]);
+    );
   }
 }
 
@@ -567,39 +632,52 @@ class _InviteSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _SheetFrame(children: [
-      Text('Invite to ${crew.name}',
-          style: formaText(24, FontWeight.w800, AppColors.textPrimary)),
-      const SizedBox(height: 6),
-      Text('Friends enter this code in Gym Crew > Join with a code.',
-          style: formaText(15, FontWeight.w400, AppColors.textMuted)),
-      const SizedBox(height: 18),
-      FormaPanel(
-        highlighted: true,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        child: Row(
-          children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(crew.joinCode,
-                    style: formaText(30, FontWeight.w800, AppColors.primary,
-                        ls: 3)),
-              ),
-            ),
-            FormaSquareIconButton(
-              icon: Icons.copy_rounded,
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: crew.joinCode));
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(const SnackBar(content: Text('Code copied')));
-              },
-            ),
-          ],
+    return _SheetFrame(
+      children: [
+        Text(
+          'Invite to ${crew.name}',
+          style: formaText(24, FontWeight.w800, AppColors.textPrimary),
         ),
-      ),
-    ]);
+        const SizedBox(height: 6),
+        Text(
+          'Friends enter this code in Gym Crew > Join with a code.',
+          style: formaText(15, FontWeight.w400, AppColors.textMuted),
+        ),
+        const SizedBox(height: 18),
+        FormaPanel(
+          highlighted: true,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          child: Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    crew.joinCode,
+                    style: formaText(
+                      30,
+                      FontWeight.w800,
+                      AppColors.primary,
+                      ls: 3,
+                    ),
+                  ),
+                ),
+              ),
+              FormaSquareIconButton(
+                icon: Icons.copy_rounded,
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: crew.joinCode));
+                  Navigator.of(context).pop();
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('Code copied')));
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
