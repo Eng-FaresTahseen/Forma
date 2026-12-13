@@ -11,7 +11,13 @@ import '../core/utils/json_utils.dart';
 /// else, only [PlannedExercise.day] needs to be mapped.
 const kDayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const kDayFull = [
-  'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
 ];
 
 String formatKg(double v) {
@@ -37,18 +43,16 @@ enum MuscleGroup {
   const MuscleGroup(this.label);
 
   MovementPattern get pattern => switch (this) {
-        MuscleGroup.chest ||
-        MuscleGroup.shoulders ||
-        MuscleGroup.triceps =>
-          MovementPattern.push,
-        MuscleGroup.back || MuscleGroup.biceps => MovementPattern.pull,
-        MuscleGroup.quads ||
-        MuscleGroup.hamstrings ||
-        MuscleGroup.glutes ||
-        MuscleGroup.calves =>
-          MovementPattern.legs,
-        MuscleGroup.core => MovementPattern.core,
-      };
+    MuscleGroup.chest ||
+    MuscleGroup.shoulders ||
+    MuscleGroup.triceps => MovementPattern.push,
+    MuscleGroup.back || MuscleGroup.biceps => MovementPattern.pull,
+    MuscleGroup.quads ||
+    MuscleGroup.hamstrings ||
+    MuscleGroup.glutes ||
+    MuscleGroup.calves => MovementPattern.legs,
+    MuscleGroup.core => MovementPattern.core,
+  };
 }
 
 enum Equipment {
@@ -69,8 +73,13 @@ class ExerciseDef {
   final MuscleGroup primary;
   final Equipment equipment;
   final bool compound;
-  const ExerciseDef(this.id, this.name, this.primary, this.equipment,
-      {this.compound = false});
+  const ExerciseDef(
+    this.id,
+    this.name,
+    this.primary,
+    this.equipment, {
+    this.compound = false,
+  });
 
   /// The database stores only the exercise NAME (table workout_exercises,
   /// column exercise_name). Known names use the built-in definition (muscle,
@@ -93,8 +102,8 @@ class ExerciseDef {
     final reps = compound
         ? (equipment == Equipment.barbell ? 8 : 10)
         : (primary == MuscleGroup.calves || primary == MuscleGroup.core
-            ? 15
-            : 12);
+              ? 15
+              : 12);
     final count = compound ? 4 : 3;
     return List.generate(count, (_) => PlannedSet(reps, 0));
   }
@@ -129,26 +138,30 @@ class PlannedExercise {
 
   PlannedExercise copyWith({String? id, List<PlannedSet>? sets, int? day}) =>
       PlannedExercise(
-          id: id ?? this.id,
-          exercise: exercise,
-          sets: sets ?? this.sets,
-          day: day ?? this.day);
+        id: id ?? this.id,
+        exercise: exercise,
+        sets: sets ?? this.sets,
+        day: day ?? this.day,
+      );
 
   factory PlannedExercise.fromJson(Map<String, dynamic> j) => PlannedExercise(
-        id: asString(j['id']),
-        exercise: ExerciseDef.fromJson(j),
-        day: asInt(j['day'], 1).clamp(1, 7).toInt(),
-        sets: [for (final s in asObjects(j['sets'])) PlannedSet.fromJson(s)],
-      );
+    id: asString(j['id']),
+    exercise: ExerciseDef.fromJson(j),
+    day: asInt(j['day'], 1).clamp(1, 7).toInt(),
+    sets: [for (final s in asObjects(j['sets'])) PlannedSet.fromJson(s)],
+  );
 
   /// "4 x 8" when every set has the same reps, otherwise "4 sets".
   String get setsLabel {
     if (sets.isEmpty) return 'No sets';
     final r = sets.first.reps;
-    return sets.every((s) => s.reps == r) ? '${sets.length} x $r' : '${sets.length} sets';
+    return sets.every((s) => s.reps == r)
+        ? '${sets.length} x $r'
+        : '${sets.length} sets';
   }
 
-  double get topWeight => sets.fold<double>(0, (m, s) => math.max(m, s.weightKg));
+  double get topWeight =>
+      sets.fold<double>(0, (m, s) => math.max(m, s.weightKg));
 
   String get weightLabel {
     if (topWeight > 0) return '${formatKg(topWeight)} kg';
@@ -178,7 +191,7 @@ class WorkoutPlan {
       exercises: [
         for (final d in days)
           for (final e in asObjects(d['exercises']))
-            PlannedExercise.fromJson({...e, 'day': wd(d)})
+            PlannedExercise.fromJson({...e, 'day': wd(d)}),
       ],
     );
   }
@@ -188,13 +201,14 @@ class WorkoutPlan {
 
   WorkoutPlan copyWith({String? name, List<PlannedExercise>? exercises}) =>
       WorkoutPlan(
-          name: name ?? this.name, exercises: exercises ?? this.exercises);
+        name: name ?? this.name,
+        exercises: exercises ?? this.exercises,
+      );
 
   List<PlannedExercise> exercisesOn(int day) =>
       exercises.where((e) => e.day == day).toList();
 
-  int setsOn(int day) =>
-      exercisesOn(day).fold(0, (n, e) => n + e.sets.length);
+  int setsOn(int day) => exercisesOn(day).fold(0, (n, e) => n + e.sets.length);
 
   int get totalSets => exercises.fold(0, (n, e) => n + e.sets.length);
 
@@ -206,8 +220,10 @@ class WorkoutPlan {
   }
 
   /// Days (1..7) that have at least one exercise, in week order.
-  List<int> get trainingDays =>
-      [for (var d = 1; d <= 7; d++) if (exercisesOn(d).isNotEmpty) d];
+  List<int> get trainingDays => [
+    for (var d = 1; d <= 7; d++)
+      if (exercisesOn(d).isNotEmpty) d,
+  ];
 
   bool isTrainingDay(int day) => exercisesOn(day).isNotEmpty;
 
@@ -257,7 +273,8 @@ class WorkoutPlan {
     if (share(MovementPattern.push) >= 0.6) return 'Push Day';
     if (share(MovementPattern.pull) >= 0.6) return 'Pull Day';
     final legs = p[MovementPattern.legs] ?? 0;
-    final upper = (p[MovementPattern.push] ?? 0) + (p[MovementPattern.pull] ?? 0);
+    final upper =
+        (p[MovementPattern.push] ?? 0) + (p[MovementPattern.pull] ?? 0);
     if (legs == 0 && upper > 0) return 'Upper Body';
     if (legs > 0 && upper > 0) return 'Full Body';
     return 'Workout';
@@ -273,8 +290,7 @@ class WorkoutPlan {
     return keys.take(n).toList();
   }
 
-  String daySubtitle(int day) =>
-      topMuscles(day).map((m) => m.label).join(', ');
+  String daySubtitle(int day) => topMuscles(day).map((m) => m.label).join(', ');
 }
 
 /// Built-in exercise library (the backend's Exercise table, for now).
@@ -283,44 +299,216 @@ class ExerciseLibrary {
 
   static const all = <ExerciseDef>[
     // Chest
-    ExerciseDef('bench_press', 'Barbell Bench Press', MuscleGroup.chest, Equipment.barbell, compound: true),
-    ExerciseDef('incline_db_press', 'Incline Dumbbell Press', MuscleGroup.chest, Equipment.dumbbell, compound: true),
-    ExerciseDef('db_bench', 'Dumbbell Bench Press', MuscleGroup.chest, Equipment.dumbbell, compound: true),
-    ExerciseDef('machine_chest_press', 'Machine Chest Press', MuscleGroup.chest, Equipment.machine),
+    ExerciseDef(
+      'bench_press',
+      'Barbell Bench Press',
+      MuscleGroup.chest,
+      Equipment.barbell,
+      compound: true,
+    ),
+    ExerciseDef(
+      'incline_db_press',
+      'Incline Dumbbell Press',
+      MuscleGroup.chest,
+      Equipment.dumbbell,
+      compound: true,
+    ),
+    ExerciseDef(
+      'db_bench',
+      'Dumbbell Bench Press',
+      MuscleGroup.chest,
+      Equipment.dumbbell,
+      compound: true,
+    ),
+    ExerciseDef(
+      'machine_chest_press',
+      'Machine Chest Press',
+      MuscleGroup.chest,
+      Equipment.machine,
+    ),
     ExerciseDef('cable_fly', 'Cable Fly', MuscleGroup.chest, Equipment.cable),
-    ExerciseDef('push_up', 'Push-ups', MuscleGroup.chest, Equipment.bodyweight, compound: true),
+    ExerciseDef(
+      'push_up',
+      'Push-ups',
+      MuscleGroup.chest,
+      Equipment.bodyweight,
+      compound: true,
+    ),
     // Back
-    ExerciseDef('pull_up', 'Pull-ups', MuscleGroup.back, Equipment.bodyweight, compound: true),
-    ExerciseDef('barbell_row', 'Barbell Row', MuscleGroup.back, Equipment.barbell, compound: true),
-    ExerciseDef('lat_pulldown', 'Lat Pulldown', MuscleGroup.back, Equipment.cable, compound: true),
-    ExerciseDef('seated_row', 'Seated Cable Row', MuscleGroup.back, Equipment.cable),
-    ExerciseDef('db_row', 'One-arm Dumbbell Row', MuscleGroup.back, Equipment.dumbbell, compound: true),
+    ExerciseDef(
+      'pull_up',
+      'Pull-ups',
+      MuscleGroup.back,
+      Equipment.bodyweight,
+      compound: true,
+    ),
+    ExerciseDef(
+      'barbell_row',
+      'Barbell Row',
+      MuscleGroup.back,
+      Equipment.barbell,
+      compound: true,
+    ),
+    ExerciseDef(
+      'lat_pulldown',
+      'Lat Pulldown',
+      MuscleGroup.back,
+      Equipment.cable,
+      compound: true,
+    ),
+    ExerciseDef(
+      'seated_row',
+      'Seated Cable Row',
+      MuscleGroup.back,
+      Equipment.cable,
+    ),
+    ExerciseDef(
+      'db_row',
+      'One-arm Dumbbell Row',
+      MuscleGroup.back,
+      Equipment.dumbbell,
+      compound: true,
+    ),
     // Shoulders
-    ExerciseDef('ohp', 'Overhead Press', MuscleGroup.shoulders, Equipment.barbell, compound: true),
-    ExerciseDef('db_shoulder_press', 'Dumbbell Shoulder Press', MuscleGroup.shoulders, Equipment.dumbbell, compound: true),
-    ExerciseDef('lateral_raise', 'Lateral Raise', MuscleGroup.shoulders, Equipment.dumbbell),
-    ExerciseDef('face_pull', 'Face Pull', MuscleGroup.shoulders, Equipment.cable),
+    ExerciseDef(
+      'ohp',
+      'Overhead Press',
+      MuscleGroup.shoulders,
+      Equipment.barbell,
+      compound: true,
+    ),
+    ExerciseDef(
+      'db_shoulder_press',
+      'Dumbbell Shoulder Press',
+      MuscleGroup.shoulders,
+      Equipment.dumbbell,
+      compound: true,
+    ),
+    ExerciseDef(
+      'lateral_raise',
+      'Lateral Raise',
+      MuscleGroup.shoulders,
+      Equipment.dumbbell,
+    ),
+    ExerciseDef(
+      'face_pull',
+      'Face Pull',
+      MuscleGroup.shoulders,
+      Equipment.cable,
+    ),
     // Arms
-    ExerciseDef('barbell_curl', 'Barbell Curl', MuscleGroup.biceps, Equipment.barbell),
-    ExerciseDef('hammer_curl', 'Hammer Curl', MuscleGroup.biceps, Equipment.dumbbell),
-    ExerciseDef('triceps_pushdown', 'Triceps Pushdown', MuscleGroup.triceps, Equipment.cable),
-    ExerciseDef('skull_crusher', 'Skull Crusher', MuscleGroup.triceps, Equipment.barbell),
-    ExerciseDef('dips', 'Dips', MuscleGroup.triceps, Equipment.bodyweight, compound: true),
+    ExerciseDef(
+      'barbell_curl',
+      'Barbell Curl',
+      MuscleGroup.biceps,
+      Equipment.barbell,
+    ),
+    ExerciseDef(
+      'hammer_curl',
+      'Hammer Curl',
+      MuscleGroup.biceps,
+      Equipment.dumbbell,
+    ),
+    ExerciseDef(
+      'triceps_pushdown',
+      'Triceps Pushdown',
+      MuscleGroup.triceps,
+      Equipment.cable,
+    ),
+    ExerciseDef(
+      'skull_crusher',
+      'Skull Crusher',
+      MuscleGroup.triceps,
+      Equipment.barbell,
+    ),
+    ExerciseDef(
+      'dips',
+      'Dips',
+      MuscleGroup.triceps,
+      Equipment.bodyweight,
+      compound: true,
+    ),
     // Legs
-    ExerciseDef('squat', 'Barbell Squat', MuscleGroup.quads, Equipment.barbell, compound: true),
-    ExerciseDef('leg_press', 'Leg Press', MuscleGroup.quads, Equipment.machine, compound: true),
-    ExerciseDef('goblet_squat', 'Goblet Squat', MuscleGroup.quads, Equipment.dumbbell, compound: true),
-    ExerciseDef('lunge', 'Walking Lunge', MuscleGroup.quads, Equipment.dumbbell, compound: true),
-    ExerciseDef('leg_extension', 'Leg Extension', MuscleGroup.quads, Equipment.machine),
-    ExerciseDef('rdl', 'Romanian Deadlift', MuscleGroup.hamstrings, Equipment.barbell, compound: true),
-    ExerciseDef('leg_curl', 'Leg Curl', MuscleGroup.hamstrings, Equipment.machine),
-    ExerciseDef('hip_thrust', 'Hip Thrust', MuscleGroup.glutes, Equipment.barbell, compound: true),
-    ExerciseDef('glute_bridge', 'Glute Bridge', MuscleGroup.glutes, Equipment.bodyweight),
-    ExerciseDef('calf_raise', 'Standing Calf Raise', MuscleGroup.calves, Equipment.machine),
+    ExerciseDef(
+      'squat',
+      'Barbell Squat',
+      MuscleGroup.quads,
+      Equipment.barbell,
+      compound: true,
+    ),
+    ExerciseDef(
+      'leg_press',
+      'Leg Press',
+      MuscleGroup.quads,
+      Equipment.machine,
+      compound: true,
+    ),
+    ExerciseDef(
+      'goblet_squat',
+      'Goblet Squat',
+      MuscleGroup.quads,
+      Equipment.dumbbell,
+      compound: true,
+    ),
+    ExerciseDef(
+      'lunge',
+      'Walking Lunge',
+      MuscleGroup.quads,
+      Equipment.dumbbell,
+      compound: true,
+    ),
+    ExerciseDef(
+      'leg_extension',
+      'Leg Extension',
+      MuscleGroup.quads,
+      Equipment.machine,
+    ),
+    ExerciseDef(
+      'rdl',
+      'Romanian Deadlift',
+      MuscleGroup.hamstrings,
+      Equipment.barbell,
+      compound: true,
+    ),
+    ExerciseDef(
+      'leg_curl',
+      'Leg Curl',
+      MuscleGroup.hamstrings,
+      Equipment.machine,
+    ),
+    ExerciseDef(
+      'hip_thrust',
+      'Hip Thrust',
+      MuscleGroup.glutes,
+      Equipment.barbell,
+      compound: true,
+    ),
+    ExerciseDef(
+      'glute_bridge',
+      'Glute Bridge',
+      MuscleGroup.glutes,
+      Equipment.bodyweight,
+    ),
+    ExerciseDef(
+      'calf_raise',
+      'Standing Calf Raise',
+      MuscleGroup.calves,
+      Equipment.machine,
+    ),
     // Core
     ExerciseDef('plank', 'Plank', MuscleGroup.core, Equipment.bodyweight),
-    ExerciseDef('cable_crunch', 'Cable Crunch', MuscleGroup.core, Equipment.cable),
-    ExerciseDef('hanging_leg_raise', 'Hanging Leg Raise', MuscleGroup.core, Equipment.bodyweight),
+    ExerciseDef(
+      'cable_crunch',
+      'Cable Crunch',
+      MuscleGroup.core,
+      Equipment.cable,
+    ),
+    ExerciseDef(
+      'hanging_leg_raise',
+      'Hanging Leg Raise',
+      MuscleGroup.core,
+      Equipment.bodyweight,
+    ),
   ];
 
   static ExerciseDef byId(String id) => all.firstWhere((e) => e.id == id);
@@ -383,9 +571,9 @@ class LoggedExercise {
   const LoggedExercise(this.exercise, this.sets);
 
   Map<String, dynamic> toJson() => {
-        'exerciseName': exercise.name,
-        'sets': [for (final s in sets) s.toJson()],
-      };
+    'exerciseName': exercise.name,
+    'sets': [for (final s in sets) s.toJson()],
+  };
 }
 
 /// Body of POST /api/workout/logs.
@@ -402,21 +590,23 @@ class WorkoutSessionLog {
   });
 
   double get volumeKg => exercises.fold(
-      0.0, (t, e) => t + e.sets.fold(0.0, (a, s) => a + s.reps * s.weightKg));
+    0.0,
+    (t, e) => t + e.sets.fold(0.0, (a, s) => a + s.reps * s.weightKg),
+  );
   int get setCount => exercises.fold(0, (t, e) => t + e.sets.length);
 
   /// The server writes one workout_logs row per set (exercise name, order,
   /// set number, reps, weight). Only the day name and the time are needed
   /// besides the sets. [durationSeconds] is not stored, it is echoed back.
   Map<String, dynamic> toJson() => {
-        'workoutDayName': title ?? 'Workout',
-        // Fixed when the workout ends, NOT when it is sent, so a session
-        // saved offline keeps its real time.
-        'performedAt': date.toUtc().toIso8601String(),
-        'date': dateKey(date),
-        'durationSeconds': durationSeconds,
-        'exercises': [for (final e in exercises) e.toJson()],
-      };
+    'workoutDayName': title ?? 'Workout',
+    // Fixed when the workout ends, NOT when it is sent, so a session
+    // saved offline keeps its real time.
+    'performedAt': date.toUtc().toIso8601String(),
+    'date': dateKey(date),
+    'durationSeconds': durationSeconds,
+    'exercises': [for (final e in exercises) e.toJson()],
+  };
 }
 
 /// Server answer to a saved session. Totals are computed by the server so
@@ -436,12 +626,15 @@ class WorkoutLogResult {
   });
 
   factory WorkoutLogResult.fromJson(Map<String, dynamic> j) => WorkoutLogResult(
-        volumeKg: asDouble(j['volumeKg']),
-        sets: asInt(j['sets']),
-        durationSeconds: asInt(j['durationSeconds']),
-        newPrs: [for (final p in (j['newPrs'] is List ? j['newPrs'] as List : const [])) '$p'],
-        streakDays: asInt(j['streakDays']),
-      );
+    volumeKg: asDouble(j['volumeKg']),
+    sets: asInt(j['sets']),
+    durationSeconds: asInt(j['durationSeconds']),
+    newPrs: [
+      for (final p in (j['newPrs'] is List ? j['newPrs'] as List : const []))
+        '$p',
+    ],
+    streakDays: asInt(j['streakDays']),
+  );
 }
 
 /// GET /api/workout/stats
@@ -473,46 +666,48 @@ class WorkoutStats {
   });
 
   factory WorkoutStats.fromJson(Map<String, dynamic> j) => WorkoutStats(
-        streakDays: asInt(j['streakDays']),
-        totalWorkouts: asInt(j['totalWorkouts']),
-        completedDaysThisWeek: {
-          for (final d in (j['completedDaysThisWeek'] is List
+    streakDays: asInt(j['streakDays']),
+    totalWorkouts: asInt(j['totalWorkouts']),
+    completedDaysThisWeek: {
+      for (final d
+          in (j['completedDaysThisWeek'] is List
               ? j['completedDaysThisWeek'] as List
               : const []))
-            weekdayFromServer(asInt(d))
-        },
-        lastWorkoutDate: j['lastWorkoutDate'] is String
-            ? j['lastWorkoutDate'] as String
-            : null,
-      );
+        weekdayFromServer(asInt(d)),
+    },
+    lastWorkoutDate: j['lastWorkoutDate'] is String
+        ? j['lastWorkoutDate'] as String
+        : null,
+  );
 
   /// Local copy format (weekdays stay in the app's 1..7 numbering).
   factory WorkoutStats.fromCacheJson(Map<String, dynamic> j) => WorkoutStats(
-        streakDays: asInt(j['streakDays']),
-        totalWorkouts: asInt(j['totalWorkouts']),
-        completedDaysThisWeek: {
-          for (final d in (j['completedDays'] is List
+    streakDays: asInt(j['streakDays']),
+    totalWorkouts: asInt(j['totalWorkouts']),
+    completedDaysThisWeek: {
+      for (final d
+          in (j['completedDays'] is List
               ? j['completedDays'] as List
               : const []))
-            asInt(d)
-        },
-        lastWorkoutDate: j['lastWorkoutDate'] as String?,
-        asOf: j['asOf'] as String?,
-      );
+        asInt(d),
+    },
+    lastWorkoutDate: j['lastWorkoutDate'] as String?,
+    asOf: j['asOf'] as String?,
+  );
 
   Map<String, dynamic> toCacheJson() => {
-        'streakDays': streakDays,
-        'totalWorkouts': totalWorkouts,
-        'completedDays': completedDaysThisWeek.toList(),
-        'lastWorkoutDate': lastWorkoutDate,
-        'asOf': asOf,
-      };
+    'streakDays': streakDays,
+    'totalWorkouts': totalWorkouts,
+    'completedDays': completedDaysThisWeek.toList(),
+    'lastWorkoutDate': lastWorkoutDate,
+    'asOf': asOf,
+  };
 
   WorkoutStats copyWith({String? asOf}) => WorkoutStats(
-        streakDays: streakDays,
-        totalWorkouts: totalWorkouts,
-        completedDaysThisWeek: completedDaysThisWeek,
-        lastWorkoutDate: lastWorkoutDate,
-        asOf: asOf ?? this.asOf,
-      );
+    streakDays: streakDays,
+    totalWorkouts: totalWorkouts,
+    completedDaysThisWeek: completedDaysThisWeek,
+    lastWorkoutDate: lastWorkoutDate,
+    asOf: asOf ?? this.asOf,
+  );
 }
