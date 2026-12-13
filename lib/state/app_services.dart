@@ -5,6 +5,7 @@ import '../data/session_cache.dart';
 import '../data/ai_key_repository.dart';
 import '../data/auth_repository.dart';
 import '../data/coach_repository.dart';
+import '../data/faq_repository.dart';
 import '../data/feature_repositories.dart';
 import '../data/groups_repository.dart';
 import '../data/nutrition_repository.dart';
@@ -17,18 +18,24 @@ import 'session_controller.dart';
 /// Builds every long-lived object once, at app start (simple manual DI).
 class AppServices {
   AppServices._(this.tokens, this.api, this.database)
-      : auth = AuthRepository(api, tokens),
-        profile = ProfileRepository(api),
-        workout = WorkoutRepository(api),
-        nutrition = NutritionRepository(api),
-        progress = ProgressRepository(api),
-        coach = CoachRepository(api),
-        aiKey = AiKeyRepository(api),
-        subscription = SubscriptionRepository(api),
-        groups = GroupsRepository(api),
-        features = FeatureRepositories.create() {
+    : auth = AuthRepository(api, tokens),
+      profile = ProfileRepository(api),
+      workout = WorkoutRepository(api),
+      nutrition = NutritionRepository(api),
+      progress = ProgressRepository(api),
+      coach = CoachRepository(api),
+      aiKey = AiKeyRepository(api),
+      subscription = SubscriptionRepository(api),
+      groups = GroupsRepository(api),
+      faq = FaqRepository(api),
+      features = FeatureRepositories.create(api) {
     session = SessionController(
-        auth, profile, SessionCache(database), database, () => tokens.hasSession);
+      auth,
+      profile,
+      SessionCache(database),
+      database,
+      () => tokens.hasSession,
+    );
     api.onSessionExpired = session.expire;
   }
 
@@ -50,8 +57,10 @@ class AppServices {
   final SubscriptionRepository subscription;
   final GroupsRepository groups;
 
-  /// Support, admin, upgrade requests, app updates: features whose server
-  /// endpoints are not published yet (mock in debug, "unavailable" in release).
+  final FaqRepository faq;
+
+  /// Support, admin, upgrade requests, app updates (server by default, demo
+  /// data only with `FORMA_MOCK_BACKEND=true`).
   final FeatureRepositories features;
   late final SessionController session;
 }
