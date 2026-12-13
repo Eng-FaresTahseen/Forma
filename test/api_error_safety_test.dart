@@ -7,7 +7,11 @@ DioException _http(int code, Object? body) {
   return DioException(
     requestOptions: ro,
     type: DioExceptionType.badResponse,
-    response: Response<dynamic>(requestOptions: ro, statusCode: code, data: body),
+    response: Response<dynamic>(
+      requestOptions: ro,
+      statusCode: code,
+      data: body,
+    ),
   );
 }
 
@@ -16,9 +20,24 @@ void main() {
     test('flags exception names, stack frames and framework packages', () {
       expect(looksTechnical('java.lang.NullPointerException: x is null'), true);
       expect(looksTechnical('NullPointerException'), true);
-      expect(looksTechnical('at com.ft.forma.service.CoachService.chat(CoachService.java:88)'), true);
-      expect(looksTechnical('org.springframework.web.HttpMediaTypeNotSupportedException'), true);
-      expect(looksTechnical('could not execute statement; SQL [n/a]; constraint [uk_email]'), true);
+      expect(
+        looksTechnical(
+          'at com.ft.forma.service.CoachService.chat(CoachService.java:88)',
+        ),
+        true,
+      );
+      expect(
+        looksTechnical(
+          'org.springframework.web.HttpMediaTypeNotSupportedException',
+        ),
+        true,
+      );
+      expect(
+        looksTechnical(
+          'could not execute statement; SQL [n/a]; constraint [uk_email]',
+        ),
+        true,
+      );
       expect(looksTechnical('Traceback (most recent call last)'), true);
     });
     test('flags HTML pages, JSON dumps and very long text', () {
@@ -43,12 +62,20 @@ void main() {
 
   group('ApiException.fromDio', () {
     test('shows a normal server message as it is', () {
-      final e = ApiException.fromDio(_http(402, {'message': 'Photo calorie estimates are a Premium feature.'}));
+      final e = ApiException.fromDio(
+        _http(402, {
+          'message': 'Photo calorie estimates are a Premium feature.',
+        }),
+      );
       expect(e.message, 'Photo calorie estimates are a Premium feature.');
       expect(e.isPaymentRequired, true);
     });
     test('replaces a raw exception with a friendly sentence', () {
-      final e = ApiException.fromDio(_http(500, {'message': 'java.lang.IllegalStateException: boom at com.ft.forma.X.y(X.java:1)'}));
+      final e = ApiException.fromDio(
+        _http(500, {
+          'message': 'java.lang.IllegalStateException: boom at com.ft.forma.X.y(X.java:1)',
+        }),
+      );
       expect(e.message, 'The server had a problem. Please try again.');
       expect(e.statusCode, 500);
     });
@@ -57,24 +84,49 @@ void main() {
       expect(e.message, 'The server had a problem. Please try again.');
     });
     test('keeps field errors for forms', () {
-      final e = ApiException.fromDio(_http(400, {'message': 'Invalid', 'errors': {'email': 'Enter a valid email'}}));
+      final e = ApiException.fromDio(
+        _http(400, {
+          'message': 'Invalid',
+          'errors': {'email': 'Enter a valid email'},
+        }),
+      );
       expect(e.fieldErrors['email'], 'Enter a valid email');
     });
   });
 
   group('friendlyError', () {
     test('passes a safe ApiException message through', () {
-      expect(friendlyError(const ApiException('Too many attempts.', statusCode: 429)), 'Too many attempts.');
+      expect(
+        friendlyError(
+          const ApiException('Too many attempts.', statusCode: 429),
+        ),
+        'Too many attempts.',
+      );
     });
     test('words an expired session clearly', () {
-      expect(friendlyError(const ApiException('x', statusCode: 401)), 'Your session has expired. Please log in again.');
+      expect(
+        friendlyError(const ApiException('x', statusCode: 401)),
+        'Your session has expired. Please log in again.',
+      );
     });
     test('never leaks a non-API error', () {
-      expect(friendlyError(StateError('secret internals')), 'Something went wrong. Please try again.');
-      expect(friendlyError(const FormatException('bad json'), fallback: 'Could not read that.'), 'Could not read that.');
+      expect(
+        friendlyError(StateError('secret internals')),
+        'Something went wrong. Please try again.',
+      );
+      expect(
+        friendlyError(
+          const FormatException('bad json'),
+          fallback: 'Could not read that.',
+        ),
+        'Could not read that.',
+      );
     });
     test('a missing endpoint reads as "not available yet"', () {
-      expect(friendlyError(const FeatureUnavailableException('Support chat')), 'Support chat is not available yet.');
+      expect(
+        friendlyError(const FeatureUnavailableException('Support chat')),
+        'Support chat is not available yet.',
+      );
     });
   });
 }
