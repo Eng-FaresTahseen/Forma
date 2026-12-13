@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../core/network/api_exception.dart';
 import '../data/support_repository.dart';
 import '../models/support_models.dart';
@@ -36,20 +37,24 @@ class SupportController extends ChangeNotifier {
   }
 
   /// Opens a new conversation. Throws an `ApiException` (the form shows it).
-  Future<SupportTicket> create(String subject, String message) async {
-    final t = await _repo.create(subject, message);
+  Future<SupportTicket> create(
+    String subject,
+    String message, {
+    SupportCategory category = SupportCategory.other,
+  }) async {
+    final t = await _repo.create(subject, message, category: category);
     _put(t);
     return t;
   }
 
   /// The controller of one open conversation (the user's side).
   SupportThreadController thread(SupportTicket t) => SupportThreadController(
-        initial: t,
-        isAdminView: false,
-        reload: () => _repo.ticket(t.id),
-        sendText: (text) => _repo.send(t.id, text),
-        onChanged: _put,
-      );
+    initial: t,
+    isAdminView: false,
+    reload: () => _repo.ticket(t.id),
+    sendText: (text) => _repo.send(t.id, text),
+    onChanged: _put,
+  );
 
   void _put(SupportTicket t) {
     final list = [...?_tickets.data];
@@ -74,15 +79,11 @@ class SupportThreadController extends ChangeNotifier {
   SupportThreadController({
     required SupportTicket initial,
     required this.isAdminView,
-    required Future<SupportTicket> Function() reload,
-    required Future<SupportMessage> Function(String text) sendText,
-    Future<SupportTicket> Function()? closeTicket,
-    void Function(SupportTicket)? onChanged,
-  })  : _ticket = initial,
-        _reload = reload,
-        _sendText = sendText,
-        _closeTicket = closeTicket,
-        _onChanged = onChanged;
+    required this._reload,
+    required this._sendText,
+    this._closeTicket,
+    this._onChanged,
+  }) : _ticket = initial;
 
   final bool isAdminView;
   final Future<SupportTicket> Function() _reload;
@@ -139,7 +140,7 @@ class SupportThreadController extends ChangeNotifier {
       final fresh = await _reload();
       final local = [
         for (final m in _ticket.messages)
-          if (m.pending || m.failed) m
+          if (m.pending || m.failed) m,
       ];
       _set(fresh.copyWith(messages: [...fresh.messages, ...local]));
     } catch (e) {
@@ -154,16 +155,20 @@ class SupportThreadController extends ChangeNotifier {
     if (text.isEmpty || _ticket.isClosed) return;
     final id = 'local-${_local++}';
     _set(
-        _ticket.copyWith(messages: [
+      _ticket.copyWith(
+        messages: [
           ..._ticket.messages,
           SupportMessage(
-              id: id,
-              text: text,
-              fromAdmin: isAdminView,
-              sentAt: DateTime.now(),
-              pending: true),
-        ]),
-        report: false);
+            id: id,
+            text: text,
+            fromAdmin: isAdminView,
+            sentAt: DateTime.now(),
+            pending: true,
+          ),
+        ],
+      ),
+      report: false,
+    );
     await _deliver(id, text);
   }
 
@@ -184,25 +189,31 @@ class SupportThreadController extends ChangeNotifier {
           if (m.id != localId) m,
         sent,
       ];
-      _set(_ticket.copyWith(
-        messages: msgs,
-        updatedAt: sent.sentAt,
-        status: isAdminView ? TicketStatus.answered : TicketStatus.open,
-      ));
+      _set(
+        _ticket.copyWith(
+          messages: msgs,
+          updatedAt: sent.sentAt,
+          status: isAdminView ? TicketStatus.answered : TicketStatus.open,
+        ),
+      );
     } catch (e) {
       _error = friendlyError(e);
-      _replace(localId,
-          _ticket.messages.firstWhere((m) => m.id == localId).copyWith(
-              pending: false, failed: true));
+      _replace(
+        localId,
+        _ticket.messages
+            .firstWhere((m) => m.id == localId)
+            .copyWith(pending: false, failed: true),
+      );
     }
   }
 
   void _replace(String id, SupportMessage updated) {
     _set(
-        _ticket.copyWith(messages: [
-          for (final m in _ticket.messages) m.id == id ? updated : m
-        ]),
-        report: false);
+      _ticket.copyWith(
+        messages: [for (final m in _ticket.messages) m.id == id ? updated : m],
+      ),
+      report: false,
+    );
   }
 
   /// Administrators only. Returns true when the conversation is now closed.
