@@ -5,16 +5,20 @@ import 'mock_backend_store.dart';
 /// The signed-in user's request to be upgraded to the paid plan (an
 /// administrator approves it).
 ///
-/// Do not confuse it with `SubscriptionRepository` (GET /api/plan,
-/// POST /api/plan/subscribe), which EXISTS on the server and switches the plan
-/// at once while `PREMIUM_DEV_SUBSCRIBE=true`. The request-and-approve flow
-/// has no server contract yet (lib/docs/BACKEND_CONTRACT_NEEDED.md).
+/// Real implementation: `HttpProRequestRepository`
+/// (/api/subscription-requests, /api/redemption-codes/redeem).
 abstract class ProRequestRepository {
   bool get isMock;
 
   /// The user's latest request, or null when they never asked.
   Future<ProRequest?> mine();
   Future<ProRequest> submit(String note);
+
+  /// Withdraws a request that is still pending.
+  Future<ProRequest> cancel(String id);
+
+  /// Redeems a one-time Forma Pro code.
+  Future<RedeemResult> redeem(String code);
 }
 
 class UnavailableProRequestRepository implements ProRequestRepository {
@@ -27,6 +31,10 @@ class UnavailableProRequestRepository implements ProRequestRepository {
   Future<ProRequest?> mine() => Future.error(_e);
   @override
   Future<ProRequest> submit(String note) => Future.error(_e);
+  @override
+  Future<ProRequest> cancel(String id) => Future.error(_e);
+  @override
+  Future<RedeemResult> redeem(String code) => Future.error(_e);
 }
 
 class MockProRequestRepository implements ProRequestRepository {
@@ -47,8 +55,10 @@ class MockProRequestRepository implements ProRequestRepository {
     await _store.lag();
     final current = _store.myRequest;
     if (current != null && current.isPending) {
-      throw const ApiException('You already have a request waiting.',
-          statusCode: 409);
+      throw const ApiException(
+        'You already have a request waiting.',
+        statusCode: 409,
+      );
     }
     final r = ProRequest(
       id: _store.nextId('R'),
@@ -61,5 +71,44 @@ class MockProRequestRepository implements ProRequestRepository {
     _store.myRequest = r;
     _store.proRequests.insert(0, r);
     return r;
+  }
+
+  @override
+  Future<ProRequest> cancel(String id) async {
+    await _store.lag();
+    final r = _store.myRequest;
+    if (r == null || r.id != id) {
+      throw const ApiException('We could not find that.', statusCode: 404);
+    }
+    if (!r.isPending) {
+      throw const ApiException(
+        'That request was already handled.',
+        statusCode: 409,
+      );
+    }
+    final updated = r.copyWith(
+      status: ProRequestStatus.cancelled,
+      decidedAt: DateTime.now(),
+    );
+    _store.myRequest = updated;
+    final i = _store.proRequests.indexWhere((x) => x.id == id);
+    if (i >= 0) _store.proRequests[i] = updated;
+    return updated;
+  }
+
+  /// Demo only: the code "DEMO" is accepted.
+  @override
+  Future<RedeemResult> redeem(String code) async {
+    await _store.lag();
+    if (code.trim().toUpperCase() != 'DEMO') {
+      throw const ApiException(
+        'This code is not valid. Please check it and try again.',
+        statusCode: 400,
+      );
+    }
+    return RedeemResult(
+      expiresAt: DateTime.now().add(const Duration(days: 30)),
+      grantedDays: 30,
+    );
   }
 }
