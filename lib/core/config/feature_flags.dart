@@ -1,37 +1,33 @@
-import 'package:flutter/foundation.dart';
-
-/// Switches for features whose Spring Boot endpoints are not ready yet.
+/// Switches for demo data.
 ///
 /// Support tickets, admin tools, subscription requests and app-update checks
-/// have no API contract on the server yet (see lib/docs/BACKEND_CONTRACT_NEEDED.md).
-/// Until they do, the app uses clearly separated MOCK repositories, and only
-/// where it is safe:
+/// talk to the Spring Boot server (see `data/http_feature_repositories.dart`).
+/// Demo data exists only for presentations:
 ///
-///   * debug builds                      -> mock data (a banner says so)
-///   * release builds                    -> NO fake data: the screens show a
-///                                          calm "not available yet" state
-///   * `--dart-define=FORMA_MOCK_BACKEND=true` -> force mock data (demos)
-///
-/// When a real endpoint exists, write an Http repository for it and change the
-/// one line in `data/feature_repositories.dart`. No screen changes.
+///   * `--dart-define=FORMA_MOCK_BACKEND=true` -> in-memory mock data (a
+///     "Preview data" banner says so)
+///   * every other build (debug and release)   -> the real server
 class FeatureFlags {
   FeatureFlags._();
 
-  static const bool _forceMock =
-      bool.fromEnvironment('FORMA_MOCK_BACKEND', defaultValue: false);
+  static const bool _forceMock = bool.fromEnvironment(
+    'FORMA_MOCK_BACKEND',
+    defaultValue: false,
+  );
 
-  /// True when the not-yet-built endpoints are answered by mock repositories.
-  static bool get useMockBackend => _forceMock || kDebugMode;
+  /// True only when demo data was asked for explicitly.
+  static bool get useMockBackend => _forceMock;
 
-  /// Shows the Admin entry in More while the backend has no role information.
-  ///
-  /// The server's `UserDto` carries no role, so the app CANNOT know who is an
-  /// administrator. It therefore never shows Admin tools on its own: this is
-  /// only for demoing the mock admin screens
+  /// Shows the Admin entry in More for the MOCK admin demo
   /// (`--dart-define=FORMA_MOCK_ADMIN=true`, and only with mock data on).
-  /// Real protection is the server's authorization on every admin endpoint;
-  /// hiding a button is a convenience, never a security control.
-  static const bool _mockAdmin =
-      bool.fromEnvironment('FORMA_MOCK_ADMIN', defaultValue: false);
+  ///
+  /// Against the real server the entry appears when `GET /api/admin/me`
+  /// accepts the user (`AdminRepository.isAdmin`). Real protection is the
+  /// server's authorization on every admin endpoint; hiding a button is a
+  /// convenience, never a security control.
+  static const bool _mockAdmin = bool.fromEnvironment(
+    'FORMA_MOCK_ADMIN',
+    defaultValue: false,
+  );
   static bool get showAdminEntry => _mockAdmin && useMockBackend;
 }
