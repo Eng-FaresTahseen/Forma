@@ -18,7 +18,8 @@ class PlanBadge extends StatelessWidget {
         color: premium ? AppColors.primaryGlow : AppColors.surfaceHigh,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-            color: premium ? AppColors.primaryBorder : AppColors.border),
+          color: premium ? AppColors.primaryBorder : AppColors.border,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -27,8 +28,10 @@ class PlanBadge extends StatelessWidget {
             Icon(Icons.workspace_premium_rounded, size: 14, color: color),
             const SizedBox(width: 4),
           ],
-          Text(premium ? 'PREMIUM' : 'FREE',
-              style: formaText(11, FontWeight.w800, color, ls: 1)),
+          Text(
+            premium ? 'PREMIUM' : 'FREE',
+            style: formaText(11, FontWeight.w800, color, ls: 1),
+          ),
         ],
       ),
     );
@@ -63,38 +66,53 @@ class PlanPanel extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(info.planName,
-                    style: formaText(26, FontWeight.w800,
-                        premium ? AppColors.primary : AppColors.textPrimary)),
+                child: Text(
+                  info.planName,
+                  style: formaText(
+                    26,
+                    FontWeight.w800,
+                    premium ? AppColors.primary : AppColors.textPrimary,
+                  ),
+                ),
               ),
               PlanBadge(premium: premium),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-              premium
-                  ? 'Meal photos in Add food and the AI Coach, and a bigger '
+            premium
+                ? 'Meal photos in Add food and the AI Coach, and a bigger '
                       'daily AI allowance.'
-                  : 'Upgrade to estimate calories from a photo of your meal, '
+                : 'Upgrade to estimate calories from a photo of your meal, '
                       'in Add food and in the AI Coach.',
-              style: formaText(14, FontWeight.w400, AppColors.textMuted,
-                  h: 1.35)),
+            style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.35),
+          ),
           if (premium) ...[
-            const SizedBox(height: 8),
-            Text(info.monthlyLabel,
-                style: formaText(14, FontWeight.w700, AppColors.textPrimary)),
+            if (info.canSubscribe) ...[
+              const SizedBox(height: 8),
+              Text(
+                info.monthlyLabel,
+                style: formaText(14, FontWeight.w700, AppColors.textPrimary),
+              ),
+            ],
             if (onCancel != null) ...[
               const SizedBox(height: 12),
               GestureDetector(
                 onTap: onCancel,
-                child: Text('Switch back to Free',
-                    style: formaText(14, FontWeight.w800, AppColors.textMuted)),
+                child: Text(
+                  'Switch back to Free',
+                  style: formaText(14, FontWeight.w800, AppColors.textMuted),
+                ),
               ),
             ],
           ] else if (onUpgrade != null) ...[
             const SizedBox(height: 14),
             FormaPrimaryButton(
-                label: 'Go Premium · ${info.monthlyLabel}', onTap: onUpgrade),
+              label: info.canSubscribe
+                  ? 'Go Premium · ${info.monthlyLabel}'
+                  : 'Get Premium',
+              onTap: onUpgrade,
+            ),
           ],
         ],
       ),
