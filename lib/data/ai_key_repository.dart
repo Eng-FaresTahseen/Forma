@@ -14,13 +14,22 @@ class AiKeyRepository {
   final ApiClient _api;
 
   Future<AiKeyStatus> status() async => AiKeyStatus.fromJson(
-      asObject(await _api.get(ApiConfig.url('ai-key')).onlineOnly('AI key')));
+    asObject(await _api.get(ApiConfig.url('ai-key')).onlineOnly('AI key')),
+  );
 
-  Future<AiKeyStatus> save(String apiKey) async => AiKeyStatus.fromJson(asObject(
+  Future<AiKeyStatus> save(String apiKey) async => AiKeyStatus.fromJson(
+    asObject(
       await _api
           .post(ApiConfig.url('ai-key'), body: {'apiKey': apiKey.trim()})
-          .onlineOnly('Saving your AI key')));
+          .onlineOnly('Saving your AI key'),
+    ),
+  );
 
-  Future<AiKeyStatus> remove() async => AiKeyStatus.fromJson(asObject(
-      await _api.delete(ApiConfig.url('ai-key')).onlineOnly('Removing your AI key')));
+  Future<AiKeyStatus> remove() async => AiKeyStatus.fromJson(
+    asObject(
+      await _api
+          .delete(ApiConfig.url('ai-key'))
+          .onlineOnly('Removing your AI key'),
+    ),
+  );
 }
