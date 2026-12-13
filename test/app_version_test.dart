@@ -26,7 +26,10 @@ void main() {
   });
 
   group('AppUpdateInfo.statusFor', () {
-    const info = AppUpdateInfo(latestVersion: '1.3.0', minSupportedVersion: '1.1.0');
+    const info = AppUpdateInfo(
+      latestVersion: '1.3.0',
+      minSupportedVersion: '1.1.0',
+    );
     test('current version is fine', () {
       expect(info.statusFor('1.3.0'), UpdateStatus.upToDate);
       expect(info.statusFor('2.0.0'), UpdateStatus.upToDate);
@@ -43,20 +46,32 @@ void main() {
   group('resolveDownloadUrl', () {
     const base = 'https://forma-ft.vercel.app';
     test('places a relative path on the API server', () {
-      expect(resolveDownloadUrl('/x/app.apk', base), 'https://forma-ft.vercel.app/x/app.apk');
+      expect(
+        resolveDownloadUrl('/x/app.apk', base),
+        'https://forma-ft.vercel.app/x/app.apk',
+      );
     });
     test('accepts a full address on the same host', () {
-      expect(resolveDownloadUrl('https://forma-ft.vercel.app/a', base), 'https://forma-ft.vercel.app/a');
+      expect(
+        resolveDownloadUrl('https://forma-ft.vercel.app/a', base),
+        'https://forma-ft.vercel.app/a',
+      );
     });
     test('refuses another host (a tampered response)', () {
       expect(resolveDownloadUrl('https://evil.example/a.apk', base), isNull);
-      expect(resolveDownloadUrl('https://forma-ft.vercel.app.evil.example/a', base), isNull);
+      expect(
+        resolveDownloadUrl('https://forma-ft.vercel.app.evil.example/a', base),
+        isNull,
+      );
     });
     test('refuses plain http against an https server', () {
       expect(resolveDownloadUrl('http://forma-ft.vercel.app/a', base), isNull);
     });
     test('allows http only for a local http server', () {
-      expect(resolveDownloadUrl('/a', 'http://10.0.2.2:8080'), 'http://10.0.2.2:8080/a');
+      expect(
+        resolveDownloadUrl('/a', 'http://10.0.2.2:8080'),
+        'http://10.0.2.2:8080/a',
+      );
     });
     test('refuses empty and garbage', () {
       expect(resolveDownloadUrl('', base), isNull);
