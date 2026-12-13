@@ -17,7 +17,10 @@ abstract final class WorkoutOps {
   static const log = 'workout.log'; // WorkoutSessionLog.toJson()
 
   static void register(
-      SyncEngine sync, WorkoutRepository repo, WorkoutLocalStore store) {
+    SyncEngine sync,
+    WorkoutRepository repo,
+    WorkoutLocalStore store,
+  ) {
     // Resolves an id; null means "the exercise never reached the server".
     Future<String?> server(String id) async {
       final mapped = await store.serverId(id);
@@ -26,15 +29,18 @@ abstract final class WorkoutOps {
     }
 
     List<PlannedSet> setsOf(Object? raw) => [
-          for (final s in (raw as List? ?? const []))
-            PlannedSet.fromJson(Map<String, dynamic>.from(s as Map))
-        ];
+      for (final s in (raw as List? ?? const []))
+        PlannedSet.fromJson(Map<String, dynamic>.from(s as Map)),
+    ];
 
     sync.register(add, (op) async {
       final p = op.payload;
       final saved = await repo.addExercise(
-          p['exerciseName'] as String, p['day'] as int, setsOf(p['sets']),
-          key: op.opKey);
+        p['exerciseName'] as String,
+        p['day'] as int,
+        setsOf(p['sets']),
+        key: op.opKey,
+      );
       // A server answer without an id cannot be mapped; the next refresh
       // brings the real ids, so skip instead of storing an empty one.
       if (saved.id.isNotEmpty) await store.mapId(p['id'] as String, saved.id);
@@ -43,13 +49,21 @@ abstract final class WorkoutOps {
     sync.register(sets, (op) async {
       final id = await server(op.payload['id'] as String);
       if (id == null) return;
-      await repo.updateExercise(id, sets: setsOf(op.payload['sets']), key: op.opKey);
+      await repo.updateExercise(
+        id,
+        sets: setsOf(op.payload['sets']),
+        key: op.opKey,
+      );
     });
 
     sync.register(move, (op) async {
       final id = await server(op.payload['id'] as String);
       if (id == null) return;
-      await repo.updateExercise(id, day: op.payload['day'] as int, key: op.opKey);
+      await repo.updateExercise(
+        id,
+        day: op.payload['day'] as int,
+        key: op.opKey,
+      );
     });
 
     sync.register(remove, (op) async {
