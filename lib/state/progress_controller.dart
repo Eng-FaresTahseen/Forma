@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/network/api_exception.dart';
 import '../core/sync/drain_watcher.dart';
 import '../core/sync/sync_engine.dart';
@@ -87,14 +89,16 @@ class ProgressController extends ChangeNotifier {
       if (_status != LoadStatus.ready) _status = LoadStatus.error;
     } on Object catch (e, st) {
       debugPrint('[progress] refresh failed: $e\n$st');
-      _error = 'Something went wrong while loading your progress. '
+      _error =
+          'Something went wrong while loading your progress. '
           'Please try again.';
       if (_status != LoadStatus.ready) _status = LoadStatus.error;
     }
     notifyListeners();
   }
 
-  static const _waitingMessage = 'Your changes are waiting to be sent. '
+  static const _waitingMessage =
+      'Your changes are waiting to be sent. '
       'Connect to the internet and try again.';
 
   void _failIfNotReady(String message) {
