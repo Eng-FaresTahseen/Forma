@@ -16,8 +16,12 @@ class FormaSubHeader extends StatelessWidget {
   final String title;
   final VoidCallback? onBack;
   final Widget? trailing;
-  const FormaSubHeader(
-      {super.key, required this.title, this.onBack, this.trailing});
+  const FormaSubHeader({
+    super.key,
+    required this.title,
+    this.onBack,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -26,16 +30,19 @@ class FormaSubHeader extends StatelessWidget {
       child: Row(
         children: [
           FormaSquareIconButton(
-              icon: Icons.arrow_back_ios_new_rounded,
-              onTap: onBack ?? () => Navigator.maybePop(context)),
+            icon: Icons.arrow_back_ios_new_rounded,
+            onTap: onBack ?? () => Navigator.maybePop(context),
+          ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(title,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: formaText(20, FontWeight.w800, AppColors.textPrimary),
+              ),
             ),
           ),
           SizedBox(width: 48, child: trailing),
@@ -54,10 +61,12 @@ class FormaMaxWidth extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth), child: child),
-      );
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: child,
+    ),
+  );
 }
 
 /// "Nothing here yet" with an optional action. Scrolls, so it never overflows
@@ -95,18 +104,28 @@ class FormaEmptyState extends StatelessWidget {
                 width: 68,
                 height: 68,
                 decoration: const BoxDecoration(
-                    color: AppColors.surfaceHigh, shape: BoxShape.circle),
+                  color: AppColors.surfaceHigh,
+                  shape: BoxShape.circle,
+                ),
                 child: Icon(icon, color: AppColors.primary, size: 30),
               ),
               const SizedBox(height: 18),
-              Text(title,
-                  textAlign: TextAlign.center,
-                  style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: formaText(20, FontWeight.w800, AppColors.textPrimary),
+              ),
               const SizedBox(height: 8),
-              Text(message,
-                  textAlign: TextAlign.center,
-                  style: formaText(15, FontWeight.w400, AppColors.textMuted,
-                      h: 1.4)),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: formaText(
+                  15,
+                  FontWeight.w400,
+                  AppColors.textMuted,
+                  h: 1.4,
+                ),
+              ),
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: 22),
                 FormaPrimaryButton(label: actionLabel!, onTap: onAction),
@@ -114,7 +133,9 @@ class FormaEmptyState extends StatelessWidget {
               if (secondaryLabel != null && onSecondary != null) ...[
                 const SizedBox(height: 10),
                 FormaSecondaryButton(
-                    label: secondaryLabel!, onTap: onSecondary),
+                  label: secondaryLabel!,
+                  onTap: onSecondary,
+                ),
               ],
             ],
           ),
@@ -128,16 +149,20 @@ class FormaEmptyState extends StatelessWidget {
 class FormaErrorState extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
-  const FormaErrorState({super.key, required this.message, required this.onRetry});
+  const FormaErrorState({
+    super.key,
+    required this.message,
+    required this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) => FormaEmptyState(
-        icon: Icons.cloud_off_rounded,
-        title: 'Could not load this',
-        message: message,
-        actionLabel: 'Try again',
-        onAction: onRetry,
-      );
+    icon: Icons.cloud_off_rounded,
+    title: 'Could not load this',
+    message: message,
+    actionLabel: 'Try again',
+    onAction: onRetry,
+  );
 }
 
 /// Shown above data that comes from a MOCK repository (debug / demo builds
@@ -148,7 +173,9 @@ class FormaPreviewBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!visible || !FeatureFlags.useMockBackend) return const SizedBox.shrink();
+    if (!visible || !FeatureFlags.useMockBackend) {
+      return const SizedBox.shrink();
+    }
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -160,12 +187,17 @@ class FormaPreviewBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.science_outlined, size: 18, color: AppColors.warning),
+          const Icon(
+            Icons.science_outlined,
+            size: 18,
+            color: AppColors.warning,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-                'Preview data. This feature is not connected to the server yet.',
-                style: formaText(13, FontWeight.w600, AppColors.warning)),
+              'Preview data. This feature is not connected to the server yet.',
+              style: formaText(13, FontWeight.w600, AppColors.warning),
+            ),
           ),
         ],
       ),
@@ -181,15 +213,17 @@ class FormaStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withValues(alpha: 0.5)),
-        ),
-        child: Text(label.toUpperCase(),
-            style: formaText(11, FontWeight.w800, color, ls: 0.8)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: color.withValues(alpha: 0.5)),
+    ),
+    child: Text(
+      label.toUpperCase(),
+      style: formaText(11, FontWeight.w800, color, ls: 0.8),
+    ),
+  );
 }
 
 /// Small "PREMIUM" tag for a feature only the paid plan has. Use it next to a
@@ -200,22 +234,24 @@ class FormaLockedTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: AppColors.primaryGlow,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.primaryBorder),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: AppColors.primaryGlow,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: AppColors.primaryBorder),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.lock_rounded, size: 11, color: AppColors.primary),
+        const SizedBox(width: 4),
+        Text(
+          label.toUpperCase(),
+          style: formaText(10, FontWeight.w800, AppColors.primary, ls: 0.8),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.lock_rounded, size: 11, color: AppColors.primary),
-            const SizedBox(width: 4),
-            Text(label.toUpperCase(),
-                style: formaText(10, FontWeight.w800, AppColors.primary, ls: 0.8)),
-          ],
-        ),
-      );
+      ],
+    ),
+  );
 }
 
 /// The standard way to draw a [LoadState]: spinner on the first load, a full
@@ -248,7 +284,8 @@ class FormaLoadStateView<T> extends StatelessWidget {
       return FormaEmptyState(
         icon: Icons.construction_rounded,
         title: '$featureName is coming soon',
-        message: 'This part of Forma is not ready on the server yet. '
+        message:
+            'This part of Forma is not ready on the server yet. '
             'Please check again after the next update.',
       );
     }
@@ -256,17 +293,19 @@ class FormaLoadStateView<T> extends StatelessWidget {
     if (data == null) {
       if (state.hasError) {
         return FormaErrorState(
-            message: state.error ?? 'Something went wrong. Please try again.',
-            onRetry: onRetry);
+          message: state.error ?? 'Something went wrong. Please try again.',
+          onRetry: onRetry,
+        );
       }
       return const FormaLoading(label: 'Loading...');
     }
     if (isEmpty != null && isEmpty!(data) && !state.hasError) {
       return emptyBuilder?.call() ??
           const FormaEmptyState(
-              icon: Icons.inbox_rounded,
-              title: 'Nothing here yet',
-              message: 'When there is something to show, it will appear here.');
+            icon: Icons.inbox_rounded,
+            title: 'Nothing here yet',
+            message: 'When there is something to show, it will appear here.',
+          );
     }
     return Column(
       children: [
@@ -274,13 +313,16 @@ class FormaLoadStateView<T> extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: FormaRetryBanner(
-                message: state.error ?? 'Could not refresh.', onRetry: onRetry),
+              message: state.error ?? 'Could not refresh.',
+              onRetry: onRetry,
+            ),
           ),
         if (state.loading)
           const LinearProgressIndicator(
-              minHeight: 2,
-              color: AppColors.primary,
-              backgroundColor: Colors.transparent),
+            minHeight: 2,
+            color: AppColors.primary,
+            backgroundColor: Colors.transparent,
+          ),
         Expanded(child: builder(context, data)),
       ],
     );
@@ -317,16 +359,19 @@ class FormaMultilineField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label,
-            style: formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2)),
+        Text(
+          label,
+          style: formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2),
+        ),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
           decoration: BoxDecoration(
             gradient: AppTheme.panelGradient,
             borderRadius: BorderRadius.circular(20),
-            border:
-                Border.all(color: hasError ? AppColors.danger : AppColors.border),
+            border: Border.all(
+              color: hasError ? AppColors.danger : AppColors.border,
+            ),
           ),
           child: TextField(
             controller: controller,
@@ -337,7 +382,12 @@ class FormaMultilineField extends StatelessWidget {
             onChanged: onChanged,
             keyboardType: TextInputType.multiline,
             textCapitalization: TextCapitalization.sentences,
-            style: formaText(16, FontWeight.w500, AppColors.textPrimary, h: 1.35),
+            style: formaText(
+              16,
+              FontWeight.w500,
+              AppColors.textPrimary,
+              h: 1.35,
+            ),
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: formaText(16, FontWeight.w400, AppColors.textMuted),
@@ -350,8 +400,10 @@ class FormaMultilineField extends StatelessWidget {
           const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.only(left: 6),
-            child: Text(errorText!,
-                style: formaText(13, FontWeight.w600, AppColors.danger)),
+            child: Text(
+              errorText!,
+              style: formaText(13, FontWeight.w600, AppColors.danger),
+            ),
           ),
         ],
       ],
@@ -368,7 +420,9 @@ class FormaSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -388,8 +442,9 @@ class FormaSheet extends StatelessWidget {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                        color: AppColors.track,
-                        borderRadius: BorderRadius.circular(2)),
+                      color: AppColors.track,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 18),
