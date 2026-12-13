@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/network/api_exception.dart';
 import '../core/sync/drain_watcher.dart';
 import '../core/sync/sync_engine.dart';
@@ -15,7 +17,7 @@ import 'load_status.dart';
 /// taken when nothing is waiting to be sent.
 class NutritionController extends ChangeNotifier {
   NutritionController(this._repo, this._store, this._sync)
-      : _day = NutritionDay.empty(_today()) {
+    : _day = NutritionDay.empty(_today()) {
     _drain = DrainWatcher(_sync, () => unawaited(refreshFromServer()));
   }
 
@@ -64,8 +66,7 @@ class NutritionController extends ChangeNotifier {
         } else {
           // New day, never seen: start empty with the last known targets.
           final goal = await _store.loadGoal();
-          _day = NutritionDay.empty(today)
-              .copyWith(goal: goal ?? _day.goal);
+          _day = NutritionDay.empty(today).copyWith(goal: goal ?? _day.goal);
           _status = goal != null ? LoadStatus.ready : LoadStatus.loading;
         }
       } on Object catch (e, st) {
@@ -115,7 +116,8 @@ class NutritionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  static const _waitingMessage = 'Your changes are waiting to be sent. '
+  static const _waitingMessage =
+      'Your changes are waiting to be sent. '
       'Connect to the internet and try again.';
 
   void _failIfNotReady(String message) {
@@ -134,10 +136,13 @@ class NutritionController extends ChangeNotifier {
   /// Adds macros to today's totals (works offline).
   Future<void> addFood(NewFood food) async {
     final d = _day;
-    _changed(d.copyWith(
+    _changed(
+      d.copyWith(
         protein: d.protein + food.proteinG,
         carbs: d.carbs + food.carbsG,
-        fat: d.fat + food.fatG));
+        fat: d.fat + food.fatG,
+      ),
+    );
     await _sync.enqueue(NutritionOps.food, food.toJson(d.date));
   }
 
@@ -152,8 +157,10 @@ class NutritionController extends ChangeNotifier {
   Future<void> addWater(int ml) async {
     final d = _day;
     _changed(d.copyWith(waterMl: d.waterMl + ml));
-    await _sync.enqueue(
-        NutritionOps.water, {'date': dateKey(d.date), 'ml': ml});
+    await _sync.enqueue(NutritionOps.water, {
+      'date': dateKey(d.date),
+      'ml': ml,
+    });
   }
 
   /// Rough estimate shown until the server recalculates (MET 5.5).
@@ -167,7 +174,8 @@ class NutritionController extends ChangeNotifier {
       _repo.estimate(description);
 
   /// Premium: AI estimate of a meal from a photo (base64). Saves nothing.
-  Future<MealEstimate> estimateMealPhoto(String imageBase64,
-          [String description = '']) =>
-      _repo.estimatePhoto(imageBase64, description);
+  Future<MealEstimate> estimateMealPhoto(
+    String imageBase64, [
+    String description = '',
+  ]) => _repo.estimatePhoto(imageBase64, description);
 }
