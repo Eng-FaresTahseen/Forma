@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
@@ -121,15 +122,18 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
       builder: (c) => AlertDialog(
         title: const Text('Remove your key?'),
         content: const Text(
-            'The coach and meal estimates will use the shared key again, with '
-            'the daily limit. Your key is deleted from our server.'),
+          'The coach and meal estimates will use the shared key again, with '
+          'the daily limit. Your key is deleted from our server.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Remove')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Remove'),
+          ),
         ],
       ),
     );
@@ -172,8 +176,14 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
               ),
               Expanded(
                 child: Center(
-                  child: Text('AI key',
-                      style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
+                  child: Text(
+                    'AI key',
+                    style: formaText(
+                      20,
+                      FontWeight.w800,
+                      AppColors.textPrimary,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 48),
@@ -201,21 +211,32 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                      s.hasOwnKey
-                          ? 'You are using your own key (ends in ${s.hint.replaceAll('.', '')})'
-                          : 'You are using the shared key',
-                      style: formaText(17, FontWeight.w800, AppColors.textPrimary)),
+                    s.hasOwnKey
+                        ? 'You are using your own key (ends in ${s.hint.replaceAll('.', '')})'
+                        : 'You are using the shared key',
+                    style: formaText(
+                      17,
+                      FontWeight.w800,
+                      AppColors.textPrimary,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Text(
-                      s.hasOwnKey
-                          ? 'The app\'s daily AI limit does not apply to you. '
+                    s.hasOwnKey
+                        ? 'The app\'s daily AI limit does not apply to you. '
                               'Google\'s own limits on your key do. If Google says '
                               'your key is out of quota, the coach tells you how '
                               'long to wait.'
-                          : 'Everyone on the shared key has a daily AI allowance. '
+                        : 'Everyone on the shared key has a daily AI allowance. '
                               'If you want no daily limit from the app, add your own '
                               'free Gemini key. It is optional.',
-                      style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.35)),
+                    style: formaText(
+                      14,
+                      FontWeight.w400,
+                      AppColors.textMuted,
+                      h: 1.35,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -223,7 +244,8 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
 
             if (!s.enabled)
               const FormaErrorBanner(
-                  'Using your own key is not available on this server.')
+                'Using your own key is not available on this server.',
+              )
             else ...[
               const FormaSectionLabel('How to get a key'),
               const SizedBox(height: 10),
@@ -232,27 +254,43 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                        '1. Open Google AI Studio in a browser.\n'
-                        '2. Sign in with a Google account and create an API key.\n'
-                        '3. Copy it and paste it below.',
-                        style: formaText(14, FontWeight.w400, AppColors.textPrimary,
-                            h: 1.45)),
+                      '1. Open Google AI Studio in a browser.\n'
+                      '2. Sign in with a Google account and create an API key.\n'
+                      '3. Copy it and paste it below.',
+                      style: formaText(
+                        14,
+                        FontWeight.w400,
+                        AppColors.textPrimary,
+                        h: 1.45,
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     GestureDetector(
                       onTap: () async {
                         await Clipboard.setData(
-                            const ClipboardData(text: 'https://$_studioUrl'));
+                          const ClipboardData(text: 'https://$_studioUrl'),
+                        );
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Link copied')));
+                          const SnackBar(content: Text('Link copied')),
+                        );
                       },
                       child: Row(
                         children: [
-                          const Icon(Icons.copy_rounded,
-                              size: 16, color: AppColors.primary),
+                          const Icon(
+                            Icons.copy_rounded,
+                            size: 16,
+                            color: AppColors.primary,
+                          ),
                           const SizedBox(width: 8),
-                          Text(_studioUrl,
-                              style: formaText(14, FontWeight.w800, AppColors.primary)),
+                          Text(
+                            _studioUrl,
+                            style: formaText(
+                              14,
+                              FontWeight.w800,
+                              AppColors.primary,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -261,7 +299,9 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
               ),
               const SizedBox(height: 22),
 
-              FormaSectionLabel(s.hasOwnKey ? 'Replace your key' : 'Add your key'),
+              FormaSectionLabel(
+                s.hasOwnKey ? 'Replace your key' : 'Add your key',
+              ),
               const SizedBox(height: 10),
               FormaPanel(
                 child: Column(
@@ -282,31 +322,41 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
                       children: [
                         Expanded(
                           child: FormaSecondaryButton(
-                              label: 'Paste', onTap: _busy ? null : _paste),
+                            label: 'Paste',
+                            onTap: _busy ? null : _paste,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: FormaPrimaryButton(
-                              label: s.hasOwnKey ? 'Replace key' : 'Save key',
-                              loading: _busy,
-                              onTap: _busy ? null : _save),
+                            label: s.hasOwnKey ? 'Replace key' : 'Save key',
+                            loading: _busy,
+                            onTap: _busy ? null : _save,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
                     Text(
-                        'Your key is sent securely to our server, checked with '
-                        'Google and stored encrypted. It is never shown again '
-                        'and never kept on this phone.',
-                        style: formaText(12, FontWeight.w400, AppColors.textMuted,
-                            h: 1.35)),
+                      'Your key is sent securely to our server, checked with '
+                      'Google and stored encrypted. It is never shown again '
+                      'and never kept on this phone.',
+                      style: formaText(
+                        12,
+                        FontWeight.w400,
+                        AppColors.textMuted,
+                        h: 1.35,
+                      ),
+                    ),
                   ],
                 ),
               ),
               if (s.hasOwnKey) ...[
                 const SizedBox(height: 18),
                 FormaSecondaryButton(
-                    label: 'Remove my key', onTap: _busy ? null : _remove),
+                  label: 'Remove my key',
+                  onTap: _busy ? null : _remove,
+                ),
               ],
             ],
           ],
@@ -322,23 +372,28 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.primaryGlow,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.primaryBorder),
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.primaryGlow,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.primaryBorder),
+    ),
+    child: Row(
+      children: [
+        const Icon(
+          Icons.check_circle_rounded,
+          color: AppColors.primary,
+          size: 20,
         ),
-        child: Row(
-          children: [
-            const Icon(Icons.check_circle_rounded,
-                color: AppColors.primary, size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(message,
-                  style: formaText(14, FontWeight.w600, AppColors.textPrimary)),
-            ),
-          ],
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            message,
+            style: formaText(14, FontWeight.w600, AppColors.textPrimary),
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
