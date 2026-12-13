@@ -1,17 +1,34 @@
 /// Support conversations between a user and the administration.
 ///
-/// UI models only. The server contract for tickets and messages is not
-/// published yet (lib/docs/BACKEND_CONTRACT_NEEDED.md), so there is no
-/// `fromJson` here: the future Http repository will map the server's DTOs
-/// into these classes.
+/// UI models. There is no `fromJson` on purpose: the Http repositories
+/// (`data/http_feature_repositories.dart`) map the server's DTOs into these
+/// classes (server statuses OPEN / IN_PROGRESS -> open, RESOLVED -> answered,
+/// CLOSED -> closed).
 enum TicketStatus { open, answered, closed }
+
+/// The topic of a new conversation. The server requires one
+/// (`SupportCategory`: ACCOUNT, SUBSCRIPTION, WORKOUT, NUTRITION, AI_COACH,
+/// BUG_REPORT, OTHER).
+enum SupportCategory {
+  account('ACCOUNT', 'Account'),
+  subscription('SUBSCRIPTION', 'Plan'),
+  workout('WORKOUT', 'Workouts'),
+  nutrition('NUTRITION', 'Meals'),
+  aiCoach('AI_COACH', 'AI Coach'),
+  bugReport('BUG_REPORT', 'Bug'),
+  other('OTHER', 'Other');
+
+  const SupportCategory(this.apiName, this.label);
+  final String apiName;
+  final String label;
+}
 
 extension TicketStatusText on TicketStatus {
   String get label => switch (this) {
-        TicketStatus.open => 'Open',
-        TicketStatus.answered => 'Answered',
-        TicketStatus.closed => 'Closed',
-      };
+    TicketStatus.open => 'Open',
+    TicketStatus.answered => 'Answered',
+    TicketStatus.closed => 'Closed',
+  };
 }
 
 class SupportMessage {
@@ -80,15 +97,14 @@ class SupportTicket {
     TicketStatus? status,
     DateTime? updatedAt,
     List<SupportMessage>? messages,
-  }) =>
-      SupportTicket(
-        id: id,
-        subject: subject,
-        status: status ?? this.status,
-        createdAt: createdAt,
-        updatedAt: updatedAt ?? this.updatedAt,
-        messages: messages ?? this.messages,
-        userName: userName,
-        userEmail: userEmail,
-      );
+  }) => SupportTicket(
+    id: id,
+    subject: subject,
+    status: status ?? this.status,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    messages: messages ?? this.messages,
+    userName: userName,
+    userEmail: userEmail,
+  );
 }
