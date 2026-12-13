@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
@@ -33,7 +35,7 @@ class WorkoutScreen extends StatefulWidget {
   final List<PlannedExercise> plan;
   final VoidCallback? onBack;
   final Future<void> Function(List<LoggedExercise> logged, int seconds)?
-      onFinish;
+  onFinish;
 
   /// Ask the server for a replacement; returns the chosen exercise or null.
   final Future<ExerciseDef?> Function(ExerciseDef current)? onSwap;
@@ -53,7 +55,7 @@ class WorkoutScreen extends StatefulWidget {
 class _WorkoutScreenState extends State<WorkoutScreen> {
   late final List<_Work> _work = [
     for (final p in widget.plan)
-      _Work(p.exercise, [for (final s in p.sets) _SetWork(s.reps, s.weightKg)])
+      _Work(p.exercise, [for (final s in p.sets) _SetWork(s.reps, s.weightKg)]),
   ];
   final _started = DateTime.now();
   Timer? _timer;
@@ -140,8 +142,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         if (w.sets.any((s) => s.done))
           LoggedExercise(w.def, [
             for (final s in w.sets)
-              if (s.done) PlannedSet(s.reps, s.kg)
-          ])
+              if (s.done) PlannedSet(s.reps, s.kg),
+          ]),
     ];
     if (logged.isEmpty) {
       await showDialog<void>(
@@ -151,7 +153,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           content: const Text('Log at least one set to finish the workout.'),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(c), child: const Text('OK'))
+              onPressed: () => Navigator.pop(c),
+              child: const Text('OK'),
+            ),
           ],
         ),
       );
@@ -179,11 +183,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         content: Text('You logged $_doneSets sets. They will be lost.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Keep going')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Keep going'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Leave')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Leave'),
+          ),
         ],
       ),
     );
@@ -208,8 +214,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (_work.isEmpty) {
       return FormaScaffold(
         body: Center(
-          child: Text('No exercises today',
-              style: formaText(18, FontWeight.w600, AppColors.textMuted)),
+          child: Text(
+            'No exercises today',
+            style: formaText(18, FontWeight.w600, AppColors.textMuted),
+          ),
         ),
       );
     }
@@ -233,14 +241,19 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             Row(
               children: [
                 FormaSquareIconButton(
-                    icon: Icons.arrow_back_ios_new_rounded,
-                    onTap: _confirmLeave),
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  onTap: _confirmLeave,
+                ),
                 Expanded(
                   child: Center(
                     child: Text(
-                        'Exercise ${_i + 1} of ${_work.length} · ${_clock(_elapsed)}',
-                        style: formaText(
-                            15, FontWeight.w500, AppColors.textMuted)),
+                      'Exercise ${_i + 1} of ${_work.length} · ${_clock(_elapsed)}',
+                      style: formaText(
+                        15,
+                        FontWeight.w500,
+                        AppColors.textMuted,
+                      ),
+                    ),
                   ),
                 ),
                 Material(
@@ -257,9 +270,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 22),
                         child: Center(
-                          child: Text('Finish',
-                              style: formaText(
-                                  16, FontWeight.w800, AppColors.textPrimary)),
+                          child: Text(
+                            'Finish',
+                            style: formaText(
+                              16,
+                              FontWeight.w800,
+                              AppColors.textPrimary,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -297,12 +315,20 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               ],
             ),
             const SizedBox(height: 22),
-            Text(_cur.def.name,
-                style: formaText(32, FontWeight.w800, AppColors.textPrimary,
-                    ls: -0.5)),
+            Text(
+              _cur.def.name,
+              style: formaText(
+                32,
+                FontWeight.w800,
+                AppColors.textPrimary,
+                ls: -0.5,
+              ),
+            ),
             const SizedBox(height: 2),
-            Text('${_cur.def.primary.label} · ${_cur.def.equipment.label}',
-                style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+            Text(
+              '${_cur.def.primary.label} · ${_cur.def.equipment.label}',
+              style: formaText(16, FontWeight.w400, AppColors.textMuted),
+            ),
             const SizedBox(height: 18),
 
             if (_rest > 0) ...[
@@ -311,13 +337,20 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                 child: Column(
                   children: [
-                    Text('REST',
-                        style: formaText(13, FontWeight.w700,
-                            AppColors.textMuted, ls: 1.2)),
+                    Text(
+                      'REST',
+                      style: formaText(
+                        13,
+                        FontWeight.w700,
+                        AppColors.textMuted,
+                        ls: 1.2,
+                      ),
+                    ),
                     const SizedBox(height: 6),
-                    Text(_clock(_rest),
-                        style:
-                            formaText(64, FontWeight.w900, AppColors.primary)),
+                    Text(
+                      _clock(_rest),
+                      style: formaText(64, FontWeight.w900, AppColors.primary),
+                    ),
                     const SizedBox(height: 10),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
@@ -327,13 +360,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                             : (_rest / _restTotal).clamp(0.0, 1.0).toDouble(),
                         minHeight: 8,
                         backgroundColor: AppColors.track,
-                        valueColor:
-                            const AlwaysStoppedAnimation(AppColors.primary),
+                        valueColor: const AlwaysStoppedAnimation(
+                          AppColors.primary,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
                     FormaSecondaryButton(
-                        label: 'Skip rest', onTap: () => setState(() => _rest = 0)),
+                      label: 'Skip rest',
+                      onTap: () => setState(() => _rest = 0),
+                    ),
                   ],
                 ),
               ),
@@ -373,22 +409,26 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   const _SetRow.header(),
                   const SizedBox(height: 14),
                   for (var n = 0; n < _cur.sets.length; n++) ...[
-                    _SetRow(
-                      number: n + 1,
-                      work: _cur.sets[n],
-                      isNow: n == k,
-                    ),
+                    _SetRow(number: n + 1, work: _cur.sets[n], isNow: n == k),
                     const SizedBox(height: 14),
                   ],
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       onPressed: _addSet,
-                      icon: const Icon(Icons.add_rounded,
-                          color: AppColors.primary, size: 20),
-                      label: Text('Add set',
-                          style: formaText(
-                              15, FontWeight.w700, AppColors.primary)),
+                      icon: const Icon(
+                        Icons.add_rounded,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                      label: Text(
+                        'Add set',
+                        style: formaText(
+                          15,
+                          FontWeight.w700,
+                          AppColors.primary,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -400,7 +440,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               const SizedBox(height: 12),
             ],
             FormaPrimaryButton(
-                label: label, loading: _saving, onTap: _saving ? null : _primary),
+              label: label,
+              loading: _saving,
+              onTap: _saving ? null : _primary,
+            ),
             if (widget.onSwap != null) ...[
               const SizedBox(height: 14),
               FormaSecondaryButton(label: 'Swap exercise', onTap: _swap),
@@ -417,57 +460,80 @@ class _SetRow extends StatelessWidget {
   final _SetWork? work;
   final bool isNow;
   final bool isHeader;
-  const _SetRow(
-      {required this.number, required _SetWork this.work, required this.isNow})
-      : isHeader = false;
+  const _SetRow({
+    required this.number,
+    required _SetWork this.work,
+    required this.isNow,
+  }) : isHeader = false;
   const _SetRow.header()
-      : number = 0,
-        work = null,
-        isNow = false,
-        isHeader = true;
+    : number = 0,
+      work = null,
+      isNow = false,
+      isHeader = true;
 
   @override
   Widget build(BuildContext context) {
     if (isHeader) {
       final s = formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1.2);
-      return Row(children: [
-        Expanded(flex: 2, child: Text('SET', style: s)),
-        Expanded(
+      return Row(
+        children: [
+          Expanded(flex: 2, child: Text('SET', style: s)),
+          Expanded(
             flex: 4,
-            child: Text('WEIGHT', textAlign: TextAlign.center, style: s)),
-        Expanded(
+            child: Text('WEIGHT', textAlign: TextAlign.center, style: s),
+          ),
+          Expanded(
             flex: 3,
-            child: Text('REPS', textAlign: TextAlign.center, style: s)),
-        Expanded(
+            child: Text('REPS', textAlign: TextAlign.center, style: s),
+          ),
+          Expanded(
             flex: 3,
-            child: Text('STATUS', textAlign: TextAlign.right, style: s)),
-      ]);
+            child: Text('STATUS', textAlign: TextAlign.right, style: s),
+          ),
+        ],
+      );
     }
     final e = work!;
     final muted = !e.done && !isNow;
     final style = formaText(
-        20, FontWeight.w700, muted ? AppColors.textMuted : AppColors.textPrimary);
-    return Row(children: [
-      Expanded(
-        flex: 2,
-        child: Text('$number',
-            style: isNow ? formaText(20, FontWeight.w800, AppColors.primary) : style),
-      ),
-      Expanded(
+      20,
+      FontWeight.w700,
+      muted ? AppColors.textMuted : AppColors.textPrimary,
+    );
+    return Row(
+      children: [
+        Expanded(
+          flex: 2,
+          child: Text(
+            '$number',
+            style: isNow
+                ? formaText(20, FontWeight.w800, AppColors.primary)
+                : style,
+          ),
+        ),
+        Expanded(
           flex: 4,
-          child: Text('${formatKg(e.kg)} kg',
-              textAlign: TextAlign.center, style: style)),
-      Expanded(
+          child: Text(
+            '${formatKg(e.kg)} kg',
+            textAlign: TextAlign.center,
+            style: style,
+          ),
+        ),
+        Expanded(
           flex: 3,
-          child: Text('${e.reps}', textAlign: TextAlign.center, style: style)),
-      Expanded(
-        flex: 3,
-        child: Text(e.done ? 'Done' : (isNow ? 'Now' : 'Next'),
+          child: Text('${e.reps}', textAlign: TextAlign.center, style: style),
+        ),
+        Expanded(
+          flex: 3,
+          child: Text(
+            e.done ? 'Done' : (isNow ? 'Now' : 'Next'),
             textAlign: TextAlign.right,
             style: e.done
                 ? formaText(17, FontWeight.w600, AppColors.primary)
-                : formaText(16, FontWeight.w400, AppColors.textMuted)),
-      ),
-    ]);
+                : formaText(16, FontWeight.w400, AppColors.textMuted),
+          ),
+        ),
+      ],
+    );
   }
 }
