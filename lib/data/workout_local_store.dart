@@ -21,23 +21,23 @@ class WorkoutLocalStore {
       name: j['name'] as String? ?? 'My plan',
       exercises: [
         for (final e in (j['exercises'] as List? ?? const []))
-          PlannedExercise.fromJson(Map<String, dynamic>.from(e as Map))
+          PlannedExercise.fromJson(Map<String, dynamic>.from(e as Map)),
       ],
     );
   }
 
   Future<void> savePlan(WorkoutPlan plan) => _kv.put(_planKey, {
-        'name': plan.name,
-        'exercises': [
-          for (final e in plan.exercises)
-            {
-              'id': e.id,
-              'exerciseName': e.exercise.name,
-              'day': e.day, // app numbering 1..7
-              'sets': [for (final s in e.sets) s.toJson()],
-            }
-        ],
-      });
+    'name': plan.name,
+    'exercises': [
+      for (final e in plan.exercises)
+        {
+          'id': e.id,
+          'exerciseName': e.exercise.name,
+          'day': e.day, // app numbering 1..7
+          'sets': [for (final s in e.sets) s.toJson()],
+        },
+    ],
+  });
 
   // ── stats ───────────────────────────────────────────────────────────
   Future<WorkoutStats?> loadStats() async {
