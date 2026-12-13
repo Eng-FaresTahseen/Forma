@@ -60,19 +60,23 @@ List<PlannedNotification> planNotifications({
 
   if (settings.hydrationEnabled) {
     var n = 0;
-    for (var h = settings.startHour;
-        h < settings.endHour && h < 24;
-        h += hydrationEveryHours) {
+    for (
+      var h = settings.startHour;
+      h < settings.endHour && h < 24;
+      h += hydrationEveryHours
+    ) {
       var at = DateTime(now.year, now.month, now.day, h);
       if (!at.isAfter(now)) at = DateTime(now.year, now.month, now.day + 1, h);
-      out.add(PlannedNotification(
-        id: hydrationIdBase + n++,
-        kind: ReminderKind.hydration,
-        firstAt: at,
-        weekly: false,
-        title: 'Time for some water',
-        body: 'Have a glass of water and log it in Forma.',
-      ));
+      out.add(
+        PlannedNotification(
+          id: hydrationIdBase + n++,
+          kind: ReminderKind.hydration,
+          firstAt: at,
+          weekly: false,
+          title: 'Time for some water',
+          body: 'Have a glass of water and log it in Forma.',
+        ),
+      );
     }
   }
 
@@ -82,19 +86,25 @@ List<PlannedNotification> planNotifications({
     for (final w in days) {
       final ahead = (w - now.weekday) % 7; // 0 = today
       var at = DateTime(
-          now.year, now.month, now.day + ahead, workoutReminderHour);
+        now.year,
+        now.month,
+        now.day + ahead,
+        workoutReminderHour,
+      );
       final todayDone = ahead == 0 && completedDays.contains(w);
       if (ahead == 0 && (todayDone || !at.isAfter(now))) {
         at = DateTime(now.year, now.month, now.day + 7, workoutReminderHour);
       }
-      out.add(PlannedNotification(
-        id: workoutIdBase + w,
-        kind: ReminderKind.workout,
-        firstAt: at,
-        weekly: true,
-        title: 'Workout time',
-        body: 'Your workout is planned for today. There is still time to fit it in.',
-      ));
+      out.add(
+        PlannedNotification(
+          id: workoutIdBase + w,
+          kind: ReminderKind.workout,
+          firstAt: at,
+          weekly: true,
+          title: 'Workout time',
+          body: 'Your workout is planned for today. There is still time to fit it in.',
+        ),
+      );
     }
   }
 
