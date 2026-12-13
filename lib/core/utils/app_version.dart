@@ -5,7 +5,9 @@
 /// The build number (after "+") only matters when the names are equal.
 int compareVersions(String a, String b) {
   final pa = _Parsed(a), pb = _Parsed(b);
-  final n = pa.parts.length > pb.parts.length ? pa.parts.length : pb.parts.length;
+  final n = pa.parts.length > pb.parts.length
+      ? pa.parts.length
+      : pb.parts.length;
   for (var i = 0; i < n; i++) {
     final x = i < pa.parts.length ? pa.parts[i] : 0;
     final y = i < pb.parts.length ? pb.parts[i] : 0;
@@ -23,7 +25,7 @@ class _Parsed {
     build = plus >= 0 ? (int.tryParse(s.substring(plus + 1)) ?? 0) : 0;
     parts = [
       for (final p in name.split('.'))
-        int.tryParse(RegExp(r'^\d+').stringMatch(p) ?? '') ?? 0
+        int.tryParse(RegExp(r'^\d+').stringMatch(p) ?? '') ?? 0,
     ];
   }
   late final List<int> parts;
