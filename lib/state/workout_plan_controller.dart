@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/network/api_exception.dart';
 import '../core/storage/outbox.dart';
 import '../core/sync/drain_watcher.dart';
@@ -124,13 +126,16 @@ class WorkoutPlanController extends ChangeNotifier {
       }
     } on Object catch (e, st) {
       debugPrint('[plan] refresh failed: $e\n$st');
-      _failIfNotReady('Something went wrong while loading your plan. '
-          'Please try again.');
+      _failIfNotReady(
+        'Something went wrong while loading your plan. '
+        'Please try again.',
+      );
     }
     notifyListeners();
   }
 
-  static const _waitingMessage = 'Your changes are waiting to be sent. '
+  static const _waitingMessage =
+      'Your changes are waiting to be sent. '
       'Connect to the internet and try again.';
 
   /// Nothing to show yet: turn "loading" into an error with a Retry button.
@@ -192,8 +197,12 @@ class WorkoutPlanController extends ChangeNotifier {
   void _enqueueSets(String id) {
     final e = find(id);
     if (e == null) return;
-    unawaited(_sync.enqueue(WorkoutOps.sets,
-        {'id': id, 'sets': [for (final s in e.sets) s.toJson()]}));
+    unawaited(
+      _sync.enqueue(WorkoutOps.sets, {
+        'id': id,
+        'sets': [for (final s in e.sets) s.toJson()],
+      }),
+    );
   }
 
   // ── edits ───────────────────────────────────────────────────────────
@@ -201,30 +210,45 @@ class WorkoutPlanController extends ChangeNotifier {
     if (defs.isEmpty) return;
     final added = [
       for (final d in defs)
-        PlannedExercise(id: _newId(), exercise: d, sets: d.defaultSets, day: day)
+        PlannedExercise(
+          id: _newId(),
+          exercise: d,
+          sets: d.defaultSets,
+          day: day,
+        ),
     ];
     _apply(_plan.copyWith(exercises: [..._plan.exercises, ...added]));
     for (final a in added) {
-      unawaited(_sync.enqueue(WorkoutOps.add, {
-        'id': a.id,
-        'exerciseName': a.exercise.name,
-        'day': a.day,
-        'sets': [for (final s in a.sets) s.toJson()],
-      }));
+      unawaited(
+        _sync.enqueue(WorkoutOps.add, {
+          'id': a.id,
+          'exerciseName': a.exercise.name,
+          'day': a.day,
+          'sets': [for (final s in a.sets) s.toJson()],
+        }),
+      );
     }
   }
 
   void remove(String id) {
     _debounce.remove(id)?.cancel();
-    _apply(_plan.copyWith(
-        exercises: _plan.exercises.where((e) => e.id != id).toList()));
+    _apply(
+      _plan.copyWith(
+        exercises: _plan.exercises.where((e) => e.id != id).toList(),
+      ),
+    );
     unawaited(_sync.enqueue(WorkoutOps.remove, {'id': id}));
   }
 
   void updateSets(String id, List<PlannedSet> sets) {
-    _apply(_plan.copyWith(exercises: [
-      for (final e in _plan.exercises) e.id == id ? e.copyWith(sets: sets) : e
-    ]));
+    _apply(
+      _plan.copyWith(
+        exercises: [
+          for (final e in _plan.exercises)
+            e.id == id ? e.copyWith(sets: sets) : e,
+        ],
+      ),
+    );
     _debounce[id]?.cancel();
     _debounce[id] = Timer(const Duration(milliseconds: 600), () {
       _debounce.remove(id);
@@ -233,9 +257,14 @@ class WorkoutPlanController extends ChangeNotifier {
   }
 
   void moveToDay(String id, int day) {
-    _apply(_plan.copyWith(exercises: [
-      for (final e in _plan.exercises) e.id == id ? e.copyWith(day: day) : e
-    ]));
+    _apply(
+      _plan.copyWith(
+        exercises: [
+          for (final e in _plan.exercises)
+            e.id == id ? e.copyWith(day: day) : e,
+        ],
+      ),
+    );
     unawaited(_sync.enqueue(WorkoutOps.move, {'id': id, 'day': day}));
   }
 
@@ -257,8 +286,12 @@ class WorkoutPlanController extends ChangeNotifier {
       if (all[i].day == day) all[i] = dayItems[k++];
     }
     _apply(_plan.copyWith(exercises: all));
-    unawaited(_sync.enqueue(
-        WorkoutOps.reorder, {'day': day, 'ids': [for (final e in dayItems) e.id]}));
+    unawaited(
+      _sync.enqueue(WorkoutOps.reorder, {
+        'day': day,
+        'ids': [for (final e in dayItems) e.id],
+      }),
+    );
   }
 
   // ── finished workouts ───────────────────────────────────────────────
