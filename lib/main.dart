@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
 
 import 'core/network/api_config.dart';
 import 'core/theme/app_theme.dart';
@@ -16,8 +15,9 @@ void main() {
   // Tokens must never travel over plain http in a real build.
   if (kReleaseMode && !ApiConfig.baseUrl.startsWith('https://')) {
     throw StateError(
-        'Release builds must use https. Build with '
-        '--dart-define=API_BASE_URL=https://your-domain');
+      'Release builds must use https. Build with '
+      '--dart-define=API_BASE_URL=https://your-domain',
+    );
   }
   runApp(const FormaApp());
 }
@@ -86,19 +86,24 @@ class _SessionGate extends StatelessWidget {
       builder: (context, _) {
         switch (session.status) {
           case SessionStatus.unknown:
-            return SplashScreen(error: session.bootError, onRetry: session.boot);
+            return SplashScreen(
+              error: session.bootError,
+              onRetry: session.boot,
+            );
           case SessionStatus.unauthenticated:
             return AuthFlow(session: session);
           case SessionStatus.onboarding:
             return OnboardingFlow(
-                key: ValueKey('onboarding-${session.user?.id}'),
-                session: session,
-                profile: services.profile);
+              key: ValueKey('onboarding-${session.user?.id}'),
+              session: session,
+              profile: services.profile,
+            );
           case SessionStatus.authenticated:
             return MainShell(
-                key: ValueKey('shell-${session.user!.id}'),
-                services: services,
-                user: session.user!);
+              key: ValueKey('shell-${session.user!.id}'),
+              services: services,
+              user: session.user!,
+            );
         }
       },
     );
