@@ -38,9 +38,14 @@ Future<MealPhoto?> pickMealPhoto(BuildContext context) async {
     if (file == null) return null;
     return MealPhoto(await file.readAsBytes());
   } catch (_) {
-    messenger?.showSnackBar(const SnackBar(
-        content: Text('Could not open the camera or gallery. '
-            'Check that Forma may use it in your phone settings.')));
+    messenger?.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Could not open the camera or gallery. '
+          'Check that Forma may use it in your phone settings.',
+        ),
+      ),
+    );
     return null;
   }
 }
@@ -68,21 +73,26 @@ class _SourceSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                    color: AppColors.track,
-                    borderRadius: BorderRadius.circular(2)),
+                  color: AppColors.track,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
             const SizedBox(height: 18),
-            Text('Add a photo of your meal',
-                style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
+            Text(
+              'Add a photo of your meal',
+              style: formaText(20, FontWeight.w800, AppColors.textPrimary),
+            ),
             const SizedBox(height: 14),
             FormaPrimaryButton(
-                label: 'Take a photo',
-                onTap: () => Navigator.pop(context, ImageSource.camera)),
+              label: 'Take a photo',
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
             const SizedBox(height: 10),
             FormaSecondaryButton(
-                label: 'Choose from gallery',
-                onTap: () => Navigator.pop(context, ImageSource.gallery)),
+              label: 'Choose from gallery',
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
           ],
         ),
       ),
