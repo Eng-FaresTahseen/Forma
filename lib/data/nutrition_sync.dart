@@ -12,30 +12,41 @@ abstract final class NutritionOps {
   static const weight = 'progress.weight'; // {date, kg}
 
   static void register(
-      SyncEngine sync, NutritionRepository nutrition, ProgressRepository progress) {
+    SyncEngine sync,
+    NutritionRepository nutrition,
+    ProgressRepository progress,
+  ) {
     DateTime day(Map<String, dynamic> p) => DateTime.parse(p['date'] as String);
     double num0(Object? v) => (v as num?)?.toDouble() ?? 0;
 
     sync.register(food, (op) async {
       final p = op.payload;
       await nutrition.addFood(
-          NewFood(
-              proteinG: num0(p['proteinG']),
-              carbsG: num0(p['carbsG']),
-              fatG: num0(p['fatG'])),
-          day(p),
-          key: op.opKey);
+        NewFood(
+          proteinG: num0(p['proteinG']),
+          carbsG: num0(p['carbsG']),
+          fatG: num0(p['fatG']),
+        ),
+        day(p),
+        key: op.opKey,
+      );
     });
     sync.register(water, (op) async {
-      await nutrition.addWater(day(op.payload), (op.payload['ml'] as num).toInt(),
-          key: op.opKey);
+      await nutrition.addWater(
+        day(op.payload),
+        (op.payload['ml'] as num).toInt(),
+        key: op.opKey,
+      );
     });
     sync.register(reset, (op) async {
       await nutrition.resetFood(day(op.payload), key: op.opKey);
     });
     sync.register(weight, (op) async {
-      await progress.logWeight(day(op.payload), num0(op.payload['kg']),
-          key: op.opKey);
+      await progress.logWeight(
+        day(op.payload),
+        num0(op.payload['kg']),
+        key: op.opKey,
+      );
     });
   }
 }
