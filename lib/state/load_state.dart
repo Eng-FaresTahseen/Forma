@@ -39,6 +39,9 @@ Future<LoadState<T>> runLoad<T>(Future<T> Function() job, {T? keep}) async {
     return const LoadState(status: LoadStatus.ready, unavailable: true);
   } catch (e) {
     return LoadState<T>(
-        status: LoadStatus.error, data: keep, error: friendlyError(e));
+      status: LoadStatus.error,
+      data: keep,
+      error: friendlyError(e),
+    );
   }
 }
