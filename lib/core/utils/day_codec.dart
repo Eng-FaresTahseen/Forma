@@ -8,7 +8,7 @@
 int serverDay(int weekday) => (weekday + 1) % 7;
 
 int weekdayFromServer(int dayNumber) => switch (dayNumber) {
-      0 => 6,
-      1 => 7,
-      _ => (dayNumber - 1).clamp(1, 5).toInt(),
-    };
+  0 => 6,
+  1 => 7,
+  _ => (dayNumber - 1).clamp(1, 5).toInt(),
+};
