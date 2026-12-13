@@ -9,17 +9,31 @@ void main() {
 
   group('hydrationNudge', () {
     test('nothing outside the window', () {
-      expect(hydrationNudge(now: at(6), settings: s, drankMl: 0, goalMl: 2500), isNull);
-      expect(hydrationNudge(now: at(22), settings: s, drankMl: 0, goalMl: 2500), isNull);
+      expect(
+        hydrationNudge(now: at(6), settings: s, drankMl: 0, goalMl: 2500),
+        isNull,
+      );
+      expect(
+        hydrationNudge(now: at(22), settings: s, drankMl: 0, goalMl: 2500),
+        isNull,
+      );
     });
 
     test('nothing when on pace', () {
       // 15:00 = half the window -> expected 1250 ml
-      expect(hydrationNudge(now: at(15), settings: s, drankMl: 1200, goalMl: 2500), isNull);
+      expect(
+        hydrationNudge(now: at(15), settings: s, drankMl: 1200, goalMl: 2500),
+        isNull,
+      );
     });
 
     test('nudges when behind', () {
-      final n = hydrationNudge(now: at(15), settings: s, drankMl: 250, goalMl: 2500);
+      final n = hydrationNudge(
+        now: at(15),
+        settings: s,
+        drankMl: 250,
+        goalMl: 2500,
+      );
       expect(n, isNotNull);
       expect(n!.kind, ReminderKind.hydration);
       expect(n.addMl, 500); // 1000 ml behind
@@ -27,36 +41,81 @@ void main() {
     });
 
     test('small gap suggests one glass', () {
-      final n = hydrationNudge(now: at(15), settings: s, drankMl: 900, goalMl: 2500);
+      final n = hydrationNudge(
+        now: at(15),
+        settings: s,
+        drankMl: 900,
+        goalMl: 2500,
+      );
       expect(n!.addMl, 250);
     });
 
     test('nothing once the goal is reached or when disabled', () {
-      expect(hydrationNudge(now: at(20), settings: s, drankMl: 2500, goalMl: 2500), isNull);
       expect(
-          hydrationNudge(
-              now: at(20),
-              settings: s.copyWith(hydrationEnabled: false),
-              drankMl: 0,
-              goalMl: 2500),
-          isNull);
-      expect(hydrationNudge(now: at(20), settings: s, drankMl: 0, goalMl: 0), isNull);
+        hydrationNudge(now: at(20), settings: s, drankMl: 2500, goalMl: 2500),
+        isNull,
+      );
+      expect(
+        hydrationNudge(
+          now: at(20),
+          settings: s.copyWith(hydrationEnabled: false),
+          drankMl: 0,
+          goalMl: 2500,
+        ),
+        isNull,
+      );
+      expect(
+        hydrationNudge(now: at(20), settings: s, drankMl: 0, goalMl: 0),
+        isNull,
+      );
     });
   });
 
   group('workoutNudge', () {
     test('only on an undone training day in the late afternoon', () {
-      expect(workoutNudge(now: at(17), settings: s, isTrainingDay: true, done: false), isNotNull);
-      expect(workoutNudge(now: at(10), settings: s, isTrainingDay: true, done: false), isNull);
-      expect(workoutNudge(now: at(17), settings: s, isTrainingDay: true, done: true), isNull);
-      expect(workoutNudge(now: at(17), settings: s, isTrainingDay: false, done: false), isNull);
+      expect(
+        workoutNudge(
+          now: at(17),
+          settings: s,
+          isTrainingDay: true,
+          done: false,
+        ),
+        isNotNull,
+      );
+      expect(
+        workoutNudge(
+          now: at(10),
+          settings: s,
+          isTrainingDay: true,
+          done: false,
+        ),
+        isNull,
+      );
+      expect(
+        workoutNudge(now: at(17), settings: s, isTrainingDay: true, done: true),
+        isNull,
+      );
+      expect(
+        workoutNudge(
+          now: at(17),
+          settings: s,
+          isTrainingDay: false,
+          done: false,
+        ),
+        isNull,
+      );
     });
   });
 
   group('ReminderSettings', () {
     test('survives a JSON round trip', () {
       final back = ReminderSettings.fromJson(
-          const ReminderSettings(startHour: 6, endHour: 20, workoutEnabled: false).toJson());
+        const ReminderSettings(
+          startHour: 6,
+          endHour: 20,
+          workoutEnabled: false,
+        ).toJson(),
+      );
       expect(back.startHour, 6);
       expect(back.endHour, 20);
       expect(back.workoutEnabled, isFalse);
@@ -73,7 +132,12 @@ void main() {
     test('a dismissed water reminder stays hidden for an hour', () {
       final c = ReminderController(_NoStore());
       ReminderNudge? now(DateTime t) => c.current(
-          now: t, drankMl: 0, goalMl: 2500, isTrainingDay: false, workoutDone: false);
+        now: t,
+        drankMl: 0,
+        goalMl: 2500,
+        isTrainingDay: false,
+        workoutDone: false,
+      );
       expect(now(at(15)), isNotNull);
       c.dismiss(ReminderKind.hydration, now: at(15));
       expect(now(at(15, 30)), isNull);
