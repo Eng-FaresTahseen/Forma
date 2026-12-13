@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/utils/reminders.dart';
 import '../data/reminder_local_store.dart';
 
@@ -61,15 +63,20 @@ class ReminderController extends ChangeNotifier {
     String workoutTitle = 'workout',
   }) {
     final water = hydrationNudge(
-        now: now, settings: _settings, drankMl: drankMl, goalMl: goalMl);
+      now: now,
+      settings: _settings,
+      drankMl: drankMl,
+      goalMl: goalMl,
+    );
     if (water != null && !_isSnoozed(ReminderKind.hydration, now)) return water;
 
     final workout = workoutNudge(
-        now: now,
-        settings: _settings,
-        isTrainingDay: isTrainingDay,
-        done: workoutDone,
-        title: workoutTitle);
+      now: now,
+      settings: _settings,
+      isTrainingDay: isTrainingDay,
+      done: workoutDone,
+      title: workoutTitle,
+    );
     if (workout != null && !_isSnoozed(ReminderKind.workout, now)) {
       return workout;
     }
