@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../network/api_exception.dart';
 import '../storage/outbox.dart';
 
@@ -106,7 +108,8 @@ class SyncEngine extends ChangeNotifier {
       return true;
     } on ApiException catch (e) {
       final code = e.statusCode ?? 0;
-      final retryLater = e.isNetwork || code >= 500 || code == 429 || code == 401;
+      final retryLater =
+          e.isNetwork || code >= 500 || code == 429 || code == 401;
       if (retryLater) {
         _lastError = e.message;
         await _outbox.recordFailure(op.id, e.message);
