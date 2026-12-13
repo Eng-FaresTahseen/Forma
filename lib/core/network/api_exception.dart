@@ -12,8 +12,12 @@ class ApiException implements Exception {
   /// True when the server could not be reached at all.
   final bool isNetwork;
 
-  const ApiException(this.message,
-      {this.statusCode, this.fieldErrors = const {}, this.isNetwork = false});
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.fieldErrors = const {},
+    this.isNetwork = false,
+  });
 
   bool get isUnauthorized => statusCode == 401;
   bool get isPaymentRequired => statusCode == 402;
@@ -30,8 +34,9 @@ class ApiException implements Exception {
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.connectionError:
         return const ApiException(
-            'Cannot reach the server. Check your connection and try again.',
-            isNetwork: true);
+          'Cannot reach the server. Check your connection and try again.',
+          isNetwork: true,
+        );
       default:
         break;
     }
@@ -62,27 +67,35 @@ class ApiException implements Exception {
 /// The friendly sentence for an HTTP status when the server gave none (or gave
 /// something that is not meant for people).
 String fallbackMessageFor(int? code) => switch (code) {
-      400 || 422 => 'Please check the information and try again.',
-      401 => 'Please log in again.',
-      402 => 'This feature needs the paid plan.',
-      403 => 'You are not allowed to do that.',
-      404 => 'We could not find that.',
-      409 => 'That already exists.',
-      429 => 'Too many attempts. Please wait a moment.',
-      != null && >= 500 => 'The server had a problem. Please try again.',
-      _ => 'Something went wrong. Please try again.',
-    };
+  400 || 422 => 'Please check the information and try again.',
+  401 => 'Please log in again.',
+  402 => 'This feature needs the paid plan.',
+  403 => 'You are not allowed to do that.',
+  404 => 'We could not find that.',
+  409 => 'That already exists.',
+  429 => 'Too many attempts. Please wait a moment.',
+  != null && >= 500 => 'The server had a problem. Please try again.',
+  _ => 'Something went wrong. Please try again.',
+};
 
 final _technical = <RegExp>[
-  RegExp(r'\b[a-z]+(\.[a-z0-9_]+){2,}[A-Z]\w*'), // java.lang.NullPointerException
+  RegExp(
+    r'\b[a-z]+(\.[a-z0-9_]+){2,}[A-Z]\w*',
+  ), // java.lang.NullPointerException
   RegExp(r'Exception|Traceback|StackTrace|stack trace', caseSensitive: true),
   RegExp(r'\bat [\w.$]+\([\w.]+:\d+\)'), // "at com.x.Y.method(Y.java:42)"
-  RegExp(r'org\.springframework|org\.hibernate|jakarta\.|javax\.|com\.fasterxml'),
-  RegExp(r'\b(SQL|JDBC|PSQL|constraint|could not execute|DataIntegrity)\w*',
-      caseSensitive: false),
+  RegExp(
+    r'org\.springframework|org\.hibernate|jakarta\.|javax\.|com\.fasterxml',
+  ),
+  RegExp(
+    r'\b(SQL|JDBC|PSQL|constraint|could not execute|DataIntegrity)\w*',
+    caseSensitive: false,
+  ),
   RegExp(r'<\s*(html|!doctype|body|pre)\b', caseSensitive: false),
-  RegExp(r'Internal Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out',
-      caseSensitive: false),
+  RegExp(
+    r'Internal Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out',
+    caseSensitive: false,
+  ),
 ];
 
 /// True when a server message looks like an internal error that must not be
@@ -102,8 +115,10 @@ bool looksTechnical(String message) {
 /// [ApiException]s already carry a safe sentence. Anything else (a bug, a
 /// parsing problem, a platform error) becomes [fallback]: its details go to
 /// the debug console, never to the user.
-String friendlyError(Object error,
-    {String fallback = 'Something went wrong. Please try again.'}) {
+String friendlyError(
+  Object error, {
+  String fallback = 'Something went wrong. Please try again.',
+}) {
   if (error is ApiException) {
     if (error.isUnauthorized) {
       return 'Your session has expired. Please log in again.';
@@ -122,7 +137,7 @@ String friendlyError(Object error,
 /// calm "not available yet" state for it instead of an error with Retry.
 class FeatureUnavailableException extends ApiException {
   const FeatureUnavailableException(String feature)
-      : super('$feature is not available yet.', statusCode: 501);
+    : super('$feature is not available yet.', statusCode: 501);
 }
 
 /// For features that cannot work without internet (AI coach, Gym Crew).
@@ -134,8 +149,9 @@ extension OnlineOnly<T> on Future<T> {
     } on ApiException catch (e) {
       if (!e.isNetwork) rethrow;
       throw ApiException(
-          '$feature needs an internet connection. Connect and try again.',
-          isNetwork: true);
+        '$feature needs an internet connection. Connect and try again.',
+        isNetwork: true,
+      );
     }
   }
 }
