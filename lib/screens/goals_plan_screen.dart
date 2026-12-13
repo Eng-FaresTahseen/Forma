@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
@@ -22,8 +23,13 @@ class GoalsPlanScreen extends StatefulWidget {
   final UserProfile? profile;
   final NutritionGoal goal;
   final Future<void> Function(double? kg) onSaveTarget;
-  final Future<void> Function(GoalType goal, int daysPerWeek,
-      ExperienceLevel experience, EquipmentAccess equipment) onRecalculate;
+  final Future<void> Function(
+    GoalType goal,
+    int daysPerWeek,
+    ExperienceLevel experience,
+    EquipmentAccess equipment,
+  )
+  onRecalculate;
   final VoidCallback? onBack;
 
   /// The user's plan and the actions on it. [onUpgrade] opens the Premium
@@ -111,7 +117,9 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
       if (!mounted) return;
       setState(() {
         _savingTarget = false;
-        _notice = kg == null ? 'Target weight cleared.' : 'Target weight saved.';
+        _notice = kg == null
+            ? 'Target weight cleared.'
+            : 'Target weight saved.';
       });
     } on ApiException catch (e) {
       if (mounted) {
@@ -129,16 +137,19 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
       builder: (c) => AlertDialog(
         title: const Text('Recalculate your plan?'),
         content: const Text(
-            'Your daily targets and your weekly workout plan will be rebuilt '
-            'from these answers. Exercises you added or changed yourself will '
-            'be replaced. Your workout history and meals are kept.'),
+          'Your daily targets and your weekly workout plan will be rebuilt '
+          'from these answers. Exercises you added or changed yourself will '
+          'be replaced. Your workout history and meals are kept.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Recalculate')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Recalculate'),
+          ),
         ],
       ),
     );
@@ -183,8 +194,14 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
               ),
               Expanded(
                 child: Center(
-                  child: Text('Goals and plan',
-                      style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
+                  child: Text(
+                    'Goals and plan',
+                    style: formaText(
+                      20,
+                      FontWeight.w800,
+                      AppColors.textPrimary,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 48),
@@ -201,9 +218,10 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
           const FormaSectionLabel('Your plan'),
           const SizedBox(height: 10),
           PlanPanel(
-              info: widget.subscription,
-              onUpgrade: widget.onUpgrade,
-              onCancel: widget.onCancelPremium),
+            info: widget.subscription,
+            onUpgrade: widget.onUpgrade,
+            onCancel: widget.onCancelPremium,
+          ),
           const SizedBox(height: 22),
 
           // ── Daily targets ──
@@ -211,23 +229,41 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
           const SizedBox(height: 10),
           FormaPanel(
             child: g.calories == 0
-                ? Text('Targets appear once your profile has loaded.',
-                    style: formaText(15, FontWeight.w400, AppColors.textMuted))
+                ? Text(
+                    'Targets appear once your profile has loaded.',
+                    style: formaText(15, FontWeight.w400, AppColors.textMuted),
+                  )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${g.calories} kcal',
-                          style: formaText(30, FontWeight.w800, AppColors.primary)),
+                      Text(
+                        '${g.calories} kcal',
+                        style: formaText(
+                          30,
+                          FontWeight.w800,
+                          AppColors.primary,
+                        ),
+                      ),
                       const SizedBox(height: 4),
                       Text(
-                          'Protein ${g.proteinG.round()} g · Carbs ${g.carbsG.round()} g · '
-                          'Fat ${g.fatG.round()} g · Water ${g.waterL.toStringAsFixed(1)} L',
-                          style: formaText(14, FontWeight.w500, AppColors.textMuted,
-                              h: 1.35)),
+                        'Protein ${g.proteinG.round()} g · Carbs ${g.carbsG.round()} g · '
+                        'Fat ${g.fatG.round()} g · Water ${g.waterL.toStringAsFixed(1)} L',
+                        style: formaText(
+                          14,
+                          FontWeight.w500,
+                          AppColors.textMuted,
+                          h: 1.35,
+                        ),
+                      ),
                       const SizedBox(height: 8),
                       Text(
-                          'Calculated from your age, height, weight, activity and goal.',
-                          style: formaText(13, FontWeight.w400, AppColors.textMuted)),
+                        'Calculated from your age, height, weight, activity and goal.',
+                        style: formaText(
+                          13,
+                          FontWeight.w400,
+                          AppColors.textMuted,
+                        ),
+                      ),
                     ],
                   ),
           ),
@@ -235,7 +271,8 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
 
           if (p == null) ...[
             const FormaErrorBanner(
-                'Your profile has not loaded yet. Go back and open this page again.'),
+              'Your profile has not loaded yet. Go back and open this page again.',
+            ),
           ] else ...[
             // ── Target weight ──
             const FormaSectionLabel('Target weight'),
@@ -244,23 +281,27 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Current weight: ${_kg(p.weightKg)} kg',
-                      style: formaText(15, FontWeight.w500, AppColors.textMuted)),
+                  Text(
+                    'Current weight: ${_kg(p.weightKg)} kg',
+                    style: formaText(15, FontWeight.w500, AppColors.textMuted),
+                  ),
                   const SizedBox(height: 12),
                   FormaTextField(
                     label: 'TARGET (KG)',
                     hint: 'Leave empty for no target',
                     controller: _target,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     errorText: _targetError,
                     onChanged: (_) => setState(() => _targetError = null),
                     enabled: !_savingTarget,
                   ),
                   const SizedBox(height: 14),
                   FormaSecondaryButton(
-                      label: _savingTarget ? 'Saving...' : 'Save target weight',
-                      onTap: _savingTarget ? null : _saveTarget),
+                    label: _savingTarget ? 'Saving...' : 'Save target weight',
+                    onTap: _savingTarget ? null : _saveTarget,
+                  ),
                 ],
               ),
             ),
@@ -314,16 +355,18 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
             ],
             const SizedBox(height: 16),
             FormaPrimaryButton(
-                label: 'Recalculate my plan',
-                loading: _recalculating,
-                onTap: _changed && !_recalculating ? _recalculate : null),
+              label: 'Recalculate my plan',
+              loading: _recalculating,
+              onTap: _changed && !_recalculating ? _recalculate : null,
+            ),
             const SizedBox(height: 8),
             Center(
               child: Text(
-                  _changed
-                      ? 'This replaces your current workout plan.'
-                      : 'Change something above to recalculate.',
-                  style: formaText(13, FontWeight.w400, AppColors.textMuted)),
+                _changed
+                    ? 'This replaces your current workout plan.'
+                    : 'Change something above to recalculate.',
+                style: formaText(13, FontWeight.w400, AppColors.textMuted),
+              ),
             ),
           ],
         ],
@@ -338,10 +381,12 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text,
-            style: formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1.2)),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1.2),
+    ),
+  );
 }
 
 class _Choices<T> extends StatelessWidget {
@@ -358,19 +403,19 @@ class _Choices<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final v in values)
-            FormaPill(
-              label: label(v),
-              selected: v == selected,
-              dense: true,
-              unselected: AppColors.surfaceHigh,
-              onTap: () => onPick(v),
-            ),
-        ],
-      );
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final v in values)
+        FormaPill(
+          label: label(v),
+          selected: v == selected,
+          dense: true,
+          unselected: AppColors.surfaceHigh,
+          onTap: () => onPick(v),
+        ),
+    ],
+  );
 }
 
 class _Notice extends StatelessWidget {
@@ -379,23 +424,28 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.primaryGlow,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.primaryBorder),
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.primaryGlow,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.primaryBorder),
+    ),
+    child: Row(
+      children: [
+        const Icon(
+          Icons.check_circle_rounded,
+          color: AppColors.primary,
+          size: 20,
         ),
-        child: Row(
-          children: [
-            const Icon(Icons.check_circle_rounded,
-                color: AppColors.primary, size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(message,
-                  style: formaText(14, FontWeight.w600, AppColors.textPrimary)),
-            ),
-          ],
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            message,
+            style: formaText(14, FontWeight.w600, AppColors.textPrimary),
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
