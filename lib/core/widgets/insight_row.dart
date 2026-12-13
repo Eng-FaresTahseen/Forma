@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../utils/progress_insights.dart';
 import 'forma_ui.dart';
@@ -38,12 +39,20 @@ class InsightRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(insight.title,
-                  style: formaText(17, FontWeight.w800, AppColors.textPrimary)),
+              Text(
+                insight.title,
+                style: formaText(17, FontWeight.w800, AppColors.textPrimary),
+              ),
               const SizedBox(height: 2),
-              Text(insight.message,
-                  style: formaText(15, FontWeight.w400, AppColors.textMuted,
-                      h: 1.35)),
+              Text(
+                insight.message,
+                style: formaText(
+                  15,
+                  FontWeight.w400,
+                  AppColors.textMuted,
+                  h: 1.35,
+                ),
+              ),
             ],
           ),
         ),
