@@ -37,34 +37,33 @@ class UserModel {
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
-        id: asString(json['id']),
-        publicId: asString(json['publicId']),
-        name: asString(json['name']),
-        email: asString(json['email']),
-        createdAt: asDate(json['createdAt']),
-        onboardingCompleted: json['onboardingCompleted'] is bool
-            ? json['onboardingCompleted'] as bool
-            : null,
-      );
+    id: asString(json['id']),
+    publicId: asString(json['publicId']),
+    name: asString(json['name']),
+    email: asString(json['email']),
+    createdAt: asDate(json['createdAt']),
+    onboardingCompleted: json['onboardingCompleted'] is bool
+        ? json['onboardingCompleted'] as bool
+        : null,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'publicId': publicId,
-        'name': name,
-        'email': email,
-        'createdAt': createdAt.toUtc().toIso8601String(),
-        if (onboardingCompleted != null)
-          'onboardingCompleted': onboardingCompleted,
-      };
+    'id': id,
+    'publicId': publicId,
+    'name': name,
+    'email': email,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    if (onboardingCompleted != null) 'onboardingCompleted': onboardingCompleted,
+  };
 
   UserModel copyWith({String? name, bool? onboardingCompleted}) => UserModel(
-        id: id,
-        publicId: publicId,
-        name: name ?? this.name,
-        email: email,
-        createdAt: createdAt,
-        onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
-      );
+    id: id,
+    publicId: publicId,
+    name: name ?? this.name,
+    email: email,
+    createdAt: createdAt,
+    onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+  );
 
   String get firstName {
     final parts = _parts;
@@ -77,8 +76,18 @@ class UserModel {
   /// "Sep 2026"
   String get memberSince {
     const m = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${m[createdAt.month - 1]} ${createdAt.year}';
   }
@@ -92,8 +101,11 @@ class SignUpData {
   final String name;
   final String email;
   final String password;
-  const SignUpData(
-      {required this.name, required this.email, required this.password});
+  const SignUpData({
+    required this.name,
+    required this.email,
+    required this.password,
+  });
 }
 
 /// Login form values.
@@ -105,8 +117,11 @@ class LoginData {
 
 /// "Fares Tarek" -> "FT", "Fares" -> "FA", "" -> "?".
 String initialsFor(String name) {
-  final parts =
-      name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  final parts = name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((p) => p.isNotEmpty)
+      .toList();
   if (parts.isEmpty) return '?';
   if (parts.length == 1) {
     final p = parts.first;
