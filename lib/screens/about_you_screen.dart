@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/utils/validators.dart';
 import '../core/widgets/forma_ui.dart';
@@ -13,12 +14,13 @@ class AboutYouScreen extends StatefulWidget {
   final ValueChanged<AboutYouData>? onBuildPlan;
   final bool isLoading;
   final String? errorMessage;
-  const AboutYouScreen(
-      {super.key,
-      this.onBack,
-      this.onBuildPlan,
-      this.isLoading = false,
-      this.errorMessage});
+  const AboutYouScreen({
+    super.key,
+    this.onBack,
+    this.onBuildPlan,
+    this.isLoading = false,
+    this.errorMessage,
+  });
 
   @override
   State<AboutYouScreen> createState() => _AboutYouScreenState();
@@ -83,15 +85,17 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
     double d(TextEditingController c) =>
         double.parse(c.text.trim().replaceAll(',', '.'));
 
-    widget.onBuildPlan?.call(AboutYouData(
-      gender: _gender,
-      birthDate: _birth!,
-      heightCm: d(_height),
-      weightKg: d(_weight),
-      daysPerWeek: int.parse(_days.text.trim()),
-      experience: _exp,
-      equipment: _equip,
-    ));
+    widget.onBuildPlan?.call(
+      AboutYouData(
+        gender: _gender,
+        birthDate: _birth!,
+        heightCm: d(_height),
+        weightKg: d(_weight),
+        daysPerWeek: int.parse(_days.text.trim()),
+        experience: _exp,
+        equipment: _equip,
+      ),
+    );
   }
 
   @override
@@ -113,12 +117,20 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('About you',
-                      style: formaText(36, FontWeight.w800, AppColors.textPrimary,
-                          ls: -0.5)),
+                  Text(
+                    'About you',
+                    style: formaText(
+                      36,
+                      FontWeight.w800,
+                      AppColors.textPrimary,
+                      ls: -0.5,
+                    ),
+                  ),
                   const SizedBox(height: 6),
-                  Text('Used to estimate your calories and macros.',
-                      style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+                  Text(
+                    'Used to estimate your calories and macros.',
+                    style: formaText(16, FontWeight.w400, AppColors.textMuted),
+                  ),
                   const SizedBox(height: 20),
                   Row(
                     children: [
@@ -168,7 +180,8 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                           controller: _height,
                           errorText: _heightErr,
                           keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
+                            decimal: true,
+                          ),
                           inputFormatters: decimals,
                           textInputAction: TextInputAction.next,
                           onChanged: (_) => setState(() => _heightErr = null),
@@ -187,7 +200,8 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                           controller: _weight,
                           errorText: _weightErr,
                           keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
+                            decimal: true,
+                          ),
                           inputFormatters: decimals,
                           textInputAction: TextInputAction.next,
                           onChanged: (_) => setState(() => _weightErr = null),
@@ -250,9 +264,10 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: FormaPrimaryButton(
-                label: 'Build my plan',
-                loading: widget.isLoading,
-                onTap: _submit),
+              label: 'Build my plan',
+              loading: widget.isLoading,
+              onTap: _submit,
+            ),
           ),
         ],
       ),
@@ -265,6 +280,8 @@ class _Label extends StatelessWidget {
   const _Label(this.text);
 
   @override
-  Widget build(BuildContext context) => Text(text,
-      style: formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2));
+  Widget build(BuildContext context) => Text(
+    text,
+    style: formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2),
+  );
 }
