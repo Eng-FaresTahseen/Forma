@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../models/progress_models.dart';
 import '../../models/workout_models.dart';
 import 'progress_insights.dart';
@@ -35,11 +36,14 @@ class PlanInsights {
   }) {
     if (plan.exercises.isEmpty) {
       return [
-        const PlanInsight(Insight(
+        const PlanInsight(
+          Insight(
             Icons.playlist_add_rounded,
             'Your plan is empty',
             'Tap Edit plan and add exercises to the days you train.',
-            InsightTone.watch)),
+            InsightTone.watch,
+          ),
+        ),
       ];
     }
 
@@ -61,19 +65,26 @@ class PlanInsights {
     // 1. Muscles with no work at all.
     for (final m in _major) {
       if ((sets[m] ?? 0) == 0) {
-        final s = ExerciseLibrary.suggestFor(m, taken: taken, available: available);
-        out.add(PlanInsight(
-          Insight(
+        final s = ExerciseLibrary.suggestFor(
+          m,
+          taken: taken,
+          available: available,
+        );
+        out.add(
+          PlanInsight(
+            Insight(
               Icons.report_gmailerrorred_rounded,
               'No ${m.label.toLowerCase()} work',
               s == null
                   ? 'Nothing in your plan trains ${m.label.toLowerCase()}.'
                   : 'Nothing in your plan trains ${m.label.toLowerCase()}. '
-                      '${s.name} would cover it.',
-              InsightTone.watch),
-          suggested: s,
-          day: lightestDay(),
-        ));
+                        '${s.name} would cover it.',
+              InsightTone.watch,
+            ),
+            suggested: s,
+            day: lightestDay(),
+          ),
+        );
       }
     }
 
@@ -81,30 +92,42 @@ class PlanInsights {
     final push = plan.patternSets[MovementPattern.push] ?? 0;
     final pull = plan.patternSets[MovementPattern.pull] ?? 0;
     if (pull > 0 && push / pull > 1.4) {
-      final s = ExerciseLibrary.suggestFor(MuscleGroup.back,
-          taken: taken, available: available);
-      out.add(PlanInsight(
-        Insight(
+      final s = ExerciseLibrary.suggestFor(
+        MuscleGroup.back,
+        taken: taken,
+        available: available,
+      );
+      out.add(
+        PlanInsight(
+          Insight(
             Icons.balance_rounded,
             'More pushing than pulling',
             '$push push sets vs $pull pull sets a week. More back work keeps '
                 'shoulders healthy.',
-            InsightTone.watch),
-        suggested: s,
-        day: lightestDay(),
-      ));
+            InsightTone.watch,
+          ),
+          suggested: s,
+          day: lightestDay(),
+        ),
+      );
     } else if (push > 0 && pull / push > 1.4) {
-      final s = ExerciseLibrary.suggestFor(MuscleGroup.chest,
-          taken: taken, available: available);
-      out.add(PlanInsight(
-        Insight(
+      final s = ExerciseLibrary.suggestFor(
+        MuscleGroup.chest,
+        taken: taken,
+        available: available,
+      );
+      out.add(
+        PlanInsight(
+          Insight(
             Icons.balance_rounded,
             'More pulling than pushing',
             '$pull pull sets vs $push push sets a week.',
-            InsightTone.watch),
-        suggested: s,
-        day: lightestDay(),
-      ));
+            InsightTone.watch,
+          ),
+          suggested: s,
+          day: lightestDay(),
+        ),
+      );
     }
 
     // 3. Low weekly volume for muscles that are trained.
@@ -113,17 +136,24 @@ class PlanInsights {
         final n = sets[m] ?? 0;
         if (m == MuscleGroup.core || m == MuscleGroup.calves) continue;
         if (n > 0 && n < 6) {
-          final s = ExerciseLibrary.suggestFor(m, taken: taken, available: available);
-          out.add(PlanInsight(
-            Insight(
+          final s = ExerciseLibrary.suggestFor(
+            m,
+            taken: taken,
+            available: available,
+          );
+          out.add(
+            PlanInsight(
+              Insight(
                 Icons.signal_cellular_alt_1_bar_rounded,
                 'Low ${m.label.toLowerCase()} volume',
                 'Only $n sets a week. Most programs use 8-12 for muscles you '
                     'want to grow.',
-                InsightTone.info),
-            suggested: s,
-            day: lightestDay(),
-          ));
+                InsightTone.info,
+              ),
+              suggested: s,
+              day: lightestDay(),
+            ),
+          );
         }
       }
     }
@@ -131,12 +161,17 @@ class PlanInsights {
     // 4. Long sessions.
     for (final d in days) {
       if (plan.minutesOn(d) > 90) {
-        out.add(PlanInsight(Insight(
-            Icons.timer_outlined,
-            '${kDayFull[d - 1]} is long',
-            '${plan.setsOn(d)} sets is about ${plan.minutesOn(d)} min. '
-                'Consider moving an exercise to a lighter day.',
-            InsightTone.watch)));
+        out.add(
+          PlanInsight(
+            Insight(
+              Icons.timer_outlined,
+              '${kDayFull[d - 1]} is long',
+              '${plan.setsOn(d)} sets is about ${plan.minutesOn(d)} min. '
+                  'Consider moving an exercise to a lighter day.',
+              InsightTone.watch,
+            ),
+          ),
+        );
       }
     }
 
@@ -148,12 +183,17 @@ class PlanInsights {
       final b = _muscleSets(plan, next);
       for (final m in a.keys) {
         if ((a[m] ?? 0) >= 5 && (b[m] ?? 0) >= 5) {
-          out.add(PlanInsight(Insight(
-              Icons.bedtime_outlined,
-              '${m.label} two days in a row',
-              'Hard ${m.label.toLowerCase()} work on ${kDayShort[d - 1]} and '
-                  '${kDayShort[next - 1]}. Muscles usually need about 48 hours.',
-              InsightTone.watch)));
+          out.add(
+            PlanInsight(
+              Insight(
+                Icons.bedtime_outlined,
+                '${m.label} two days in a row',
+                'Hard ${m.label.toLowerCase()} work on ${kDayShort[d - 1]} and '
+                    '${kDayShort[next - 1]}. Muscles usually need about 48 hours.',
+                InsightTone.watch,
+              ),
+            ),
+          );
           break;
         }
       }
@@ -161,26 +201,41 @@ class PlanInsights {
 
     // 6. Frequency.
     if (days.length >= 7) {
-      out.add(const PlanInsight(Insight(
-          Icons.hotel_rounded,
-          'No rest day',
-          'You train every day. Keeping at least one rest day helps recovery.',
-          InsightTone.watch)));
+      out.add(
+        const PlanInsight(
+          Insight(
+            Icons.hotel_rounded,
+            'No rest day',
+            'You train every day. Keeping at least one rest day helps recovery.',
+            InsightTone.watch,
+          ),
+        ),
+      );
     } else if (days.length == 1) {
-      out.add(const PlanInsight(Insight(
-          Icons.event_repeat_rounded,
-          'Only one training day',
-          'Training each muscle twice a week usually works better.',
-          InsightTone.info)));
+      out.add(
+        const PlanInsight(
+          Insight(
+            Icons.event_repeat_rounded,
+            'Only one training day',
+            'Training each muscle twice a week usually works better.',
+            InsightTone.info,
+          ),
+        ),
+      );
     }
 
     if (out.isEmpty) {
-      out.add(PlanInsight(Insight(
-          Icons.check_circle_outline_rounded,
-          'Plan looks balanced',
-          '${days.length} days, ${plan.totalSets} sets a week, all major '
-              'muscles covered.',
-          InsightTone.good)));
+      out.add(
+        PlanInsight(
+          Insight(
+            Icons.check_circle_outline_rounded,
+            'Plan looks balanced',
+            '${days.length} days, ${plan.totalSets} sets a week, all major '
+                'muscles covered.',
+            InsightTone.good,
+          ),
+        ),
+      );
     }
 
     out.sort((a, b) => a.insight.tone.index.compareTo(b.insight.tone.index));
