@@ -15,14 +15,14 @@ class CoachLocalStore {
     if (v is! List) return const [];
     return [
       for (final e in v)
-        if (e is Map) ChatMessage.fromJson(Map<String, dynamic>.from(e))
+        if (e is Map) ChatMessage.fromJson(Map<String, dynamic>.from(e)),
     ];
   }
 
   Future<void> save(List<ChatMessage> messages) async {
     final keep = [
       for (final m in messages)
-        if (!m.isError) m
+        if (!m.isError) m,
     ];
     final tail = keep.length > _maxMessages
         ? keep.sublist(keep.length - _maxMessages)
