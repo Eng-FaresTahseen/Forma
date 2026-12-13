@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 
@@ -54,24 +55,42 @@ class TodayWorkoutScreen extends StatelessWidget {
                   icon: Icons.arrow_back_ios_new_rounded,
                   onTap: onBack ?? () => Navigator.maybePop(context),
                 ),
-                Text(dayTitle,
-                    style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+                Text(
+                  dayTitle,
+                  style: formaText(16, FontWeight.w400, AppColors.textMuted),
+                ),
               ],
             ),
             const SizedBox(height: 22),
-            Text("TODAY'S WORKOUT",
-                style: formaText(13, FontWeight.w700, AppColors.textMuted,
-                    ls: 1.2)),
+            Text(
+              "TODAY'S WORKOUT",
+              style: formaText(
+                13,
+                FontWeight.w700,
+                AppColors.textMuted,
+                ls: 1.2,
+              ),
+            ),
             const SizedBox(height: 6),
-            Text(heading,
-                style: formaText(36, FontWeight.w800, AppColors.textPrimary,
-                    ls: -0.5)),
+            Text(
+              heading,
+              style: formaText(
+                36,
+                FontWeight.w800,
+                AppColors.textPrimary,
+                ls: -0.5,
+              ),
+            ),
             const SizedBox(height: 14),
             Row(
               children: [
-                Expanded(child: _StatCard(label: 'TIME', value: time)),
+                Expanded(
+                  child: _StatCard(label: 'TIME', value: time),
+                ),
                 const SizedBox(width: 14),
-                Expanded(child: _StatCard(label: 'SETS', value: sets)),
+                Expanded(
+                  child: _StatCard(label: 'SETS', value: sets),
+                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -107,14 +126,18 @@ class _StatCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1.2)),
+          Text(
+            label,
+            style: formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1.2),
+          ),
           const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value,
-                style: formaText(30, FontWeight.w800, AppColors.textPrimary)),
+            child: Text(
+              value,
+              style: formaText(30, FontWeight.w800, AppColors.textPrimary),
+            ),
           ),
         ],
       ),
@@ -145,26 +168,41 @@ class _ExerciseRow extends StatelessWidget {
                   color: AppColors.surfaceHigh,
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Icon(Icons.fitness_center,
-                    color: AppColors.primary, size: 22),
+                child: const Icon(
+                  Icons.fitness_center,
+                  color: AppColors.primary,
+                  size: 22,
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(exercise.name,
-                        style: formaText(
-                            18, FontWeight.w800, AppColors.textPrimary)),
+                    Text(
+                      exercise.name,
+                      style: formaText(
+                        18,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text(exercise.muscle,
-                        style: formaText(
-                            15, FontWeight.w400, AppColors.textMuted)),
+                    Text(
+                      exercise.muscle,
+                      style: formaText(
+                        15,
+                        FontWeight.w400,
+                        AppColors.textMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              Text(exercise.setsReps,
-                  style: formaText(16, FontWeight.w600, AppColors.textMuted)),
+              Text(
+                exercise.setsReps,
+                style: formaText(16, FontWeight.w600, AppColors.textMuted),
+              ),
             ],
           ),
         ),
