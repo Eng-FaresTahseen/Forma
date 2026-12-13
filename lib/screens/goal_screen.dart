@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/progress_models.dart';
@@ -25,7 +26,12 @@ class _GoalScreenState extends State<GoalScreen> {
   int _selected = 0;
 
   final List<GoalData> _goals = const [
-    GoalData('Build muscle', 'Hypertrophy focused plan', 'B', GoalType.buildMuscle),
+    GoalData(
+      'Build muscle',
+      'Hypertrophy focused plan',
+      'B',
+      GoalType.buildMuscle,
+    ),
     GoalData('Lose fat', 'Calorie deficit and cardio', 'L', GoalType.loseFat),
     GoalData('Get stronger', 'Heavy compound lifts', 'G', GoalType.getStronger),
     GoalData('Stay active', 'Balanced routine', 'S', GoalType.stayActive),
@@ -46,12 +52,27 @@ class _GoalScreenState extends State<GoalScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('What is your main goal?', style: formaText(36, FontWeight.w800, AppColors.textPrimary, ls: -0.5)),
+                  Text(
+                    'What is your main goal?',
+                    style: formaText(
+                      36,
+                      FontWeight.w800,
+                      AppColors.textPrimary,
+                      ls: -0.5,
+                    ),
+                  ),
                   const SizedBox(height: 6),
-                  Text('We will tailor your plan and calories to it.', style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+                  Text(
+                    'We will tailor your plan and calories to it.',
+                    style: formaText(16, FontWeight.w400, AppColors.textMuted),
+                  ),
                   const SizedBox(height: 24),
                   for (var i = 0; i < _goals.length; i++) ...[
-                    _GoalCard(goal: _goals[i], selected: i == _selected, onTap: () => setState(() => _selected = i)),
+                    _GoalCard(
+                      goal: _goals[i],
+                      selected: i == _selected,
+                      onTap: () => setState(() => _selected = i),
+                    ),
                     if (i != _goals.length - 1) const SizedBox(height: 14),
                   ],
                 ],
@@ -60,7 +81,10 @@ class _GoalScreenState extends State<GoalScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-            child: FormaPrimaryButton(label: 'Continue', onTap: () => widget.onContinue?.call(_goals[_selected])),
+            child: FormaPrimaryButton(
+              label: 'Continue',
+              onTap: () => widget.onContinue?.call(_goals[_selected]),
+            ),
           ),
         ],
       ),
@@ -73,7 +97,11 @@ class _GoalCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  const _GoalCard({required this.goal, required this.selected, required this.onTap});
+  const _GoalCard({
+    required this.goal,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -95,16 +123,37 @@ class _GoalCard extends StatelessWidget {
                   color: selected ? AppColors.primary : AppColors.surfaceHigh,
                   shape: BoxShape.circle,
                 ),
-                child: Text(goal.letter, style: formaText(20, FontWeight.w800, selected ? AppColors.onPrimary : AppColors.textPrimary)),
+                child: Text(
+                  goal.letter,
+                  style: formaText(
+                    20,
+                    FontWeight.w800,
+                    selected ? AppColors.onPrimary : AppColors.textPrimary,
+                  ),
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(goal.title, style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
+                    Text(
+                      goal.title,
+                      style: formaText(
+                        20,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text(goal.subtitle, style: formaText(15, FontWeight.w400, AppColors.textMuted)),
+                    Text(
+                      goal.subtitle,
+                      style: formaText(
+                        15,
+                        FontWeight.w400,
+                        AppColors.textMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
