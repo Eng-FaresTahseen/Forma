@@ -8,9 +8,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// refresh token : long lived (90 days), only ever sent to /auth/refresh
 class TokenStorage {
   TokenStorage([FlutterSecureStorage? storage])
-      // Default options: on Android the values are encrypted with a key kept
-      // in the Android Keystore (no extra option needed in any version).
-      : _s = storage ?? const FlutterSecureStorage();
+    // Default options: on Android the values are encrypted with a key kept
+    // in the Android Keystore (no extra option needed in any version).
+    : _s = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _s;
   static const _kAccess = 'forma.access_token';
