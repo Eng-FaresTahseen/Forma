@@ -14,15 +14,15 @@ class OnboardingRequest {
   const OnboardingRequest(this.goal, this.about);
 
   Map<String, dynamic> toJson() => {
-        'goal': apiName(goal),
-        'gender': apiName(about.gender),
-        'birthDate': dateKey(about.birthDate),
-        'heightCm': about.heightCm,
-        'weightKg': about.weightKg,
-        'daysPerWeek': about.daysPerWeek,
-        'experience': apiName(about.experience),
-        'equipment': apiName(about.equipment),
-      };
+    'goal': apiName(goal),
+    'gender': apiName(about.gender),
+    'birthDate': dateKey(about.birthDate),
+    'heightCm': about.heightCm,
+    'weightKg': about.weightKg,
+    'daysPerWeek': about.daysPerWeek,
+    'experience': apiName(about.experience),
+    'equipment': apiName(about.equipment),
+  };
 }
 
 class UserProfile {
@@ -47,19 +47,26 @@ class UserProfile {
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> j) => UserProfile(
-        goal: parseEnum(GoalType.values, j['goal'], GoalType.buildMuscle),
-        gender: parseEnum(Gender.values, j['gender'], Gender.male),
-        birthDate: _parseDay(j['birthDate']),
-        heightCm: asDouble(j['heightCm']),
-        weightKg: asDouble(j['weightKg']),
-        daysPerWeek: asInt(j['daysPerWeek'], 3),
-        experience: parseEnum(
-            ExperienceLevel.values, j['experience'], ExperienceLevel.beginner),
-        equipment: parseEnum(
-            EquipmentAccess.values, j['equipment'], EquipmentAccess.fullGym),
-        targetWeightKg:
-            j['targetWeightKg'] == null ? null : asDouble(j['targetWeightKg']),
-      );
+    goal: parseEnum(GoalType.values, j['goal'], GoalType.buildMuscle),
+    gender: parseEnum(Gender.values, j['gender'], Gender.male),
+    birthDate: _parseDay(j['birthDate']),
+    heightCm: asDouble(j['heightCm']),
+    weightKg: asDouble(j['weightKg']),
+    daysPerWeek: asInt(j['daysPerWeek'], 3),
+    experience: parseEnum(
+      ExperienceLevel.values,
+      j['experience'],
+      ExperienceLevel.beginner,
+    ),
+    equipment: parseEnum(
+      EquipmentAccess.values,
+      j['equipment'],
+      EquipmentAccess.fullGym,
+    ),
+    targetWeightKg: j['targetWeightKg'] == null
+        ? null
+        : asDouble(j['targetWeightKg']),
+  );
 
   int get age => ageOn(birthDate);
 
@@ -74,12 +81,11 @@ class UserProfile {
   String get levelAndGoal => '${experience.label} · ${goal.label}';
 
   bool equipmentAvailable(ExerciseDef e) => switch (equipment) {
-        EquipmentAccess.fullGym => true,
-        EquipmentAccess.dumbbells =>
-          e.equipment == Equipment.dumbbell ||
-              e.equipment == Equipment.bodyweight,
-        EquipmentAccess.bodyWeight => e.equipment == Equipment.bodyweight,
-      };
+    EquipmentAccess.fullGym => true,
+    EquipmentAccess.dumbbells =>
+      e.equipment == Equipment.dumbbell || e.equipment == Equipment.bodyweight,
+    EquipmentAccess.bodyWeight => e.equipment == Equipment.bodyweight,
+  };
 }
 
 /// What onboarding returns: everything the app needs to show "Plan ready".
@@ -90,8 +96,8 @@ class OnboardingResult {
   const OnboardingResult(this.profile, this.nutritionGoal, this.plan);
 
   factory OnboardingResult.fromJson(Map<String, dynamic> j) => OnboardingResult(
-        UserProfile.fromJson(asObject(j['profile'])),
-        NutritionGoal.fromJson(asObject(j['nutritionGoal'])),
-        WorkoutPlan.fromJson(asObject(j['workoutPlan'])),
-      );
+    UserProfile.fromJson(asObject(j['profile'])),
+    NutritionGoal.fromJson(asObject(j['nutritionGoal'])),
+    WorkoutPlan.fromJson(asObject(j['workoutPlan'])),
+  );
 }
