@@ -79,16 +79,25 @@ class FormaChatBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (sender != null) ...[
-              Text(sender!,
-                  style: formaText(12, FontWeight.w800,
-                      isUser ? AppColors.onPrimary : AppColors.primary)),
+              Text(
+                sender!,
+                style: formaText(
+                  12,
+                  FontWeight.w800,
+                  isUser ? AppColors.onPrimary : AppColors.primary,
+                ),
+              ),
               const SizedBox(height: 4),
             ],
             if (photo != null) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),
-                child: Image.memory(photo!,
-                    width: maxWidth, height: 160, fit: BoxFit.cover),
+                child: Image.memory(
+                  photo!,
+                  width: maxWidth,
+                  height: 160,
+                  fit: BoxFit.cover,
+                ),
               ),
               const SizedBox(height: 8),
             ] else if (hadPhoto) ...[
@@ -97,8 +106,10 @@ class FormaChatBubble extends StatelessWidget {
                 children: [
                   Icon(Icons.image_rounded, size: 16, color: textColor),
                   const SizedBox(width: 6),
-                  Text('Photo',
-                      style: formaText(13, FontWeight.w700, textColor)),
+                  Text(
+                    'Photo',
+                    style: formaText(13, FontWeight.w700, textColor),
+                  ),
                 ],
               ),
               const SizedBox(height: 6),
@@ -106,34 +117,49 @@ class FormaChatBubble extends StatelessWidget {
             Text(
               text,
               style: formaText(
-                  16, isUser ? FontWeight.w700 : FontWeight.w400, textColor,
-                  h: 1.35),
+                16,
+                isUser ? FontWeight.w700 : FontWeight.w400,
+                textColor,
+                h: 1.35,
+              ),
             ),
             if (flagged) ...[
               const SizedBox(height: 8),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.shield_outlined,
-                      size: 14, color: AppColors.warning),
+                  const Icon(
+                    Icons.shield_outlined,
+                    size: 14,
+                    color: AppColors.warning,
+                  ),
                   const SizedBox(width: 6),
-                  Text('Safety check applied',
-                      style: formaText(12, FontWeight.w600, AppColors.warning)),
+                  Text(
+                    'Safety check applied',
+                    style: formaText(12, FontWeight.w600, AppColors.warning),
+                  ),
                 ],
               ),
             ],
             if (failed) ...[
               const SizedBox(height: 8),
-              Text('Not sent',
-                  style: formaText(12, FontWeight.w700, AppColors.danger)),
+              Text(
+                'Not sent',
+                style: formaText(12, FontWeight.w700, AppColors.danger),
+              ),
             ],
             if (onRetry != null) ...[
               const SizedBox(height: 8),
               GestureDetector(
                 onTap: onRetry,
-                child: Text('Try again',
-                    style: formaText(14, FontWeight.w800,
-                        isUser ? AppColors.onPrimary : AppColors.primary)),
+                child: Text(
+                  'Try again',
+                  style: formaText(
+                    14,
+                    FontWeight.w800,
+                    isUser ? AppColors.onPrimary : AppColors.primary,
+                  ),
+                ),
               ),
             ],
           ],
@@ -146,23 +172,27 @@ class FormaChatBubble extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: Column(
-          crossAxisAlignment:
-              isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          crossAxisAlignment: isUser
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
             bubble,
             if (caption != null) ...[
               const SizedBox(height: 4),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(caption!,
-                    style: formaText(11, FontWeight.w500, AppColors.textMuted)),
+                child: Text(
+                  caption!,
+                  style: formaText(11, FontWeight.w500, AppColors.textMuted),
+                ),
               ),
             ],
             if (card != null) ...[
               const SizedBox(height: 8),
               ConstrainedBox(
                 constraints: BoxConstraints(
-                    maxWidth: math.max(maxWidth, 320.0) + 40),
+                  maxWidth: math.max(maxWidth, 320.0) + 40,
+                ),
                 child: card!,
               ),
             ],
