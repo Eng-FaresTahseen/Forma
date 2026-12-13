@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/utils/validators.dart';
 import '../core/widgets/forma_ui.dart';
@@ -89,12 +91,15 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
     });
     if (_codeErr != null || _passErr != null || _confirmErr != null) return;
     widget.onSubmit?.call(
-        _code.text.replaceAll(RegExp(r'\D'), ''), _password.text);
+      _code.text.replaceAll(RegExp(r'\D'), ''),
+      _password.text,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final canResend = _cooldown == 0 && !widget.isResending && !widget.isLoading;
+    final canResend =
+        _cooldown == 0 && !widget.isResending && !widget.isLoading;
     return FormaScaffold(
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -106,24 +111,34 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 FormaSquareIconButton(
-                    icon: Icons.arrow_back_ios_new_rounded,
-                    onTap: widget.onBack ?? () => Navigator.maybePop(context)),
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  onTap: widget.onBack ?? () => Navigator.maybePop(context),
+                ),
                 const FormaLogo(size: 48),
               ],
             ),
             const SizedBox(height: 40),
-            Text('Check your email',
-                style: formaText(34, FontWeight.w800, AppColors.textPrimary,
-                    ls: -0.5)),
+            Text(
+              'Check your email',
+              style: formaText(
+                34,
+                FontWeight.w800,
+                AppColors.textPrimary,
+                ls: -0.5,
+              ),
+            ),
             const SizedBox(height: 6),
             Text(
-                'If ${widget.email} has a Forma account, we sent it a 6 digit '
-                'code. It works for 15 minutes.',
-                style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+              'If ${widget.email} has a Forma account, we sent it a 6 digit '
+              'code. It works for 15 minutes.',
+              style: formaText(16, FontWeight.w400, AppColors.textMuted),
+            ),
             if (widget.noticeMessage != null) ...[
               const SizedBox(height: 10),
-              Text(widget.noticeMessage!,
-                  style: formaText(14, FontWeight.w600, AppColors.primary)),
+              Text(
+                widget.noticeMessage!,
+                style: formaText(14, FontWeight.w600, AppColors.primary),
+              ),
             ],
             const SizedBox(height: 28),
             if (widget.errorMessage != null) ...[
@@ -178,9 +193,10 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
             ),
             const SizedBox(height: 28),
             FormaPrimaryButton(
-                label: 'Reset password',
-                loading: widget.isLoading,
-                onTap: _submit),
+              label: 'Reset password',
+              loading: widget.isLoading,
+              onTap: _submit,
+            ),
             const SizedBox(height: 20),
             Center(
               child: GestureDetector(
@@ -191,12 +207,13 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     widget.isResending
                         ? 'Sending...'
                         : _cooldown > 0
-                            ? 'Send a new code in ${_cooldown}s'
-                            : 'Send a new code',
+                        ? 'Send a new code in ${_cooldown}s'
+                        : 'Send a new code',
                     style: formaText(
-                        15,
-                        FontWeight.w700,
-                        canResend ? AppColors.primary : AppColors.textMuted),
+                      15,
+                      FontWeight.w700,
+                      canResend ? AppColors.primary : AppColors.textMuted,
+                    ),
                   ),
                 ),
               ),
