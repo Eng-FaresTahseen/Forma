@@ -36,11 +36,11 @@ class ReminderSettings {
   }
 
   Map<String, dynamic> toJson() => {
-        'hydrationEnabled': hydrationEnabled,
-        'startHour': startHour,
-        'endHour': endHour,
-        'workoutEnabled': workoutEnabled,
-      };
+    'hydrationEnabled': hydrationEnabled,
+    'startHour': startHour,
+    'endHour': endHour,
+    'workoutEnabled': workoutEnabled,
+  };
 
   /// Forgiving: a missing or damaged value falls back to the default.
   factory ReminderSettings.fromJson(Map<String, dynamic> j) =>
@@ -88,7 +88,9 @@ ReminderNudge? hydrationNudge({
   final end = settings.endHour * 60;
   if (minutes < start || minutes >= end) return null;
 
-  final progress = ((minutes - start) / (end - start)).clamp(0.0, 1.0).toDouble();
+  final progress = ((minutes - start) / (end - start))
+      .clamp(0.0, 1.0)
+      .toDouble();
   final behind = goalMl * progress - drankMl;
   final threshold = (goalMl * 0.10).clamp(250.0, 500.0).toDouble();
   if (behind < threshold) return null;
@@ -116,7 +118,8 @@ ReminderNudge? workoutNudge({
   if (now.hour < 16 || now.hour >= 22) return null;
   return ReminderNudge(
     kind: ReminderKind.workout,
-    message: 'Your $title is planned for today. There is still time to fit it in.',
+    message:
+        'Your $title is planned for today. There is still time to fit it in.',
     actionLabel: 'Start',
   );
 }
