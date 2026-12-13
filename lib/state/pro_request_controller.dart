@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+
+import '../core/network/api_exception.dart';
 import '../data/pro_request_repository.dart';
 import '../models/admin_models.dart';
 import 'load_state.dart';
@@ -37,6 +39,35 @@ class ProRequestController extends ChangeNotifier {
     notifyListeners();
     _mine = await runLoad<ProRequest?>(_repo.mine, keep: _mine.data);
     notifyListeners();
+  }
+
+  /// Withdraws the pending request. Throws an `ApiException`.
+  Future<void> cancel() async {
+    final r = _mine.data;
+    if (r == null || !r.isPending || _submitting) return;
+    _submitting = true;
+    notifyListeners();
+    try {
+      final updated = await _repo.cancel(r.id);
+      _mine = LoadState<ProRequest?>(status: LoadStatus.ready, data: updated);
+    } finally {
+      _submitting = false;
+      notifyListeners();
+    }
+  }
+
+  /// Redeems a Forma Pro code. Throws an `ApiException` (the form shows it).
+  /// The caller refreshes the plan afterwards.
+  Future<RedeemResult> redeem(String code) async {
+    if (_submitting) throw const ApiException('Please wait a moment.');
+    _submitting = true;
+    notifyListeners();
+    try {
+      return await _repo.redeem(code.trim());
+    } finally {
+      _submitting = false;
+      notifyListeners();
+    }
   }
 
   /// Sends the request. Throws an `ApiException` (the form shows it).
