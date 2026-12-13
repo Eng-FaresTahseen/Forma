@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
+
 import 'package:sqflite/sqflite.dart';
+
 import 'app_database.dart';
 
 /// One change waiting to be sent to the server.
@@ -56,26 +58,33 @@ class Outbox {
       'attempts': 0,
     });
     return OutboxOp(
-        id: id,
-        opKey: key,
-        kind: kind,
-        payload: payload,
-        createdAt: now,
-        attempts: 0);
+      id: id,
+      opKey: key,
+      kind: kind,
+      payload: payload,
+      createdAt: now,
+      attempts: 0,
+    );
   }
 
   /// The next op to send, or null when the queue is empty.
   Future<OutboxOp?> oldest() async {
     final db = await _database.instance;
-    final rows = await db.query('outbox',
-        where: 'owner = ?', whereArgs: [owner], orderBy: 'id ASC', limit: 1);
+    final rows = await db.query(
+      'outbox',
+      where: 'owner = ?',
+      whereArgs: [owner],
+      orderBy: 'id ASC',
+      limit: 1,
+    );
     return rows.isEmpty ? null : _fromRow(rows.first);
   }
 
   Future<int> count() async {
     final db = await _database.instance;
-    final r = await db
-        .rawQuery('SELECT COUNT(*) FROM outbox WHERE owner = ?', [owner]);
+    final r = await db.rawQuery('SELECT COUNT(*) FROM outbox WHERE owner = ?', [
+      owner,
+    ]);
     return Sqflite.firstIntValue(r) ?? 0;
   }
 
@@ -87,15 +96,17 @@ class Outbox {
   Future<void> recordFailure(int id, String error) async {
     final db = await _database.instance;
     await db.rawUpdate(
-        'UPDATE outbox SET attempts = attempts + 1, last_error = ? WHERE id = ?',
-        [error, id]);
+      'UPDATE outbox SET attempts = attempts + 1, last_error = ? WHERE id = ?',
+      [error, id],
+    );
   }
 
   OutboxOp _fromRow(Map<String, Object?> r) {
     Map<String, dynamic> payload;
     try {
-      payload =
-          Map<String, dynamic>.from(jsonDecode(r['payload']! as String) as Map);
+      payload = Map<String, dynamic>.from(
+        jsonDecode(r['payload']! as String) as Map,
+      );
     } on Object {
       payload = <String, dynamic>{};
     }
