@@ -9,7 +9,9 @@ import '../state/app_update_controller.dart';
 ///  * optional  -> "Later" and "Update"; tapping outside or Back also means Later
 ///  * mandatory -> only "Update now"; Back and outside taps do nothing
 Future<void> showAppUpdateDialog(
-    BuildContext context, AppUpdateController controller) async {
+  BuildContext context,
+  AppUpdateController controller,
+) async {
   final info = controller.info;
   if (info == null || controller.status == UpdateStatus.upToDate) return;
   final mandatory = controller.status == UpdateStatus.mandatory;
@@ -42,9 +44,12 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   @override
   void initState() {
     super.initState();
-    widget.controller.currentVersion().then((v) {
-      if (mounted) setState(() => _installed = v);
-    }).catchError((_) {});
+    widget.controller
+        .currentVersion()
+        .then((v) {
+          if (mounted) setState(() => _installed = v);
+        })
+        .catchError((_) {});
   }
 
   Future<void> _download() async {
@@ -74,23 +79,39 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-                widget.mandatory
-                    ? 'This version of Forma is no longer supported. Please update to keep syncing your workouts and meals.'
-                    : 'A newer version of Forma is ready.',
-                style: formaText(15, FontWeight.w400, AppColors.textPrimary, h: 1.4)),
+              widget.mandatory
+                  ? 'This version of Forma is no longer supported. Please update to keep syncing your workouts and meals.'
+                  : 'A newer version of Forma is ready.',
+              style: formaText(
+                15,
+                FontWeight.w400,
+                AppColors.textPrimary,
+                h: 1.4,
+              ),
+            ),
             const SizedBox(height: 12),
             Text(
-                _installed == null
-                    ? 'New version: ${info.latestVersion}'
-                    : 'You have $_installed · New version: ${info.latestVersion}',
-                style: formaText(13, FontWeight.w600, AppColors.textMuted)),
+              _installed == null
+                  ? 'New version: ${info.latestVersion}'
+                  : 'You have $_installed · New version: ${info.latestVersion}',
+              style: formaText(13, FontWeight.w600, AppColors.textMuted),
+            ),
             if (info.notes.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text('What is new',
-                  style: formaText(13, FontWeight.w800, AppColors.primary)),
+              Text(
+                'What is new',
+                style: formaText(13, FontWeight.w800, AppColors.primary),
+              ),
               const SizedBox(height: 4),
-              Text(info.notes,
-                  style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.4)),
+              Text(
+                info.notes,
+                style: formaText(
+                  14,
+                  FontWeight.w400,
+                  AppColors.textMuted,
+                  h: 1.4,
+                ),
+              ),
             ],
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -102,8 +123,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       actions: [
         if (!widget.mandatory)
           TextButton(
-              onPressed: _working ? null : () => Navigator.of(context).pop(),
-              child: const Text('Later')),
+            onPressed: _working ? null : () => Navigator.of(context).pop(),
+            child: const Text('Later'),
+          ),
         TextButton(
           onPressed: _working ? null : _download,
           child: _working
@@ -111,10 +133,17 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: AppColors.primary))
-              : Text(widget.mandatory ? 'Update now' : 'Update',
+                    strokeWidth: 2,
+                    color: AppColors.primary,
+                  ),
+                )
+              : Text(
+                  widget.mandatory ? 'Update now' : 'Update',
                   style: const TextStyle(
-                      color: AppColors.primary, fontWeight: FontWeight.w800)),
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
         ),
       ],
     );
