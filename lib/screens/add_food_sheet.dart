@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/network/api_exception.dart';
 import '../core/utils/photo_picker.dart';
 import '../core/theme/app_colors.dart';
@@ -27,7 +28,7 @@ Future<bool> showAddFoodSheet(
   required Future<void> Function(NewFood food) onSave,
   Future<MealEstimate> Function(String description)? onEstimate,
   Future<MealEstimate> Function(String imageBase64, String description)?
-      onEstimatePhoto,
+  onEstimatePhoto,
   Future<bool> Function()? onRequirePremium,
 }) async {
   final saved = await showModalBottomSheet<bool>(
@@ -108,8 +109,10 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
     final askPhoto = widget.onEstimatePhoto;
     if (_estimating || _saving) return;
     if (photo == null && (askText == null || text.length < 3)) {
-      setState(() => _error =
-          'Describe the meal first, for example "2 eggs and toast".');
+      setState(
+        () =>
+            _error = 'Describe the meal first, for example "2 eggs and toast".',
+      );
       return;
     }
     setState(() {
@@ -139,7 +142,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
       });
       // The server says this account is not Premium (plan changed elsewhere):
       // drop the photo and show the subscription popup.
-      if (e.statusCode == 402) {
+      if (e.statusCode == 402 || e.statusCode == 403) {
         setState(() => _photo = null);
         await widget.onRequirePremium?.call();
       }
@@ -156,8 +159,8 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   double _num(TextEditingController c) =>
       double.tryParse(c.text.trim().replaceAll(',', '.')) ?? 0;
 
-  NewFood get _food => NewFood(
-      proteinG: _num(_protein), carbsG: _num(_carbs), fatG: _num(_fat));
+  NewFood get _food =>
+      NewFood(proteinG: _num(_protein), carbsG: _num(_carbs), fatG: _num(_fat));
 
   Future<void> _submit() async {
     if (_saving) return;
@@ -191,8 +194,9 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding:
-          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -212,26 +216,38 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                        color: AppColors.track,
-                        borderRadius: BorderRadius.circular(2)),
+                      color: AppColors.track,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text('Add food',
-                    style:
-                        formaText(24, FontWeight.w800, AppColors.textPrimary)),
+                Text(
+                  'Add food',
+                  style: formaText(24, FontWeight.w800, AppColors.textPrimary),
+                ),
                 const SizedBox(height: 6),
-                Text('Enter the grams. Calories are calculated for you.',
-                    style: formaText(15, FontWeight.w400, AppColors.textMuted)),
+                Text(
+                  'Enter the grams. Calories are calculated for you.',
+                  style: formaText(15, FontWeight.w400, AppColors.textMuted),
+                ),
                 const SizedBox(height: 18),
                 if (widget.onEstimate != null) ...[
-                  Text('DESCRIBE YOUR MEAL (OPTIONAL)',
-                      style: formaText(12, FontWeight.w700, AppColors.textMuted,
-                          ls: 1.2)),
+                  Text(
+                    'DESCRIBE YOUR MEAL (OPTIONAL)',
+                    style: formaText(
+                      12,
+                      FontWeight.w700,
+                      AppColors.textMuted,
+                      ls: 1.2,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Container(
                     padding: EdgeInsets.only(
-                        left: 16, right: _canPhoto ? 6 : 16),
+                      left: 16,
+                      right: _canPhoto ? 6 : 16,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.background,
                       borderRadius: BorderRadius.circular(16),
@@ -248,11 +264,17 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                             textInputAction: TextInputAction.done,
                             onSubmitted: (_) => _runEstimate(),
                             style: formaText(
-                                16, FontWeight.w500, AppColors.textPrimary),
+                              16,
+                              FontWeight.w500,
+                              AppColors.textPrimary,
+                            ),
                             decoration: InputDecoration(
                               hintText: '2 eggs, 2 slices of toast, a banana',
                               hintStyle: formaText(
-                                  16, FontWeight.w400, AppColors.textMuted),
+                                16,
+                                FontWeight.w400,
+                                AppColors.textMuted,
+                              ),
                               border: InputBorder.none,
                               counterText: '',
                             ),
@@ -261,10 +283,13 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                         if (_canPhoto)
                           IconButton(
                             tooltip: 'Add a photo of your meal',
-                            onPressed:
-                                _estimating || _saving ? null : _pickPhoto,
-                            icon: const Icon(Icons.add_photo_alternate_rounded,
-                                color: AppColors.primary),
+                            onPressed: _estimating || _saving
+                                ? null
+                                : _pickPhoto,
+                            icon: const Icon(
+                              Icons.add_photo_alternate_rounded,
+                              color: AppColors.primary,
+                            ),
                           ),
                       ],
                     ),
@@ -272,19 +297,21 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                   if (_photo != null) ...[
                     const SizedBox(height: 10),
                     _PhotoPreview(
-                        photo: _photo!,
-                        onRemove: _estimating
-                            ? null
-                            : () => setState(() => _photo = null)),
+                      photo: _photo!,
+                      onRemove: _estimating
+                          ? null
+                          : () => setState(() => _photo = null),
+                    ),
                   ],
                   const SizedBox(height: 10),
                   FormaSecondaryButton(
-                      label: _estimating
-                          ? 'Estimating...'
-                          : (_photo != null
+                    label: _estimating
+                        ? 'Estimating...'
+                        : (_photo != null
                               ? 'Estimate from photo'
                               : 'Estimate with AI'),
-                      onTap: _estimating || _saving ? null : _runEstimate),
+                    onTap: _estimating || _saving ? null : _runEstimate,
+                  ),
                   if (_estimate != null) ...[
                     const SizedBox(height: 12),
                     _EstimateNote(estimate: _estimate!),
@@ -295,41 +322,59 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                        child: _SheetField(
-                            label: 'PROTEIN (G)',
-                            hint: '40',
-                            controller: _protein,
-                            onChanged: () => setState(() {}))),
+                      child: _SheetField(
+                        label: 'PROTEIN (G)',
+                        hint: '40',
+                        controller: _protein,
+                        onChanged: () => setState(() {}),
+                      ),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
-                        child: _SheetField(
-                            label: 'CARBS (G)',
-                            hint: '60',
-                            controller: _carbs,
-                            onChanged: () => setState(() {}))),
+                      child: _SheetField(
+                        label: 'CARBS (G)',
+                        hint: '60',
+                        controller: _carbs,
+                        onChanged: () => setState(() {}),
+                      ),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
-                        child: _SheetField(
-                            label: 'FAT (G)',
-                            hint: '15',
-                            controller: _fat,
-                            onChanged: () => setState(() {}))),
+                      child: _SheetField(
+                        label: 'FAT (G)',
+                        hint: '15',
+                        controller: _fat,
+                        onChanged: () => setState(() {}),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
                 FormaPanel(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text('Adds',
-                            style: formaText(
-                                15, FontWeight.w500, AppColors.textMuted)),
-                      ),
-                      Text('${_food.kcal} kcal',
+                        child: Text(
+                          'Adds',
                           style: formaText(
-                              22, FontWeight.w800, AppColors.primary)),
+                            15,
+                            FontWeight.w500,
+                            AppColors.textMuted,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${_food.kcal} kcal',
+                        style: formaText(
+                          22,
+                          FontWeight.w800,
+                          AppColors.primary,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -339,9 +384,10 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                 ],
                 const SizedBox(height: 18),
                 FormaPrimaryButton(
-                    label: 'Add food',
-                    loading: _saving,
-                    onTap: _saving ? null : _submit),
+                  label: 'Add food',
+                  loading: _saving,
+                  onTap: _saving ? null : _submit,
+                ),
               ],
             ),
           ),
@@ -363,8 +409,12 @@ class _PhotoPreview extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: Image.memory(photo.bytes,
-              width: double.infinity, height: 150, fit: BoxFit.cover),
+          child: Image.memory(
+            photo.bytes,
+            width: double.infinity,
+            height: 150,
+            fit: BoxFit.cover,
+          ),
         ),
         Positioned(
           top: 8,
@@ -404,8 +454,10 @@ class _SheetField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label,
-            style: formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1.2)),
+        Text(
+          label,
+          style: formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1.2),
+        ),
         const SizedBox(height: 8),
         Container(
           height: 52,
@@ -441,7 +493,9 @@ class _EstimateNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = estimate.isLowConfidence ? AppColors.warning : AppColors.primary;
+    final color = estimate.isLowConfidence
+        ? AppColors.warning
+        : AppColors.primary;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -459,20 +513,25 @@ class _EstimateNote extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                    '${estimate.name} · about ${estimate.kcal} kcal · '
-                    '${estimate.confidence} confidence',
-                    style: formaText(14, FontWeight.w700, AppColors.textPrimary)),
+                  '${estimate.name} · about ${estimate.kcal} kcal · '
+                  '${estimate.confidence} confidence',
+                  style: formaText(14, FontWeight.w700, AppColors.textPrimary),
+                ),
               ),
             ],
           ),
           if (estimate.note.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(estimate.note,
-                style: formaText(13, FontWeight.w400, AppColors.textMuted)),
+            Text(
+              estimate.note,
+              style: formaText(13, FontWeight.w400, AppColors.textMuted),
+            ),
           ],
           const SizedBox(height: 6),
-          Text('This is an estimate. Check the grams below, then tap Add food.',
-              style: formaText(13, FontWeight.w500, color)),
+          Text(
+            'This is an estimate. Check the grams below, then tap Add food.',
+            style: formaText(13, FontWeight.w500, color),
+          ),
         ],
       ),
     );
