@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/workout_models.dart';
@@ -75,12 +76,22 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
                 Expanded(
                   child: Column(
                     children: [
-                      Text('Add exercises',
-                          style: formaText(
-                              20, FontWeight.w800, AppColors.textPrimary)),
-                      Text('to ${widget.dayLabel}',
-                          style: formaText(
-                              14, FontWeight.w400, AppColors.textMuted)),
+                      Text(
+                        'Add exercises',
+                        style: formaText(
+                          20,
+                          FontWeight.w800,
+                          AppColors.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        'to ${widget.dayLabel}',
+                        style: formaText(
+                          14,
+                          FontWeight.w400,
+                          AppColors.textMuted,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -103,19 +114,28 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.search_rounded,
-                      color: AppColors.textMuted, size: 22),
+                  const Icon(
+                    Icons.search_rounded,
+                    color: AppColors.textMuted,
+                    size: 22,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextField(
                       controller: _search,
                       onChanged: (_) => setState(() {}),
                       style: formaText(
-                          16, FontWeight.w500, AppColors.textPrimary),
+                        16,
+                        FontWeight.w500,
+                        AppColors.textPrimary,
+                      ),
                       decoration: InputDecoration(
                         hintText: 'Search exercises',
-                        hintStyle:
-                            formaText(16, FontWeight.w400, AppColors.textMuted),
+                        hintStyle: formaText(
+                          16,
+                          FontWeight.w400,
+                          AppColors.textMuted,
+                        ),
                         border: InputBorder.none,
                         isDense: true,
                       ),
@@ -124,8 +144,11 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
                   if (_search.text.isNotEmpty)
                     GestureDetector(
                       onTap: () => setState(_search.clear),
-                      child: const Icon(Icons.close_rounded,
-                          color: AppColors.textMuted, size: 20),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.textMuted,
+                        size: 20,
+                      ),
                     ),
                 ],
               ),
@@ -141,17 +164,19 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               children: [
                 FormaPill(
-                    dense: true,
-                    label: 'All',
-                    selected: _muscle == null,
-                    onTap: () => setState(() => _muscle = null)),
+                  dense: true,
+                  label: 'All',
+                  selected: _muscle == null,
+                  onTap: () => setState(() => _muscle = null),
+                ),
                 for (final m in MuscleGroup.values) ...[
                   const SizedBox(width: 8),
                   FormaPill(
-                      dense: true,
-                      label: m.label,
-                      selected: _muscle == m,
-                      onTap: () => setState(() => _muscle = m)),
+                    dense: true,
+                    label: m.label,
+                    selected: _muscle == m,
+                    onTap: () => setState(() => _muscle = m),
+                  ),
                 ],
               ],
             ),
@@ -162,9 +187,14 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('Only exercises for my equipment',
-                        style: formaText(
-                            15, FontWeight.w500, AppColors.textMuted)),
+                    child: Text(
+                      'Only exercises for my equipment',
+                      style: formaText(
+                        15,
+                        FontWeight.w500,
+                        AppColors.textMuted,
+                      ),
+                    ),
                   ),
                   Switch(
                     value: _onlyMine,
@@ -180,9 +210,14 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
           Expanded(
             child: results.isEmpty
                 ? Center(
-                    child: Text('No exercises found',
-                        style: formaText(
-                            16, FontWeight.w400, AppColors.textMuted)),
+                    child: Text(
+                      'No exercises found',
+                      style: formaText(
+                        16,
+                        FontWeight.w400,
+                        AppColors.textMuted,
+                      ),
+                    ),
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -205,7 +240,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
               label: _picked.isEmpty
                   ? 'Select exercises'
                   : 'Add ${_picked.length} '
-                      '${_picked.length == 1 ? 'exercise' : 'exercises'}',
+                        '${_picked.length == 1 ? 'exercise' : 'exercises'}',
               onTap: _picked.isEmpty
                   ? null
                   : () => Navigator.of(context).pop(List.of(_picked)),
@@ -248,28 +283,42 @@ class _PickTile extends StatelessWidget {
                   color: AppColors.surfaceHigh,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Icon(Icons.fitness_center,
-                    color: AppColors.primary, size: 20),
+                child: const Icon(
+                  Icons.fitness_center,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(exercise.name,
-                        style: formaText(
-                            17, FontWeight.w800, AppColors.textPrimary)),
+                    Text(
+                      exercise.name,
+                      style: formaText(
+                        17,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
-                        '${exercise.primary.label} · ${exercise.equipment.label}',
-                        style: formaText(
-                            14, FontWeight.w400, AppColors.textMuted)),
+                      '${exercise.primary.label} · ${exercise.equipment.label}',
+                      style: formaText(
+                        14,
+                        FontWeight.w400,
+                        AppColors.textMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
               if (inPlan && !selected)
-                Text('In plan',
-                    style: formaText(13, FontWeight.w700, AppColors.textMuted))
+                Text(
+                  'In plan',
+                  style: formaText(13, FontWeight.w700, AppColors.textMuted),
+                )
               else
                 Container(
                   width: 32,
@@ -279,11 +328,12 @@ class _PickTile extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                      selected ? Icons.check_rounded : Icons.add_rounded,
-                      size: 20,
-                      color: selected
-                          ? AppColors.onPrimary
-                          : AppColors.textPrimary),
+                    selected ? Icons.check_rounded : Icons.add_rounded,
+                    size: 20,
+                    color: selected
+                        ? AppColors.onPrimary
+                        : AppColors.textPrimary,
+                  ),
                 ),
             ],
           ),
