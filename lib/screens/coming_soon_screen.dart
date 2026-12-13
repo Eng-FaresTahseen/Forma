@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 
@@ -30,9 +31,14 @@ class ComingSoonScreen extends StatelessWidget {
                 ),
                 Expanded(
                   child: Center(
-                    child: Text(title,
-                        style: formaText(
-                            20, FontWeight.w800, AppColors.textPrimary)),
+                    child: Text(
+                      title,
+                      style: formaText(
+                        20,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 48),
@@ -47,18 +53,30 @@ class ComingSoonScreen extends StatelessWidget {
                       width: 88,
                       height: 88,
                       decoration: const BoxDecoration(
-                          color: AppColors.primaryGlow, shape: BoxShape.circle),
+                        color: AppColors.primaryGlow,
+                        shape: BoxShape.circle,
+                      ),
                       child: Icon(icon, color: AppColors.primary, size: 40),
                     ),
                     const SizedBox(height: 22),
-                    Text('Coming soon',
-                        style: formaText(
-                            28, FontWeight.w800, AppColors.textPrimary)),
+                    Text(
+                      'Coming soon',
+                      style: formaText(
+                        28,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 6),
-                    Text('$title is being built.',
-                        textAlign: TextAlign.center,
-                        style: formaText(
-                            16, FontWeight.w400, AppColors.textMuted)),
+                    Text(
+                      '$title is being built.',
+                      textAlign: TextAlign.center,
+                      style: formaText(
+                        16,
+                        FontWeight.w400,
+                        AppColors.textMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
