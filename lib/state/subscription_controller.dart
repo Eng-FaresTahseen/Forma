@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/network/api_exception.dart';
 import '../core/storage/kv_store.dart';
 import '../data/subscription_repository.dart';
