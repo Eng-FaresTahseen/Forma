@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/network/api_exception.dart';
 import '../data/auth_repository.dart';
 import '../data/profile_repository.dart';
@@ -11,10 +13,14 @@ import '../models/user_model.dart';
 enum SessionStatus { unknown, unauthenticated, onboarding, authenticated }
 
 class SessionController extends ChangeNotifier {
-  SessionController(this._auth, this._profile, this._cache, this._database,
-      this._hasStoredSession,
-      {Duration localTimeout = const Duration(seconds: 10)})
-      : _localTimeout = localTimeout;
+  SessionController(
+    this._auth,
+    this._profile,
+    this._cache,
+    this._database,
+    this._hasStoredSession, {
+    this._localTimeout = const Duration(seconds: 10),
+  });
 
   /// Reading the phone's own storage answers in milliseconds. If it takes this
   /// long something is wrong, and the splash screen must not wait forever.
@@ -70,12 +76,13 @@ class SessionController extends ChangeNotifier {
   bool _booting = false;
 
   static String _describeStartupError(Object e) {
-    final noSqlite = kIsWeb ||
+    final noSqlite =
+        kIsWeb ||
         defaultTargetPlatform == TargetPlatform.windows ||
         defaultTargetPlatform == TargetPlatform.linux;
     final hint = noSqlite
         ? ' Forma keeps its data in SQLite (sqflite), which works on Android, '
-            'iOS and macOS only. Run it on an emulator or a phone.'
+              'iOS and macOS only. Run it on an emulator or a phone.'
         : '';
     return kReleaseMode
         ? 'Forma could not start. Please try again.'
@@ -90,10 +97,11 @@ class SessionController extends ChangeNotifier {
     final cached = await _cache.load().timeout(_localTimeout);
     if (cached != null) {
       _set(
-          cached.onboardingCompleted == true
-              ? SessionStatus.authenticated
-              : SessionStatus.onboarding,
-          user: cached);
+        cached.onboardingCompleted == true
+            ? SessionStatus.authenticated
+            : SessionStatus.onboarding,
+        user: cached,
+      );
       unawaited(_confirmInBackground());
       return;
     }
@@ -119,8 +127,9 @@ class SessionController extends ChangeNotifier {
       final current = _user;
       if (current == null || fresh.id != current.id) return;
       final updated = fresh.copyWith(
-          onboardingCompleted: fresh.onboardingCompleted ??
-              current.onboardingCompleted);
+        onboardingCompleted:
+            fresh.onboardingCompleted ?? current.onboardingCompleted,
+      );
       _user = updated;
       await _cache.save(updated);
       notifyListeners();
@@ -141,8 +150,10 @@ class SessionController extends ChangeNotifier {
     done ??= await _hasProfile();
     final user = u.copyWith(onboardingCompleted: done);
     await _cache.save(user);
-    _set(done ? SessionStatus.authenticated : SessionStatus.onboarding,
-        user: user);
+    _set(
+      done ? SessionStatus.authenticated : SessionStatus.onboarding,
+      user: user,
+    );
   }
 
   Future<bool> _hasProfile() async {
@@ -190,10 +201,11 @@ class SessionController extends ChangeNotifier {
       await _auth.discardLocalSession(); // do not stay half logged in
       // The sign in worked; the call AFTER it failed. Say so.
       throw ApiException(
-          'Signed in, but the server refused the next request '
-          '(${e.statusCode ?? 'no response'}): ${e.message}',
-          statusCode: e.statusCode,
-          isNetwork: e.isNetwork);
+        'Signed in, but the server refused the next request '
+        '(${e.statusCode ?? 'no response'}): ${e.message}',
+        statusCode: e.statusCode,
+        isNetwork: e.isNetwork,
+      );
     }
   }
 
@@ -208,8 +220,7 @@ class SessionController extends ChangeNotifier {
     required String email,
     required String code,
     required String newPassword,
-  }) =>
-      _auth.resetPassword(email: email, code: code, newPassword: newPassword);
+  }) => _auth.resetPassword(email: email, code: code, newPassword: newPassword);
 
   Future<void> register(SignUpData d) async {
     final UserModel u;
@@ -221,9 +232,8 @@ class SessionController extends ChangeNotifier {
     await _enter(u, isNew: true);
   }
 
-  ApiException _offlineAware(ApiException e) => e.isNetwork
-      ? ApiException(_needInternet, isNetwork: true)
-      : e;
+  ApiException _offlineAware(ApiException e) =>
+      e.isNetwork ? ApiException(_needInternet, isNetwork: true) : e;
 
   /// Called after POST /profile/onboarding succeeded and the user tapped
   /// "Go to dashboard".
