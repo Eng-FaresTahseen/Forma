@@ -6,11 +6,11 @@ enum GoalType { buildMuscle, loseFat, getStronger, stayActive }
 
 extension GoalTypeLabel on GoalType {
   String get label => switch (this) {
-        GoalType.buildMuscle => 'Build muscle',
-        GoalType.loseFat => 'Lose fat',
-        GoalType.getStronger => 'Get stronger',
-        GoalType.stayActive => 'Stay active',
-      };
+    GoalType.buildMuscle => 'Build muscle',
+    GoalType.loseFat => 'Lose fat',
+    GoalType.getStronger => 'Get stronger',
+    GoalType.stayActive => 'Stay active',
+  };
 }
 
 class WeightEntry {
@@ -38,9 +38,10 @@ class LiftHistory {
   final List<LiftSession> sessions; // oldest -> newest
   const LiftHistory(this.name, this.sessions);
   factory LiftHistory.fromJson(Map<String, dynamic> j) => LiftHistory(
-      asString(j['name']),
-      [for (final s in asObjects(j['sessions'])) LiftSession.fromJson(s)]
-        ..sort((a, b) => a.date.compareTo(b.date)));
+    asString(j['name']),
+    [for (final s in asObjects(j['sessions'])) LiftSession.fromJson(s)]
+      ..sort((a, b) => a.date.compareTo(b.date)),
+  );
 }
 
 class ProgressData {
@@ -88,10 +89,12 @@ class ProgressData {
 
     return ProgressData(
       goal: parseEnum(GoalType.values, j['goal'], GoalType.buildMuscle),
-      targetWeightKg:
-          j['targetWeightKg'] == null ? null : asDouble(j['targetWeightKg']),
-      weights: [for (final w in asObjects(j['weights'])) WeightEntry.fromJson(w)]
-        ..sort((a, b) => a.date.compareTo(b.date)),
+      targetWeightKg: j['targetWeightKg'] == null
+          ? null
+          : asDouble(j['targetWeightKg']),
+      weights: [
+        for (final w in asObjects(j['weights'])) WeightEntry.fromJson(w),
+      ]..sort((a, b) => a.date.compareTo(b.date)),
       volumeThisWeek: seven(j['volumeThisWeek']),
       volumePrevWeek: seven(j['volumePrevWeek']),
       plannedSessions: asInt(j['plannedSessions']),
@@ -108,18 +111,18 @@ class ProgressData {
 
   /// Empty state for a brand-new account.
   factory ProgressData.empty() => ProgressData(
-        goal: GoalType.buildMuscle,
-        weights: const [],
-        volumeThisWeek: List.filled(7, 0),
-        volumePrevWeek: List.filled(7, 0),
-        plannedSessions: 0,
-        completedSessions: 0,
-        lifts: const [],
-        caloriesTarget: 0,
-        caloriesLast7: List.filled(7, 0),
-        proteinTarget: 0,
-        proteinLast7: List.filled(7, 0),
-        waterGoalL: 0,
-        waterLast7: List.filled(7, 0),
-      );
+    goal: GoalType.buildMuscle,
+    weights: const [],
+    volumeThisWeek: List.filled(7, 0),
+    volumePrevWeek: List.filled(7, 0),
+    plannedSessions: 0,
+    completedSessions: 0,
+    lifts: const [],
+    caloriesTarget: 0,
+    caloriesLast7: List.filled(7, 0),
+    proteinTarget: 0,
+    proteinLast7: List.filled(7, 0),
+    waterGoalL: 0,
+    waterLast7: List.filled(7, 0),
+  );
 }
