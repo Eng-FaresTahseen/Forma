@@ -1,7 +1,8 @@
 import '../core/utils/app_version.dart';
 
-/// What the update check tells the app. UI model: the server's response shape
-/// is not published yet (lib/docs/BACKEND_CONTRACT_NEEDED.md).
+/// What the update check tells the app. UI model: `HttpAppUpdateRepository`
+/// maps GET /api/app-updates/check into it (the server speaks in build
+/// numbers; the app compares "1.4.0+14"-style versions).
 enum UpdateStatus { upToDate, optional, mandatory }
 
 class AppUpdateInfo {
