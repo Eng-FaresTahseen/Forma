@@ -37,13 +37,17 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
 
   void _open(SupportTicket t) {
     Navigator.of(context)
-        .push(MaterialPageRoute(
-      builder: (ctx) => SupportChatScreen(
-          thread: _c.thread(t), onBack: () => Navigator.of(ctx).pop()),
-    ))
+        .push(
+          MaterialPageRoute(
+            builder: (ctx) => SupportChatScreen(
+              thread: _c.thread(t),
+              onBack: () => Navigator.of(ctx).pop(),
+            ),
+          ),
+        )
         .then((_) {
-      if (mounted) _c.loadTickets(keepFilter: true);
-    });
+          if (mounted) _c.loadTickets(keepFilter: true);
+        });
   }
 
   @override
@@ -59,7 +63,10 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
               height: 52,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 4,
+                ),
                 itemCount: _filters.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, i) => FormaPill(
@@ -93,7 +100,10 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
                       itemCount: list.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 12),
                       itemBuilder: (context, i) => TicketTile(
-                          ticket: list[i], showUser: true, onTap: () => _open(list[i])),
+                        ticket: list[i],
+                        showUser: true,
+                        onTap: () => _open(list[i]),
+                      ),
                     ),
                   ),
                 ),
