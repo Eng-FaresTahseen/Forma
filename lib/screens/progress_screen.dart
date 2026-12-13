@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/progress_insights.dart';
@@ -54,14 +56,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
     final entries = ProgressInsights.inRange(d.weights, days, now);
     final slope = ProgressInsights.slopePerWeek(entries);
-    final insights =
-        ProgressInsights.generate(d, rangeDays: days, now: now);
+    final insights = ProgressInsights.generate(d, rangeDays: days, now: now);
 
     return FormaScaffold(
       bottom: widget.onNavTap == null
           ? null
           : FormaBottomNav(
-              currentIndex: widget.navIndex, onTap: widget.onNavTap),
+              currentIndex: widget.navIndex,
+              onTap: widget.onNavTap,
+            ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
         children: [
@@ -77,16 +80,26 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     onTap: _logWeight,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 11),
+                        horizontal: 16,
+                        vertical: 11,
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.add_rounded,
-                              size: 20, color: AppColors.onPrimary),
+                          const Icon(
+                            Icons.add_rounded,
+                            size: 20,
+                            color: AppColors.onPrimary,
+                          ),
                           const SizedBox(width: 4),
-                          Text('Weight',
-                              style: formaText(
-                                  15, FontWeight.w800, AppColors.onPrimary)),
+                          Text(
+                            'Weight',
+                            style: formaText(
+                              15,
+                              FontWeight.w800,
+                              AppColors.onPrimary,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -97,12 +110,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
           const SizedBox(height: 14),
           if (widget.loading)
             const Padding(
-                padding: EdgeInsets.only(top: 80),
-                child: FormaLoading(label: 'Crunching your numbers'))
+              padding: EdgeInsets.only(top: 80),
+              child: FormaLoading(label: 'Crunching your numbers'),
+            )
           else if (widget.error != null)
             FormaRetryBanner(
-                message: widget.error!, onRetry: widget.onRetry ?? () {})
-          else ..._sections(d, entries, slope, insights),
+              message: widget.error!,
+              onRetry: widget.onRetry ?? () {},
+            )
+          else
+            ..._sections(d, entries, slope, insights),
         ],
       ),
     );
@@ -111,8 +128,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Future<void> _logWeight() {
     final save = widget.onLogWeight;
     if (save == null) return Future.value();
-    final last =
-        widget.data.weights.isEmpty ? null : widget.data.weights.last.kg;
+    final last = widget.data.weights.isEmpty
+        ? null
+        : widget.data.weights.last.kg;
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -121,41 +139,45 @@ class _ProgressScreenState extends State<ProgressScreen> {
     );
   }
 
-  List<Widget> _sections(ProgressData d, List<WeightEntry> entries,
-      double? slope, List<Insight> insights) {
+  List<Widget> _sections(
+    ProgressData d,
+    List<WeightEntry> entries,
+    double? slope,
+    List<Insight> insights,
+  ) {
     return [
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (var i = 0; i < _rangeLabels.length; i++)
-                FormaPill(
-                  dense: true,
-                  label: _rangeLabels[i],
-                  selected: i == _range,
-                  onTap: () => setState(() => _range = i),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
+      Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (var i = 0; i < _rangeLabels.length; i++)
+            FormaPill(
+              dense: true,
+              label: _rangeLabels[i],
+              selected: i == _range,
+              onTap: () => setState(() => _range = i),
+            ),
+        ],
+      ),
+      const SizedBox(height: 16),
 
-          _InsightsPanel(insights: insights, onAskCoach: widget.onAskCoach),
-          const SizedBox(height: 14),
+      _InsightsPanel(insights: insights, onAskCoach: widget.onAskCoach),
+      const SizedBox(height: 14),
 
-          _WeightPanel(entries: entries, slopePerWeek: slope),
-          const SizedBox(height: 14),
+      _WeightPanel(entries: entries, slopePerWeek: slope),
+      const SizedBox(height: 14),
 
-          _ConsistencyPanel(data: d),
-          const SizedBox(height: 14),
+      _ConsistencyPanel(data: d),
+      const SizedBox(height: 14),
 
-          for (final lift in d.lifts) ...[
-            _LiftPanel(lift: lift),
-            const SizedBox(height: 12),
-          ],
-          const SizedBox(height: 2),
+      for (final lift in d.lifts) ...[
+        _LiftPanel(lift: lift),
+        const SizedBox(height: 12),
+      ],
+      const SizedBox(height: 2),
 
-          _AdherencePanel(data: d),
-          const SizedBox(height: 8),
+      _AdherencePanel(data: d),
+      const SizedBox(height: 8),
     ];
   }
 }
@@ -177,17 +199,29 @@ class _InsightsPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome, color: AppColors.primary, size: 20),
+              const Icon(
+                Icons.auto_awesome,
+                color: AppColors.primary,
+                size: 20,
+              ),
               const SizedBox(width: 8),
-              Text('Coach insights',
-                  style: formaText(19, FontWeight.w800, AppColors.primary)),
+              Text(
+                'Coach insights',
+                style: formaText(19, FontWeight.w800, AppColors.primary),
+              ),
             ],
           ),
           const SizedBox(height: 14),
           if (insights.isEmpty)
-            Text('Log a few workouts, meals and weigh-ins to unlock insights.',
-                style: formaText(16, FontWeight.w400, AppColors.textMuted,
-                    h: 1.4)),
+            Text(
+              'Log a few workouts, meals and weigh-ins to unlock insights.',
+              style: formaText(
+                16,
+                FontWeight.w400,
+                AppColors.textMuted,
+                h: 1.4,
+              ),
+            ),
           for (var i = 0; i < insights.length; i++) ...[
             if (i > 0) const SizedBox(height: 14),
             InsightRow(insight: insights[i]),
@@ -199,12 +233,16 @@ class _InsightsPanel extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Ask your coach about this',
-                      style:
-                          formaText(15, FontWeight.w800, AppColors.primary)),
+                  Text(
+                    'Ask your coach about this',
+                    style: formaText(15, FontWeight.w800, AppColors.primary),
+                  ),
                   const SizedBox(width: 6),
-                  const Icon(Icons.arrow_forward_rounded,
-                      color: AppColors.primary, size: 18),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: AppColors.primary,
+                    size: 18,
+                  ),
                 ],
               ),
             ),
@@ -225,7 +263,9 @@ class _WeightPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final has = entries.isNotEmpty;
-    final change = entries.length >= 2 ? entries.last.kg - entries.first.kg : 0.0;
+    final change = entries.length >= 2
+        ? entries.last.kg - entries.first.kg
+        : 0.0;
     final sign = change > 0 ? '+' : '';
 
     return FormaPanel(
@@ -236,13 +276,16 @@ class _WeightPanel extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Body weight',
-                    style:
-                        formaText(20, FontWeight.w800, AppColors.textPrimary)),
+                child: Text(
+                  'Body weight',
+                  style: formaText(20, FontWeight.w800, AppColors.textPrimary),
+                ),
               ),
               if (entries.length >= 2)
-                Text('$sign${change.toStringAsFixed(1)} kg',
-                    style: formaText(18, FontWeight.w800, AppColors.primary)),
+                Text(
+                  '$sign${change.toStringAsFixed(1)} kg',
+                  style: formaText(18, FontWeight.w800, AppColors.primary),
+                ),
             ],
           ),
           const SizedBox(height: 16),
@@ -254,25 +297,31 @@ class _WeightPanel extends StatelessWidget {
                 painter: _TrendPainter(
                   raw: entries.map((e) => e.kg).toList(),
                   smoothed: ProgressInsights.smooth(
-                      entries.map((e) => e.kg).toList()),
+                    entries.map((e) => e.kg).toList(),
+                  ),
                 ),
               ),
             )
           else
-            Text('Add a few weigh-ins to see your trend.',
-                style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+            Text(
+              'Add a few weigh-ins to see your trend.',
+              style: formaText(16, FontWeight.w400, AppColors.textMuted),
+            ),
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(has ? '${fmt1(entries.last.kg)} kg' : '-',
-                  style: formaText(34, FontWeight.w800, AppColors.textPrimary)),
+              Text(
+                has ? '${fmt1(entries.last.kg)} kg' : '-',
+                style: formaText(34, FontWeight.w800, AppColors.textPrimary),
+              ),
               const Spacer(),
               if (slopePerWeek != null)
                 Text(
-                    '${slopePerWeek! >= 0 ? '+' : ''}'
-                    '${slopePerWeek!.toStringAsFixed(2)} kg / week',
-                    style: formaText(15, FontWeight.w600, AppColors.textMuted)),
+                  '${slopePerWeek! >= 0 ? '+' : ''}'
+                  '${slopePerWeek!.toStringAsFixed(2)} kg / week',
+                  style: formaText(15, FontWeight.w600, AppColors.textMuted),
+                ),
             ],
           ),
         ],
@@ -296,7 +345,9 @@ class _TrendPainter extends CustomPainter {
     final stepX = size.width / (raw.length - 1);
 
     Offset pt(int i, double v) => Offset(
-        i * stepX, pad + (size.height - pad * 2) * (1 - (v - lo) / span));
+      i * stepX,
+      pad + (size.height - pad * 2) * (1 - (v - lo) / span),
+    );
 
     // area under the smoothed line
     final line = Path()..moveTo(pt(0, smoothed[0]).dx, pt(0, smoothed[0]).dy);
@@ -365,8 +416,10 @@ class _ConsistencyPanel extends StatelessWidget {
     final vPrev = ProgressInsights.sum(data.volumePrevWeek);
     final change = vPrev > 0 ? (vNow - vPrev) / vPrev * 100 : null;
 
-    final peak = [...data.volumeThisWeek, ...data.volumePrevWeek]
-        .fold<double>(1, math.max);
+    final peak = [
+      ...data.volumeThisWeek,
+      ...data.volumePrevWeek,
+    ].fold<double>(1, math.max);
     final today = DateTime.now().weekday - 1; // Mon = 0
 
     return FormaPanel(
@@ -382,9 +435,14 @@ class _ConsistencyPanel extends StatelessWidget {
                 child: CustomPaint(
                   painter: _RingPainter(frac),
                   child: Center(
-                    child: Text('$done/$planned',
-                        style: formaText(
-                            20, FontWeight.w800, AppColors.textPrimary)),
+                    child: Text(
+                      '$done/$planned',
+                      style: formaText(
+                        20,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -395,20 +453,25 @@ class _ConsistencyPanel extends StatelessWidget {
                   children: [
                     const FormaSectionLabel('This week'),
                     const SizedBox(height: 4),
-                    Text('Sessions done',
-                        style: formaText(
-                            20, FontWeight.w800, AppColors.textPrimary)),
+                    Text(
+                      'Sessions done',
+                      style: formaText(
+                        20,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                     if (change != null) ...[
                       const SizedBox(height: 4),
                       Text(
-                          'Volume ${change >= 0 ? '+' : ''}'
-                          '${change.round()}% vs last week',
-                          style: formaText(
-                              15,
-                              FontWeight.w700,
-                              change >= 0
-                                  ? AppColors.primary
-                                  : AppColors.warning)),
+                        'Volume ${change >= 0 ? '+' : ''}'
+                        '${change.round()}% vs last week',
+                        style: formaText(
+                          15,
+                          FontWeight.w700,
+                          change >= 0 ? AppColors.primary : AppColors.warning,
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -430,10 +493,13 @@ class _ConsistencyPanel extends StatelessWidget {
                         children: [
                           Container(
                             height: math.max(
-                                4,
-                                _maxBar *
-                                    (data.volumeThisWeek[i] / peak)
-                                        .clamp(0.0, 1.0)),
+                              4,
+                              _maxBar *
+                                  (data.volumeThisWeek[i] / peak).clamp(
+                                    0.0,
+                                    1.0,
+                                  ),
+                            ),
                             decoration: BoxDecoration(
                               color: i == today
                                   ? AppColors.primary
@@ -442,9 +508,14 @@ class _ConsistencyPanel extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(_letters[i],
-                              style: formaText(
-                                  14, FontWeight.w400, AppColors.textMuted)),
+                          Text(
+                            _letters[i],
+                            style: formaText(
+                              14,
+                              FontWeight.w400,
+                              AppColors.textMuted,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -468,12 +539,13 @@ class _RingPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     final r = (size.shortestSide - stroke) / 2;
     canvas.drawCircle(
-        c,
-        r,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = stroke
-          ..color = AppColors.track);
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = AppColors.track,
+    );
     canvas.drawArc(
       Rect.fromCircle(center: c, radius: r),
       -math.pi / 2,
@@ -503,7 +575,8 @@ class _LiftPanel extends StatelessWidget {
     if (s.isEmpty) return const SizedBox.shrink();
     final values = s.map((e) => e.e1rm).toList();
     final best = values.reduce(math.max);
-    final isPr = s.length >= 2 && values.last >= best && values.last > values.first;
+    final isPr =
+        s.length >= 2 && values.last >= best && values.last > values.first;
     final delta = values.last - values.first;
 
     return FormaPanel(
@@ -521,25 +594,35 @@ class _LiftPanel extends StatelessWidget {
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.primaryGlow,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Text('PR',
-                            style: formaText(
-                                12, FontWeight.w800, AppColors.primary)),
+                        child: Text(
+                          'PR',
+                          style: formaText(
+                            12,
+                            FontWeight.w800,
+                            AppColors.primary,
+                          ),
+                        ),
                       ),
                     ],
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text('${fmt1(values.last)} kg',
-                    style: formaText(30, FontWeight.w800, AppColors.primary)),
+                Text(
+                  '${fmt1(values.last)} kg',
+                  style: formaText(30, FontWeight.w800, AppColors.primary),
+                ),
                 const SizedBox(height: 2),
                 Text(
-                    'Est. 1RM · ${delta >= 0 ? '+' : ''}${fmt1(delta)} kg',
-                    style: formaText(14, FontWeight.w400, AppColors.textMuted)),
+                  'Est. 1RM · ${delta >= 0 ? '+' : ''}${fmt1(delta)} kg',
+                  style: formaText(14, FontWeight.w400, AppColors.textMuted),
+                ),
               ],
             ),
           ),
@@ -567,7 +650,9 @@ class _SparkPainter extends CustomPainter {
     final span = (hi - lo) == 0 ? 1.0 : (hi - lo);
     final step = size.width / (values.length - 1);
     Offset pt(int i) => Offset(
-        i * step, 6 + (size.height - 12) * (1 - (values[i] - lo) / span));
+      i * step,
+      6 + (size.height - 12) * (1 - (values[i] - lo) / span),
+    );
 
     final path = Path()..moveTo(pt(0).dx, pt(0).dy);
     for (var i = 1; i < values.length; i++) {
@@ -582,7 +667,11 @@ class _SparkPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
-    canvas.drawCircle(pt(values.length - 1), 4.5, Paint()..color = AppColors.primary);
+    canvas.drawCircle(
+      pt(values.length - 1),
+      4.5,
+      Paint()..color = AppColors.primary,
+    );
   }
 
   @override
@@ -614,22 +703,28 @@ class _AdherencePanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                  child: _TargetColumn(
-                      label: 'Calories',
-                      value: '${cal.round()}',
-                      fill: ratio(cal, data.caloriesTarget))),
+                child: _TargetColumn(
+                  label: 'Calories',
+                  value: '${cal.round()}',
+                  fill: ratio(cal, data.caloriesTarget),
+                ),
+              ),
               const SizedBox(width: 16),
               Expanded(
-                  child: _TargetColumn(
-                      label: 'Protein',
-                      value: '${pro.round()} g',
-                      fill: ratio(pro, data.proteinTarget))),
+                child: _TargetColumn(
+                  label: 'Protein',
+                  value: '${pro.round()} g',
+                  fill: ratio(pro, data.proteinTarget),
+                ),
+              ),
               const SizedBox(width: 16),
               Expanded(
-                  child: _TargetColumn(
-                      label: 'Water',
-                      value: '${fmt1(wat)} L',
-                      fill: ratio(wat, data.waterGoalL))),
+                child: _TargetColumn(
+                  label: 'Water',
+                  value: '${fmt1(wat)} L',
+                  fill: ratio(wat, data.waterGoalL),
+                ),
+              ),
             ],
           ),
         ],
@@ -642,8 +737,11 @@ class _TargetColumn extends StatelessWidget {
   final String label;
   final String value;
   final double fill;
-  const _TargetColumn(
-      {required this.label, required this.value, required this.fill});
+  const _TargetColumn({
+    required this.label,
+    required this.value,
+    required this.fill,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -655,19 +753,22 @@ class _TargetColumn extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(value,
-              style: formaText(20, FontWeight.w800, AppColors.textPrimary)),
+          child: Text(
+            value,
+            style: formaText(20, FontWeight.w800, AppColors.textPrimary),
+          ),
         ),
         const SizedBox(height: 4),
-        Text('${(fill * 100).round()}%',
-            style: formaText(14, FontWeight.w800, AppColors.primary)),
+        Text(
+          '${(fill * 100).round()}%',
+          style: formaText(14, FontWeight.w800, AppColors.primary),
+        ),
         const SizedBox(height: 6),
         FormaProgressBar(fill),
       ],
     );
   }
 }
-
 
 // ───────────────────────── Log weight sheet ─────────────────────────
 
@@ -682,7 +783,8 @@ class _WeightSheet extends StatefulWidget {
 
 class _WeightSheetState extends State<_WeightSheet> {
   late final _c = TextEditingController(
-      text: widget.initial == null ? '' : formatKgText(widget.initial!));
+    text: widget.initial == null ? '' : formatKgText(widget.initial!),
+  );
   String? _error;
   bool _busy = false;
 
@@ -721,8 +823,9 @@ class _WeightSheetState extends State<_WeightSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding:
-          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -741,16 +844,21 @@ class _WeightSheetState extends State<_WeightSheet> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                      color: AppColors.track,
-                      borderRadius: BorderRadius.circular(2)),
+                    color: AppColors.track,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
-              Text('Log your weight',
-                  style: formaText(24, FontWeight.w800, AppColors.textPrimary)),
+              Text(
+                'Log your weight',
+                style: formaText(24, FontWeight.w800, AppColors.textPrimary),
+              ),
               const SizedBox(height: 6),
-              Text('Weigh yourself in the morning for the cleanest trend.',
-                  style: formaText(15, FontWeight.w400, AppColors.textMuted)),
+              Text(
+                'Weigh yourself in the morning for the cleanest trend.',
+                style: formaText(15, FontWeight.w400, AppColors.textMuted),
+              ),
               const SizedBox(height: 18),
               const FormaSectionLabel('WEIGHT (KG)'),
               const SizedBox(height: 8),
@@ -766,14 +874,18 @@ class _WeightSheetState extends State<_WeightSheet> {
                 child: TextField(
                   controller: _c,
                   autofocus: true,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   onSubmitted: (_) => _submit(),
                   style: formaText(16, FontWeight.w500, AppColors.textPrimary),
                   decoration: InputDecoration(
                     hintText: '78.5',
-                    hintStyle:
-                        formaText(16, FontWeight.w400, AppColors.textMuted),
+                    hintStyle: formaText(
+                      16,
+                      FontWeight.w400,
+                      AppColors.textMuted,
+                    ),
                     border: InputBorder.none,
                     isDense: true,
                   ),
@@ -785,9 +897,10 @@ class _WeightSheetState extends State<_WeightSheet> {
               ],
               const SizedBox(height: 20),
               FormaPrimaryButton(
-                  label: 'Save',
-                  loading: _busy,
-                  onTap: _busy ? null : _submit),
+                label: 'Save',
+                loading: _busy,
+                onTap: _busy ? null : _submit,
+              ),
             ],
           ),
         ),
