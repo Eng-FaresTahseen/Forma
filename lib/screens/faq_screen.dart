@@ -5,8 +5,10 @@ import '../core/widgets/forma_states.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/faq_data.dart';
 
-/// Help & FAQ: searchable questions and answers, grouped by topic. Works
-/// offline (the content is part of the app). Ends with a way to reach support.
+/// Help & FAQ: searchable questions and answers, grouped by topic. Shows the
+/// FAQ that ships with the app at once (works offline), then replaces it with
+/// the server's current FAQ when [loader] succeeds. Ends with a way to reach
+/// support.
 class FaqScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
@@ -15,8 +17,16 @@ class FaqScreen extends StatefulWidget {
 
   /// Opens Plans and usage (used by the "Plans" answers). Optional.
   final VoidCallback? onOpenPlans;
-  const FaqScreen(
-      {super.key, this.onBack, this.onContactSupport, this.onOpenPlans});
+
+  /// Loads the server's FAQ (GET /api/faq). Null = only the bundled FAQ.
+  final Future<List<FaqItem>> Function()? loader;
+  const FaqScreen({
+    super.key,
+    this.onBack,
+    this.onContactSupport,
+    this.onOpenPlans,
+    this.loader,
+  });
 
   @override
   State<FaqScreen> createState() => _FaqScreenState();
@@ -24,6 +34,23 @@ class FaqScreen extends StatefulWidget {
 
 class _FaqScreenState extends State<FaqScreen> {
   final _search = TextEditingController();
+  List<FaqItem> _all = kFaqItems;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFromServer();
+  }
+
+  /// A failure or an empty answer keeps the bundled FAQ: help must always work.
+  Future<void> _loadFromServer() async {
+    final load = widget.loader;
+    if (load == null) return;
+    try {
+      final fresh = await load();
+      if (mounted && fresh.isNotEmpty) setState(() => _all = fresh);
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -33,13 +60,13 @@ class _FaqScreenState extends State<FaqScreen> {
 
   List<FaqItem> get _matches {
     final q = _search.text.trim().toLowerCase();
-    if (q.isEmpty) return kFaqItems;
+    if (q.isEmpty) return _all;
     return [
-      for (final i in kFaqItems)
+      for (final i in _all)
         if (i.question.toLowerCase().contains(q) ||
             i.answer.toLowerCase().contains(q) ||
             i.category.toLowerCase().contains(q))
-          i
+          i,
     ];
   }
 
@@ -79,8 +106,9 @@ class _FaqScreenState extends State<FaqScreen> {
                         message: widget.onContactSupport == null
                             ? 'Try different words.'
                             : 'Try different words, or ask our team.',
-                        actionLabel:
-                            widget.onContactSupport == null ? null : 'Contact support',
+                        actionLabel: widget.onContactSupport == null
+                            ? null
+                            : 'Contact support',
                         onAction: widget.onContactSupport,
                       ),
                     )
@@ -90,9 +118,10 @@ class _FaqScreenState extends State<FaqScreen> {
                       const SizedBox(height: 10),
                       for (final i in items.where((x) => x.category == c)) ...[
                         _FaqTile(
-                            key: ValueKey(i.question),
-                            item: i,
-                            startOpen: _search.text.trim().isNotEmpty),
+                          key: ValueKey(i.question),
+                          item: i,
+                          startOpen: _search.text.trim().isNotEmpty,
+                        ),
                         const SizedBox(height: 10),
                       ],
                       const SizedBox(height: 12),
@@ -150,22 +179,35 @@ class _FaqTileState extends State<_FaqTile> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(widget.item.question,
-                        style: formaText(
-                            16, FontWeight.w800, AppColors.textPrimary, h: 1.3)),
+                    child: Text(
+                      widget.item.question,
+                      style: formaText(
+                        16,
+                        FontWeight.w800,
+                        AppColors.textPrimary,
+                        h: 1.3,
+                      ),
+                    ),
                   ),
                   Icon(
-                      _open
-                          ? Icons.keyboard_arrow_up_rounded
-                          : Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.textMuted),
+                    _open
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: AppColors.textMuted,
+                  ),
                 ],
               ),
               if (_open) ...[
                 const SizedBox(height: 10),
-                Text(widget.item.answer,
-                    style: formaText(15, FontWeight.w400, AppColors.textMuted,
-                        h: 1.45)),
+                Text(
+                  widget.item.answer,
+                  style: formaText(
+                    15,
+                    FontWeight.w400,
+                    AppColors.textMuted,
+                    h: 1.45,
+                  ),
+                ),
               ],
             ],
           ),
