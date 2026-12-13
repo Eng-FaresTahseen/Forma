@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/workout_models.dart';
@@ -47,17 +48,27 @@ class _SwapExerciseScreenState extends State<SwapExerciseScreen> {
                   icon: Icons.arrow_back_ios_new_rounded,
                   onTap: widget.onBack ?? () => Navigator.maybePop(context),
                 ),
-                Text('Swap exercise',
-                    style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+                Text(
+                  'Swap exercise',
+                  style: formaText(16, FontWeight.w400, AppColors.textMuted),
+                ),
               ],
             ),
             const SizedBox(height: 26),
-            Text('Replace ${widget.replacing}',
-                style: formaText(36, FontWeight.w800, AppColors.textPrimary,
-                    ls: -0.5)),
+            Text(
+              'Replace ${widget.replacing}',
+              style: formaText(
+                36,
+                FontWeight.w800,
+                AppColors.textPrimary,
+                ls: -0.5,
+              ),
+            ),
             const SizedBox(height: 6),
-            Text('Same muscle group, different equipment.',
-                style: formaText(17, FontWeight.w400, AppColors.textMuted)),
+            Text(
+              'Same muscle group, different equipment.',
+              style: formaText(17, FontWeight.w400, AppColors.textMuted),
+            ),
             const SizedBox(height: 18),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -65,7 +76,8 @@ class _SwapExerciseScreenState extends State<SwapExerciseScreen> {
                 children: [
                   for (var i = 0; i < widget.reasons.length; i++) ...[
                     if (i > 0) const SizedBox(width: 10),
-                    FormaPill(unselected: AppColors.surfaceHigh, 
+                    FormaPill(
+                      unselected: AppColors.surfaceHigh,
                       label: widget.reasons[i],
                       selected: i == _reason,
                       onTap: () {
@@ -106,8 +118,11 @@ class _AlternativeCard extends StatelessWidget {
   final ExerciseAlternative alt;
   final bool selected;
   final VoidCallback onTap;
-  const _AlternativeCard(
-      {required this.alt, required this.selected, required this.onTap});
+  const _AlternativeCard({
+    required this.alt,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -129,38 +144,56 @@ class _AlternativeCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(alt.name,
-                            style: formaText(
-                                20, FontWeight.w800, AppColors.textPrimary)),
+                        Text(
+                          alt.name,
+                          style: formaText(
+                            20,
+                            FontWeight.w800,
+                            AppColors.textPrimary,
+                          ),
+                        ),
                         const SizedBox(height: 2),
-                        Text(alt.equipment,
-                            style: formaText(
-                                16, FontWeight.w400, AppColors.textMuted)),
+                        Text(
+                          alt.equipment,
+                          style: formaText(
+                            16,
+                            FontWeight.w400,
+                            AppColors.textMuted,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   if (alt.match.isNotEmpty)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      color:
-                          selected ? AppColors.primary : AppColors.surfaceHigh,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Text(alt.match,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.primary
+                            : AppColors.surfaceHigh,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Text(
+                        alt.match,
                         style: formaText(
-                            15,
-                            FontWeight.w800,
-                            selected
-                                ? AppColors.onPrimary
-                                : AppColors.textPrimary)),
-                  ),
+                          15,
+                          FontWeight.w800,
+                          selected
+                              ? AppColors.onPrimary
+                              : AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
-              Text(alt.note,
-                  style: formaText(16, FontWeight.w400, AppColors.textMuted)),
+              Text(
+                alt.note,
+                style: formaText(16, FontWeight.w400, AppColors.textMuted),
+              ),
             ],
           ),
         ),
