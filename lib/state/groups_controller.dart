@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../core/network/api_exception.dart';
 import '../data/groups_repository.dart';
 import '../models/group_models.dart';
@@ -9,8 +10,11 @@ class GroupsController extends ChangeNotifier {
   final GroupsRepository _repo;
 
   static const ranges = ['Week', 'Month', 'All time'];
-  static String _apiRange(String r) =>
-      switch (r) { 'Week' => 'week', 'Month' => 'month', _ => 'all' };
+  static String _apiRange(String r) => switch (r) {
+    'Week' => 'week',
+    'Month' => 'month',
+    _ => 'all',
+  };
 
   List<Crew> _crews = const [];
   Crew? _selected;
@@ -46,8 +50,10 @@ class GroupsController extends ChangeNotifier {
       _crews = await _repo.mine();
       _selected = _crews.isEmpty
           ? null
-          : _crews.firstWhere((c) => c.id == _selected?.id,
-              orElse: () => _crews.first);
+          : _crews.firstWhere(
+              (c) => c.id == _selected?.id,
+              orElse: () => _crews.first,
+            );
       await _loadBoard();
       _status = LoadStatus.ready;
     } on ApiException catch (e) {
