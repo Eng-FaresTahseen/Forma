@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../core/network/api_exception.dart';
 import '../data/app_update_repository.dart';
 import '../models/app_update_models.dart';
@@ -21,7 +22,8 @@ String? resolveDownloadUrl(String raw, String apiBase) {
       : Uri.tryParse(value);
   if (uri == null || uri.host.isEmpty) return null;
   if (uri.host != base.host) return null;
-  if (uri.scheme != 'https' && !(uri.scheme == 'http' && base.scheme == 'http')) {
+  if (uri.scheme != 'https' &&
+      !(uri.scheme == 'http' && base.scheme == 'http')) {
     return null;
   }
   return uri.toString();
@@ -135,8 +137,13 @@ class AppUpdateController extends ChangeNotifier {
       return 'The download link is not available. Please try again later.';
     }
     try {
-      final ok = await openUrl(url);
+      // The real server's download endpoint needs the login token: the
+      // repository fetches the redirect target (the APK address) for us.
+      final target = await _repo.resolveDownload(url) ?? url;
+      final ok = await openUrl(target);
       return ok ? null : 'Could not open the download. Please try again.';
+    } on ApiException catch (e) {
+      return e.message;
     } catch (_) {
       return 'Could not open the download. Please try again.';
     }
