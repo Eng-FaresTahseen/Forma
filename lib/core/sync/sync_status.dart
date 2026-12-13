@@ -14,21 +14,29 @@ class SyncStatusText {
   static SyncStatusText of(SyncEngine s, {DateTime? now}) {
     final n = s.pending;
     if (s.isSyncing && n > 0) {
-      return SyncStatusText('Syncing...', '$n change${n == 1 ? '' : 's'} being sent',
-          needsAttention: false);
+      return SyncStatusText(
+        'Syncing...',
+        '$n change${n == 1 ? '' : 's'} being sent',
+        needsAttention: false,
+      );
     }
     if (n > 0) {
       return SyncStatusText(
-          '$n change${n == 1 ? '' : 's'} waiting',
-          s.lastError == null
-              ? 'Saved on this phone. They are sent when you are online.'
-              : 'Saved on this phone. Will retry: ${s.lastError}',
-          needsAttention: true);
+        '$n change${n == 1 ? '' : 's'} waiting',
+        s.lastError == null
+            ? 'Saved on this phone. They are sent when you are online.'
+            : 'Saved on this phone. Will retry: ${s.lastError}',
+        needsAttention: true,
+      );
     }
     final at = s.lastSyncAt;
     return SyncStatusText(
-        'All changes saved', at == null ? 'Nothing to send.' : 'Last synced ${_ago(at, now ?? DateTime.now())}.',
-        needsAttention: false);
+      'All changes saved',
+      at == null
+          ? 'Nothing to send.'
+          : 'Last synced ${_ago(at, now ?? DateTime.now())}.',
+      needsAttention: false,
+    );
   }
 
   static String _ago(DateTime at, DateTime now) {
