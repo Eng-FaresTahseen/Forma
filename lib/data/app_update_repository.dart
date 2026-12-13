@@ -2,15 +2,21 @@ import '../models/app_update_models.dart';
 
 /// Asks the Spring Boot server which app version is current.
 ///
-/// NO server contract exists yet (lib/docs/BACKEND_CONTRACT_NEEDED.md). Both
-/// implementations below are placeholders. A failed or unavailable check is
-/// SILENT for the user: the app never blocks or nags because an update check
-/// could not run.
+/// The real implementation is `HttpAppUpdateRepository`
+/// (`data/http_feature_repositories.dart`, GET /api/app-updates/check).
+/// A failed or unavailable check is SILENT for the user: the app never blocks
+/// or nags because an update check could not run.
 abstract class AppUpdateRepository {
   bool get isMock;
 
   /// The newest release, or null when the server has nothing to say.
   Future<AppUpdateInfo?> latest();
+
+  /// The address the browser should open for [downloadUrl] (already on the
+  /// API host), or null to open [downloadUrl] itself. The real server needs
+  /// the login token for the download, which a browser cannot send, so the
+  /// Http implementation asks for the redirect target on the app's behalf.
+  Future<String?> resolveDownload(String downloadUrl);
 }
 
 class UnavailableAppUpdateRepository implements AppUpdateRepository {
@@ -20,6 +26,8 @@ class UnavailableAppUpdateRepository implements AppUpdateRepository {
   bool get isMock => false;
   @override
   Future<AppUpdateInfo?> latest() async => null;
+  @override
+  Future<String?> resolveDownload(String downloadUrl) async => null;
 }
 
 /// Pretends a release exists. Pick the scenario with
@@ -27,11 +35,16 @@ class UnavailableAppUpdateRepository implements AppUpdateRepository {
 class MockAppUpdateRepository implements AppUpdateRepository {
   const MockAppUpdateRepository();
 
-  static const _scenario =
-      String.fromEnvironment('FORMA_MOCK_UPDATE', defaultValue: 'none');
+  static const _scenario = String.fromEnvironment(
+    'FORMA_MOCK_UPDATE',
+    defaultValue: 'none',
+  );
 
   @override
   bool get isMock => true;
+
+  @override
+  Future<String?> resolveDownload(String downloadUrl) async => null;
 
   @override
   Future<AppUpdateInfo?> latest() async {
@@ -40,7 +53,8 @@ class MockAppUpdateRepository implements AppUpdateRepository {
       case 'optional':
         return const AppUpdateInfo(
           latestVersion: '99.0.0',
-          notes: 'Preview release: nicer workout cards and faster photo analysis.',
+          notes:
+              'Preview release: nicer workout cards and faster photo analysis.',
           downloadUrl: '/mock/forma-latest.apk',
         );
       case 'mandatory':
