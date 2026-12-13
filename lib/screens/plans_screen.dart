@@ -76,8 +76,11 @@ class _PlansScreenState extends State<PlansScreen> {
           Expanded(
             child: FormaMaxWidth(
               child: ListenableBuilder(
-                listenable: Listenable.merge(
-                    [widget.subscription, widget.coach, widget.proRequests]),
+                listenable: Listenable.merge([
+                  widget.subscription,
+                  widget.coach,
+                  widget.proRequests,
+                ]),
                 builder: (context, _) {
                   final info = widget.subscription.info;
                   return RefreshIndicator(
@@ -108,33 +111,39 @@ class _PlansScreenState extends State<PlansScreen> {
                         _CompareTable(premium: info.premium),
                         if (!info.premium) ...[
                           const SizedBox(height: 22),
-                          _RequestCard(controller: widget.proRequests),
+                          _RequestCard(
+                            controller: widget.proRequests,
+                            onPlanChanged: widget.subscription.refresh,
+                          ),
                         ],
                         const SizedBox(height: 22),
                         const FormaSectionLabel('Related'),
                         const SizedBox(height: 10),
                         if (widget.onOpenCoach != null) ...[
                           FormaMenuTile(
-                              icon: Icons.auto_awesome_rounded,
-                              title: 'AI Coach',
-                              subtitle: 'Ask your coach',
-                              onTap: widget.onOpenCoach),
+                            icon: Icons.auto_awesome_rounded,
+                            title: 'AI Coach',
+                            subtitle: 'Ask your coach',
+                            onTap: widget.onOpenCoach,
+                          ),
                           const SizedBox(height: 12),
                         ],
                         if (widget.onOpenFaq != null) ...[
                           FormaMenuTile(
-                              icon: Icons.help_outline_rounded,
-                              title: 'Help & FAQ',
-                              subtitle: 'Answers to common questions',
-                              onTap: widget.onOpenFaq),
+                            icon: Icons.help_outline_rounded,
+                            title: 'Help & FAQ',
+                            subtitle: 'Answers to common questions',
+                            onTap: widget.onOpenFaq,
+                          ),
                           const SizedBox(height: 12),
                         ],
                         if (widget.onOpenSupport != null)
                           FormaMenuTile(
-                              icon: Icons.support_agent_rounded,
-                              title: 'Contact support',
-                              subtitle: 'Talk to the Forma team',
-                              onTap: widget.onOpenSupport),
+                            icon: Icons.support_agent_rounded,
+                            title: 'Contact support',
+                            subtitle: 'Talk to the Forma team',
+                            onTap: widget.onOpenSupport,
+                          ),
                       ],
                     ),
                   );
@@ -169,16 +178,20 @@ class _UsagePanel extends StatelessWidget {
       return loading
           ? const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
-              child: FormaLoading(label: 'Loading your usage...'))
+              child: FormaLoading(label: 'Loading your usage...'),
+            )
           : FormaRetryBanner(
-              message: 'Could not load your AI usage.', onRetry: onRetry);
+              message: 'Could not load your AI usage.',
+              onRetry: onRetry,
+            );
     }
     if (u.usingOwnKey) {
       return FormaPanel(
         child: Text(
-            'You are using your own Gemini key, so the daily Forma allowance '
-            'does not apply. Google\'s limits on your key do.',
-            style: formaText(14, FontWeight.w500, AppColors.textMuted, h: 1.4)),
+          'You are using your own Gemini key, so the daily Forma allowance '
+          'does not apply. Google\'s limits on your key do.',
+          style: formaText(14, FontWeight.w500, AppColors.textMuted, h: 1.4),
+        ),
       );
     }
     final color = u.exhausted
@@ -191,13 +204,17 @@ class _UsagePanel extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('${u.percentLeft}%',
-                  style: formaText(34, FontWeight.w800, color)),
+              Text(
+                '${u.percentLeft}%',
+                style: formaText(34, FontWeight.w800, color),
+              ),
               const SizedBox(width: 8),
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text('left today',
-                    style: formaText(14, FontWeight.w500, AppColors.textMuted)),
+                child: Text(
+                  'left today',
+                  style: formaText(14, FontWeight.w500, AppColors.textMuted),
+                ),
               ),
             ],
           ),
@@ -207,27 +224,32 @@ class _UsagePanel extends StatelessWidget {
             const SizedBox(height: 14),
             if (u.requestsLimit > 0)
               _UsageLine(
-                  label: 'Requests',
-                  value:
-                      '${formatCount(u.requestsUsed)} of ${formatCount(u.requestsLimit)}'),
+                label: 'Requests',
+                value:
+                    '${formatCount(u.requestsUsed)} of ${formatCount(u.requestsLimit)}',
+              ),
             if (u.tokensLimit > 0)
               _UsageLine(
-                  label: 'AI tokens',
-                  value:
-                      '${formatCount(u.tokensUsed)} of ${formatCount(u.tokensLimit)}'),
+                label: 'AI tokens',
+                value:
+                    '${formatCount(u.tokensUsed)} of ${formatCount(u.tokensLimit)}',
+              ),
           ],
           const SizedBox(height: 8),
           Text(
-              u.resetsAt == null
-                  ? 'Resets daily. Coach chat and meal estimates share it.'
-                  : 'Resets at ${formatClock(u.resetsAt!)}. Coach chat and meal estimates share it.',
-              style: formaText(13, FontWeight.w400, AppColors.textMuted, h: 1.35)),
+            u.resetsAt == null
+                ? 'Resets daily. Coach chat and meal estimates share it.'
+                : 'Resets at ${formatClock(u.resetsAt!)}. Coach chat and meal estimates share it.',
+            style: formaText(13, FontWeight.w400, AppColors.textMuted, h: 1.35),
+          ),
           if (u.exhausted && onOpenAiKey != null) ...[
             const SizedBox(height: 12),
             GestureDetector(
               onTap: onOpenAiKey,
-              child: Text('Use your own key to keep going',
-                  style: formaText(14, FontWeight.w800, AppColors.primary)),
+              child: Text(
+                'Use your own key to keep going',
+                style: formaText(14, FontWeight.w800, AppColors.primary),
+              ),
             ),
           ],
         ],
@@ -243,17 +265,22 @@ class _UsageLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-          children: [
-            Expanded(
-                child: Text(label,
-                    style: formaText(14, FontWeight.w500, AppColors.textMuted))),
-            Text(value,
-                style: formaText(14, FontWeight.w700, AppColors.textPrimary)),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: formaText(14, FontWeight.w500, AppColors.textMuted),
+          ),
         ),
-      );
+        Text(
+          value,
+          style: formaText(14, FontWeight.w700, AppColors.textPrimary),
+        ),
+      ],
+    ),
+  );
 }
 
 // ── Free vs Premium ─────────────────────────────────────────────────────────
@@ -273,30 +300,42 @@ class _CompareTable extends StatelessWidget {
   ];
 
   Widget _cell(Object v) => SizedBox(
-        width: 84,
-        child: Center(
-          child: v is bool
-              ? Icon(v ? Icons.check_circle_rounded : Icons.remove_rounded,
-                  size: 20, color: v ? AppColors.primary : AppColors.textMuted)
-              : Text('$v',
-                  textAlign: TextAlign.center,
-                  style: formaText(13, FontWeight.w700, AppColors.textPrimary)),
-        ),
-      );
+    width: 84,
+    child: Center(
+      child: v is bool
+          ? Icon(
+              v ? Icons.check_circle_rounded : Icons.remove_rounded,
+              size: 20,
+              color: v ? AppColors.primary : AppColors.textMuted,
+            )
+          : Text(
+              '$v',
+              textAlign: TextAlign.center,
+              style: formaText(13, FontWeight.w700, AppColors.textPrimary),
+            ),
+    ),
+  );
 
   Widget _head(String name, bool current) => SizedBox(
-        width: 84,
-        child: Column(
-          children: [
-            Text(name,
-                style: formaText(13, FontWeight.w800,
-                    current ? AppColors.primary : AppColors.textPrimary)),
-            if (current)
-              Text('YOUR PLAN',
-                  style: formaText(9, FontWeight.w800, AppColors.primary, ls: 0.8)),
-          ],
+    width: 84,
+    child: Column(
+      children: [
+        Text(
+          name,
+          style: formaText(
+            13,
+            FontWeight.w800,
+            current ? AppColors.primary : AppColors.textPrimary,
+          ),
         ),
-      );
+        if (current)
+          Text(
+            'YOUR PLAN',
+            style: formaText(9, FontWeight.w800, AppColors.primary, ls: 0.8),
+          ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -317,12 +356,19 @@ class _CompareTable extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 11),
               decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: AppColors.border))),
+                border: Border(top: BorderSide(color: AppColors.border)),
+              ),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(r.$1,
-                        style: formaText(14, FontWeight.w600, AppColors.textPrimary)),
+                    child: Text(
+                      r.$1,
+                      style: formaText(
+                        14,
+                        FontWeight.w600,
+                        AppColors.textPrimary,
+                      ),
+                    ),
                   ),
                   _cell(r.$2),
                   _cell(r.$3),
@@ -339,7 +385,31 @@ class _CompareTable extends StatelessWidget {
 
 class _RequestCard extends StatelessWidget {
   final ProRequestController controller;
-  const _RequestCard({required this.controller});
+
+  /// Re-reads the plan after a code was redeemed.
+  final Future<void> Function()? onPlanChanged;
+  const _RequestCard({required this.controller, this.onPlanChanged});
+
+  Future<void> _cancel(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await controller.cancel();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Request cancelled.')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            friendlyError(
+              e,
+              fallback: 'Could not cancel the request. Please try again.',
+            ),
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -351,12 +421,14 @@ class _RequestCard extends StatelessWidget {
     Widget body;
     if (s.loading && s.data == null) {
       body = const Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: FormaLoading());
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: FormaLoading(),
+      );
     } else if (s.hasError && s.data == null) {
       body = FormaRetryBanner(
-          message: s.error ?? 'Could not load your request.',
-          onRetry: controller.load);
+        message: s.error ?? 'Could not load your request.',
+        onRetry: controller.load,
+      );
     } else {
       final r = s.data;
       body = FormaPanel(
@@ -364,16 +436,23 @@ class _RequestCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-                r == null
-                    ? 'Ask the Forma team for ${PlanLabels.paid}'
-                    : 'Your ${PlanLabels.paid} request',
-                style: formaText(17, FontWeight.w800, AppColors.textPrimary)),
+              r == null
+                  ? 'Ask the Forma team for ${PlanLabels.paid}'
+                  : 'Your ${PlanLabels.paid} request',
+              style: formaText(17, FontWeight.w800, AppColors.textPrimary),
+            ),
             const SizedBox(height: 6),
             if (r == null)
               Text(
-                  'Prefer to pay another way? Send a request and an '
-                  'administrator will review it.',
-                  style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.4))
+                'Prefer to pay another way? Send a request and an '
+                'administrator will review it.',
+                style: formaText(
+                  14,
+                  FontWeight.w400,
+                  AppColors.textMuted,
+                  h: 1.4,
+                ),
+              )
             else
               _RequestStatus(request: r),
             if (r == null || (!r.isPending && !r.isActive)) ...[
@@ -383,6 +462,22 @@ class _RequestCard extends StatelessWidget {
                 onTap: () => showProRequestSheet(context, controller),
               ),
             ],
+            if (r != null && r.isPending) ...[
+              const SizedBox(height: 14),
+              FormaSecondaryButton(
+                label: 'Cancel request',
+                onTap: controller.submitting ? null : () => _cancel(context),
+              ),
+            ],
+            const SizedBox(height: 10),
+            FormaSecondaryButton(
+              label: 'I have a code',
+              onTap: () => showRedeemCodeSheet(
+                context,
+                controller,
+                onRedeemed: onPlanChanged,
+              ),
+            ),
           ],
         ),
       );
@@ -406,37 +501,176 @@ class _RequestStatus extends StatelessWidget {
   Widget build(BuildContext context) {
     final (color, text) = switch (request.status) {
       ProRequestStatus.pending => (
-          AppColors.warning,
-          'Sent ${formatWhen(request.requestedAt)}. We will answer here.'
-        ),
+        AppColors.warning,
+        'Sent ${formatWhen(request.requestedAt)}. We will answer here.',
+      ),
       ProRequestStatus.approved => (
-          AppColors.primary,
-          'Approved. Your plan updates on the next refresh.'
-        ),
+        AppColors.primary,
+        'Approved. Your plan updates on the next refresh.',
+      ),
       ProRequestStatus.rejected => (
-          AppColors.danger,
-          'This request was not approved. You can send a new one.'
-        ),
+        AppColors.danger,
+        'This request was not approved. You can send a new one.',
+      ),
       ProRequestStatus.revoked => (
-          AppColors.danger,
-          'This subscription was ended by the team. You can send a new request.'
-        ),
+        AppColors.danger,
+        'This subscription was ended by the team. You can send a new request.',
+      ),
+      ProRequestStatus.cancelled => (
+        AppColors.textMuted,
+        'You cancelled this request. You can send a new one.',
+      ),
+      ProRequestStatus.expired => (
+        AppColors.textMuted,
+        'Your ${PlanLabels.paid} period ended. You can send a new request.',
+      ),
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FormaStatusPill(label: request.status.label, color: color),
         const SizedBox(height: 8),
-        Text(text,
-            style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.4)),
+        Text(
+          text,
+          style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.4),
+        ),
       ],
+    );
+  }
+}
+
+/// Bottom sheet to enter a Forma Pro code. Resolves true when it was redeemed
+/// (after [onRedeemed], which re-reads the plan, has finished).
+Future<bool> showRedeemCodeSheet(
+  BuildContext context,
+  ProRequestController controller, {
+  Future<void> Function()? onRedeemed,
+}) async {
+  final days = await showModalBottomSheet<int>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) =>
+        _RedeemSheet(controller: controller, onRedeemed: onRedeemed),
+  );
+  if (days != null && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          days > 0
+              ? 'Code redeemed: $days days of ${PlanLabels.paid}.'
+              : 'Code redeemed.',
+        ),
+      ),
+    );
+  }
+  return days != null;
+}
+
+class _RedeemSheet extends StatefulWidget {
+  final ProRequestController controller;
+  final Future<void> Function()? onRedeemed;
+  const _RedeemSheet({required this.controller, this.onRedeemed});
+
+  @override
+  State<_RedeemSheet> createState() => _RedeemSheetState();
+}
+
+class _RedeemSheetState extends State<_RedeemSheet> {
+  final _code = TextEditingController();
+  String? _codeError;
+  String? _error;
+  bool _working = false;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _redeem() async {
+    if (_working) return;
+    final code = _code.text.trim();
+    setState(() {
+      _codeError = code.isEmpty
+          ? 'Enter your code'
+          : code.length > 64
+          ? 'That code is too long'
+          : null;
+      _error = null;
+    });
+    if (_codeError != null) return;
+
+    setState(() => _working = true);
+    try {
+      final result = await widget.controller.redeem(code);
+      await widget.onRedeemed?.call();
+      if (mounted) Navigator.of(context).pop(result.grantedDays);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _working = false;
+          _error = friendlyError(
+            e,
+            fallback: 'Could not redeem that code. Please try again.',
+          );
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FormaSheet(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Redeem a code',
+            style: formaText(24, FontWeight.w800, AppColors.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Enter the ${PlanLabels.paid} code you were given.',
+            style: formaText(14, FontWeight.w400, AppColors.textMuted),
+          ),
+          const SizedBox(height: 16),
+          FormaTextField(
+            label: 'CODE',
+            hint: 'e.g. FRMA-7K9P-2M4X',
+            controller: _code,
+            errorText: _codeError,
+            enabled: !_working,
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _redeem(),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            FormaErrorBanner(_error!),
+          ],
+          const SizedBox(height: 16),
+          FormaPrimaryButton(
+            label: 'Redeem',
+            loading: _working,
+            onTap: _redeem,
+          ),
+          const SizedBox(height: 10),
+          FormaSecondaryButton(
+            label: 'Cancel',
+            onTap: _working ? null : () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
     );
   }
 }
 
 /// Bottom sheet to write the request. Resolves true when it was sent.
 Future<bool> showProRequestSheet(
-    BuildContext context, ProRequestController controller) async {
+  BuildContext context,
+  ProRequestController controller,
+) async {
   final sent = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -482,8 +716,10 @@ class _RequestSheetState extends State<_RequestSheet> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = friendlyError(e,
-              fallback: 'Could not send your request. Please try again.');
+          _error = friendlyError(
+            e,
+            fallback: 'Could not send your request. Please try again.',
+          );
         });
       }
     }
@@ -495,11 +731,15 @@ class _RequestSheetState extends State<_RequestSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Request ${PlanLabels.paid}',
-              style: formaText(24, FontWeight.w800, AppColors.textPrimary)),
+          Text(
+            'Request ${PlanLabels.paid}',
+            style: formaText(24, FontWeight.w800, AppColors.textPrimary),
+          ),
           const SizedBox(height: 6),
-          Text('Add anything that helps us, such as a payment reference.',
-              style: formaText(14, FontWeight.w400, AppColors.textMuted)),
+          Text(
+            'Add anything that helps us, such as a payment reference.',
+            style: formaText(14, FontWeight.w400, AppColors.textMuted),
+          ),
           const SizedBox(height: 16),
           FormaMultilineField(
             label: 'NOTE (OPTIONAL)',
@@ -516,11 +756,15 @@ class _RequestSheetState extends State<_RequestSheet> {
           ],
           const SizedBox(height: 16),
           FormaPrimaryButton(
-              label: 'Send request', loading: _working, onTap: _send),
+            label: 'Send request',
+            loading: _working,
+            onTap: _send,
+          ),
           const SizedBox(height: 10),
           FormaSecondaryButton(
-              label: 'Cancel',
-              onTap: _working ? null : () => Navigator.of(context).pop(false)),
+            label: 'Cancel',
+            onTap: _working ? null : () => Navigator.of(context).pop(false),
+          ),
         ],
       ),
     );
