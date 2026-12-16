@@ -139,20 +139,31 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       child: IndexedStack(
         index: _step,
         children: [
-          GoalScreen(
-            onBack: _back,
-            onContinue: (g) => setState(() {
-              _goal = g;
-              _step = 1;
-            }),
+          TickerMode(
+            enabled: _step == 0,
+            child: GoalScreen(
+              onBack: _back,
+              onContinue: (g) => setState(() {
+                _goal = g;
+                _step = 1;
+              }),
+            ),
           ),
-          AboutYouScreen(
-            onBack: _back,
-            onBuildPlan: _build,
-            isLoading: _loading,
-            errorMessage: _error,
+          TickerMode(
+            enabled: _step == 1,
+            child: AboutYouScreen(
+              onBack: _back,
+              onBuildPlan: _build,
+              isLoading: _loading,
+              errorMessage: _error,
+            ),
           ),
-          _result == null ? const SizedBox.shrink() : _ready(_result!),
+          TickerMode(
+            enabled: _step == 2,
+            child: _result == null
+                ? const SizedBox.shrink()
+                : _ready(_result!),
+          ),
         ],
       ),
     );

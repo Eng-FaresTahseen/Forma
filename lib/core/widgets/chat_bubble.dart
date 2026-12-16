@@ -11,7 +11,7 @@ import 'forma_ui.dart';
 double chatBubbleMaxWidth(BuildContext context) =>
     math.min(MediaQuery.of(context).size.width * 0.75, 520.0);
 
-/// THE chat bubble. The AI Coach and the Support chats both use it, so every
+/// THE chat bubble. Shafeq and the Support chats both use it, so every
 /// conversation in the app looks the same:
 ///   * mine   -> green, right, dark text
 ///   * theirs -> dark surface, left, light text

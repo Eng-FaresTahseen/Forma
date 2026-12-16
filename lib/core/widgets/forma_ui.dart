@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'forma_ribbon_background.dart';
+import 'shafeq_avatar.dart';
 
 TextStyle formaText(
   double size,
@@ -21,23 +23,36 @@ TextStyle formaText(
 class FormaScaffold extends StatelessWidget {
   final Widget body;
   final Widget? bottom;
-  const FormaScaffold({super.key, required this.body, this.bottom});
+
+  /// Strength of the animated ribbons. Null keeps the quiet static backdrop.
+  final double? ribbons;
+  const FormaScaffold({
+    super.key,
+    required this.body,
+    this.bottom,
+    this.ribbons,
+  });
 
   @override
   Widget build(BuildContext context) {
     // Background color comes from AppTheme (scaffoldBackgroundColor).
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppTheme.screenGradient),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(child: body),
-              ?bottom,
-            ],
-          ),
-        ),
+    final content = SafeArea(
+      child: Column(
+        children: [
+          Expanded(child: body),
+          ?bottom,
+        ],
       ),
+    );
+    return Scaffold(
+      body: ribbons == null
+          ? DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: AppTheme.screenGradient,
+              ),
+              child: SizedBox.expand(child: content),
+            )
+          : FormaRibbonBackground(intensity: ribbons!, child: content),
     );
   }
 }
@@ -67,6 +82,13 @@ class FormaPanel extends StatelessWidget {
         gradient: highlighted
             ? AppTheme.panelHighlightGradient
             : AppTheme.panelGradient,
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadow,
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
       child: child,
     );
@@ -111,19 +133,23 @@ class FormaPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final disabled = onTap == null && !loading;
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.primaryGlow,
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
+        boxShadow: [
+          if (!disabled)
+            const BoxShadow(
+              color: AppColors.primaryGlow,
+              blurRadius: 20,
+              offset: Offset(0, 6),
+            ),
         ],
       ),
       child: Material(
-        color: AppColors.primary,
+        color: disabled
+            ? AppColors.primary.withValues(alpha: 0.45)
+            : AppColors.primary,
         borderRadius: BorderRadius.circular(30),
         child: InkWell(
           borderRadius: BorderRadius.circular(30),
@@ -206,7 +232,7 @@ class FormaProgressBar extends StatelessWidget {
   }
 }
 
-/// Bottom navigation: Home, Workouts, AI Chat, Progress, More.
+/// Bottom navigation: Home, Workouts, Shafeq (the coach chat), Progress, More.
 /// A flat bar with a top border and a green underline under the active item.
 class FormaBottomNav extends StatelessWidget {
   final int currentIndex;
@@ -222,7 +248,7 @@ class FormaBottomNav extends StatelessWidget {
   static const _items = [
     (Icons.home_rounded, 'Home'),
     (Icons.fitness_center, 'Workouts'),
-    (Icons.auto_awesome_rounded, 'AI Chat'),
+    (Icons.auto_awesome_rounded, 'Shafeq'),
     (Icons.bar_chart_rounded, 'Progress'),
     (Icons.more_horiz_rounded, 'More'),
   ];
@@ -247,7 +273,29 @@ class FormaBottomNav extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(_items[i].$1, color: color, size: 28),
+                    if (i == coachIndex)
+                      Container(
+                        decoration: selected
+                            ? const BoxDecoration(
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primaryGlow,
+                                    blurRadius: 8,
+                                  ),
+                                ],
+                              )
+                            : null,
+                        child: ShafeqAvatar(
+                          size: 28,
+                          borderWidth: selected ? 2 : 1,
+                          borderColor: selected
+                              ? AppColors.primary
+                              : AppColors.textMuted,
+                        ),
+                      )
+                    else
+                      Icon(_items[i].$1, color: color, size: 28),
                     const SizedBox(height: 4),
                     Text(
                       _items[i].$2,
@@ -411,6 +459,7 @@ class FormaTextField extends StatefulWidget {
 
 class _FormaTextFieldState extends State<FormaTextField> {
   late bool _hidden = widget.obscureText;
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
@@ -423,14 +472,25 @@ class _FormaTextFieldState extends State<FormaTextField> {
           style: formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2),
         ),
         const SizedBox(height: 10),
-        Container(
+        Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: (focused) => setState(() => _focused = focused),
+          child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 160),
           height: 56,
           padding: const EdgeInsets.only(left: 20, right: 8),
           decoration: BoxDecoration(
             gradient: AppTheme.panelGradient,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: hasError ? AppColors.danger : AppColors.border,
+              color: hasError
+                  ? AppColors.danger
+                  : _focused
+                  ? AppColors.primary
+                  : AppColors.border,
             ),
           ),
           alignment: Alignment.center,
@@ -475,6 +535,7 @@ class _FormaTextFieldState extends State<FormaTextField> {
                   ),
                 ),
             ],
+          ),
           ),
         ),
         if (hasError) ...[
@@ -581,7 +642,13 @@ class FormaPageTitle extends StatelessWidget {
         text,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: formaText(36, FontWeight.w800, AppColors.textPrimary, ls: -0.5),
+        style: formaText(
+          34,
+          FontWeight.w800,
+          AppColors.textPrimary,
+          ls: -0.6,
+          h: 1.15,
+        ),
       ),
       if (subtitle != null) ...[
         const SizedBox(height: 4),
@@ -724,12 +791,10 @@ class FormaMenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: onTap,
-        child: FormaPanel(
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        FormaPanel(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: Row(
             children: [
@@ -778,7 +843,16 @@ class FormaMenuTile extends StatelessWidget {
             ],
           ),
         ),
-      ),
+        Positioned.fill(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24),
+              onTap: onTap,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

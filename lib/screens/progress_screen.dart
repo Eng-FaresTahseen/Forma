@@ -7,6 +7,7 @@ import '../core/theme/app_colors.dart';
 import '../core/utils/progress_insights.dart';
 import '../core/widgets/forma_ui.dart';
 import '../core/widgets/insight_row.dart';
+import '../core/widgets/shafeq_avatar.dart';
 import '../models/progress_models.dart';
 
 /// Progress tab. Everything shown is calculated from [data]; the insight
@@ -199,14 +200,10 @@ class _InsightsPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.auto_awesome,
-                color: AppColors.primary,
-                size: 20,
-              ),
+              const ShafeqAvatar(size: 26),
               const SizedBox(width: 8),
               Text(
-                'Coach insights',
+                'Shafeq\'s insights',
                 style: formaText(19, FontWeight.w800, AppColors.primary),
               ),
             ],
@@ -234,7 +231,7 @@ class _InsightsPanel extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Ask your coach about this',
+                    'Ask Shafeq about this',
                     style: formaText(15, FontWeight.w800, AppColors.primary),
                   ),
                   const SizedBox(width: 6),

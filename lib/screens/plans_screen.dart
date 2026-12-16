@@ -15,7 +15,7 @@ import '../state/subscription_controller.dart';
 
 /// "Plans and usage": which plan you are on, the Free vs Premium comparison,
 /// today's AI allowance (numbers straight from the server) and the way to ask
-/// the team for Premium. Links on to the AI Coach, the FAQ and support.
+/// the team for Premium. Links on to Shafeq, the FAQ and support.
 class PlansScreen extends StatefulWidget {
   final SubscriptionController subscription;
   final CoachController coach;
@@ -122,7 +122,7 @@ class _PlansScreenState extends State<PlansScreen> {
                         if (widget.onOpenCoach != null) ...[
                           FormaMenuTile(
                             icon: Icons.auto_awesome_rounded,
-                            title: 'AI Coach',
+                            title: 'Shafeq',
                             subtitle: 'Ask your coach',
                             onTap: widget.onOpenCoach,
                           ),
@@ -238,8 +238,8 @@ class _UsagePanel extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             u.resetsAt == null
-                ? 'Resets daily. Coach chat and meal estimates share it.'
-                : 'Resets at ${formatClock(u.resetsAt!)}. Coach chat and meal estimates share it.',
+                ? 'Resets daily. Shafeq and meal estimates share it.'
+                : 'Resets at ${formatClock(u.resetsAt!)}. Shafeq and meal estimates share it.',
             style: formaText(13, FontWeight.w400, AppColors.textMuted, h: 1.35),
           ),
           if (u.exhausted && onOpenAiKey != null) ...[
@@ -291,11 +291,11 @@ class _CompareTable extends StatelessWidget {
 
   // (feature, Free, Premium): bool = tick / dash, String = shown as text.
   static const List<(String, Object, Object)> _rows = [
-    ('AI Coach chat', true, true),
+    ('Chat with Shafeq', true, true),
     ('Workout and nutrition plans', true, true),
     ('Tracking and progress', true, true),
     ('Meal photos in Add food', false, true),
-    ('Meal photos in the AI Coach', false, true),
+    ('Meal photos with Shafeq', false, true),
     ('Daily AI allowance', 'Standard', 'Bigger'),
   ];
 

@@ -5,10 +5,12 @@ import '../core/utils/photo_picker.dart';
 import '../core/widgets/ai_cards.dart';
 import '../core/widgets/chat_bubble.dart';
 import '../core/widgets/forma_ui.dart';
+import '../core/widgets/shafeq_avatar.dart';
 import '../models/coach_models.dart';
 import '../state/coach_controller.dart';
 
-/// AI Chat tab. All state (messages, waiting, errors, saved history) lives in
+/// Shafeq tab (the chat with Forma's personal fitness coach). All state
+/// (messages, waiting, errors, saved history) lives in
 /// [CoachController]; this screen only draws it and forwards taps.
 class CoachScreen extends StatefulWidget {
   final CoachController controller;
@@ -207,6 +209,7 @@ class _CoachScreenState extends State<CoachScreen> {
     final maxBubble = chatBubbleMaxWidth(context);
 
     return FormaScaffold(
+      ribbons: 0.45,
       bottom: keyboardOpen
           ? null
           : FormaBottomNav(
@@ -225,30 +228,14 @@ class _CoachScreenState extends State<CoachScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
                 child: Row(
                   children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'AI',
-                        style: formaText(
-                          17,
-                          FontWeight.w800,
-                          AppColors.onPrimary,
-                        ),
-                      ),
-                    ),
+                    const ShafeqAvatar(size: 52, glow: true),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Forma Coach',
+                            'Shafeq',
                             style: formaText(
                               20,
                               FontWeight.w800,
@@ -256,7 +243,9 @@ class _CoachScreenState extends State<CoachScreen> {
                             ),
                           ),
                           Text(
-                            c.available ? 'Online' : 'Not available right now',
+                            c.available
+                                ? 'Forma fitness coach'
+                                : 'Not available right now',
                             style: formaText(
                               14,
                               FontWeight.w400,
@@ -372,7 +361,7 @@ class _CoachScreenState extends State<CoachScreen> {
                   itemBuilder: (context, i) {
                     if (i == msgs.length) {
                       return const FormaChatBubble(
-                        text: 'Typing...',
+                        text: 'Shafeq is typing...',
                         isUser: false,
                         maxWidth: 200,
                       );
@@ -555,7 +544,7 @@ class _CoachScreenState extends State<CoachScreen> {
                           decoration: InputDecoration(
                             hintText: _photo != null
                                 ? 'Add a note (optional)...'
-                                : 'Ask your coach...',
+                                : 'Ask Shafeq...',
                             hintStyle: formaText(
                               16,
                               FontWeight.w400,

@@ -14,7 +14,7 @@ enum SupportCategory {
   subscription('SUBSCRIPTION', 'Plan'),
   workout('WORKOUT', 'Workouts'),
   nutrition('NUTRITION', 'Meals'),
-  aiCoach('AI_COACH', 'AI Coach'),
+  aiCoach('AI_COACH', 'Shafeq'),
   bugReport('BUG_REPORT', 'Bug'),
   other('OTHER', 'Other');
 

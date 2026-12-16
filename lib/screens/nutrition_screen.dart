@@ -337,7 +337,7 @@ class NutritionScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'AI COACH',
+                            'SHAFEQ',
                             style: formaText(
                               12,
                               FontWeight.w700,

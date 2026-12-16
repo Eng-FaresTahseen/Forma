@@ -42,7 +42,7 @@ class CoachRepository {
             // The AI can take a while (queue + provider).
             receiveTimeout: const Duration(seconds: 60),
           )
-          .onlineOnly('The AI coach'),
+          .onlineOnly('Shafeq'),
     );
     return CoachReply(
       asString(j['reply'], 'Sorry, I have no answer right now.'),

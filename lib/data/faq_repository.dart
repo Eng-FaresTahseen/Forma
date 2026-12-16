@@ -37,7 +37,7 @@ class FaqRepository {
     'SUBSCRIPTION' => 'Plans',
     'WORKOUT' => 'Workouts',
     'NUTRITION' => 'Meals',
-    'AI_COACH' => 'AI Coach',
+    'AI_COACH' => 'Shafeq',
     'PRIVACY' => 'Privacy',
     _ => 'Other',
   };

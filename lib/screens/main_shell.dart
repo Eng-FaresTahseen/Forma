@@ -59,7 +59,7 @@ import 'workout_complete_screen.dart';
 import 'workout_screen.dart';
 
 /// The 5 bottom-bar tabs (same order as [FormaBottomNav]):
-/// 0 Home, 1 Workouts, 2 AI Chat, 3 Progress, 4 More.
+/// 0 Home, 1 Workouts, 2 Shafeq, 3 Progress, 4 More.
 /// Profile, Nutrition and Gym Crew open from More (or Home) as pages.
 ///
 /// The shell owns one controller per feature. They live exactly as long as
@@ -430,7 +430,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   // ── Premium ─────────────────────────────────────────────────────────
   /// True when the user is Premium. A Free user sees the subscription popup
   /// (price in pounds) and gets true only if they subscribe. Used by the
-  /// image icon in Add food and in the AI Coach.
+  /// image icon in Add food and in Shafeq's chat.
   Future<bool> _requirePremium() =>
       showPremiumSheet(context, _subscription, proRequests: _proRequests);
 
@@ -441,7 +441,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       builder: (c) => AlertDialog(
         title: const Text('Switch back to Free?'),
         content: const Text(
-          'You will lose meal photos in Add food and the AI Coach. '
+          'You will lose meal photos in Add food and with Shafeq. '
           'You can upgrade again at any time.',
         ),
         actions: [
@@ -984,7 +984,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
     return IndexedStack(
       index: _index,
-      children: [for (final t in tabs) ScaffoldMessenger(child: t)],
+      children: [
+        for (final (i, t) in tabs.indexed)
+          TickerMode(enabled: i == _index, child: ScaffoldMessenger(child: t)),
+      ],
     );
   }
 }

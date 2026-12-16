@@ -11,11 +11,12 @@ class WelcomeScreen extends StatelessWidget {
 
   const WelcomeScreen({super.key, this.onGetStarted, this.onLogin});
 
-  static const _features = ['AI Coach', 'Nutrition', 'Groups', 'Works offline'];
+  static const _features = ['Shafeq', 'Nutrition', 'Groups', 'Works offline'];
 
   @override
   Widget build(BuildContext context) {
     return FormaScaffold(
+      ribbons: 1,
       body: LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),

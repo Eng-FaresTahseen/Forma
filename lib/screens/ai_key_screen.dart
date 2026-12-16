@@ -122,7 +122,7 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
       builder: (c) => AlertDialog(
         title: const Text('Remove your key?'),
         content: const Text(
-          'The coach and meal estimates will use the shared key again, with '
+          'Shafeq and meal estimates will use the shared key again, with '
           'the daily limit. Your key is deleted from our server.',
         ),
         actions: [
@@ -225,7 +225,7 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
                     s.hasOwnKey
                         ? 'The app\'s daily AI limit does not apply to you. '
                               'Google\'s own limits on your key do. If Google says '
-                              'your key is out of quota, the coach tells you how '
+                              'your key is out of quota, Shafeq tells you how '
                               'long to wait.'
                         : 'Everyone on the shared key has a daily AI allowance. '
                               'If you want no daily limit from the app, add your own '

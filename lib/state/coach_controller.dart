@@ -51,8 +51,8 @@ class CoachController extends ChangeNotifier {
   bool get canRetry => _lastFailed != null && !_waiting;
 
   ChatMessage _greeting() => ChatMessage(
-    'Hi $_firstName! I am your Forma coach. Ask me about your workout, '
-    'meals or progress.',
+    'Hi $_firstName! I am Shafeq, your personal fitness coach in Forma. '
+    'Ask me about your workout, meals or progress.',
     isUser: false,
   );
 

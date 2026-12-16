@@ -13,29 +13,29 @@ class FaqItem {
 /// here: "Plans and usage" shows the real ones.
 final List<FaqItem> kFaqItems = [
   const FaqItem(
-    'AI Coach',
-    'What can the AI Coach do?',
-    'Ask about your workouts, meals and progress. The coach reads your profile, plan, targets, recent workouts, meals and weight to answer. It gives general guidance, not medical advice.',
+    'Shafeq',
+    'What can Shafeq do?',
+    "Ask about your workouts, meals and progress. Shafeq, Forma's personal fitness coach, reads your profile, plan, targets, recent workouts, meals and weight to answer. It gives general guidance, not medical advice.",
   ),
   const FaqItem(
-    'AI Coach',
+    'Shafeq',
     'What does "Safety check applied" mean?',
     'Every message and answer goes through a safety check on our server. Sensitive topics get a fixed, careful answer, and advice that would be unsafe (for example very low calories or very fast weight loss) is corrected before you see it.',
   ),
   const FaqItem(
-    'AI Coach',
+    'Shafeq',
     'What is the daily AI allowance?',
-    'The coach chat and meal estimates share a daily allowance per person. Open Plans and usage to see how much is left and when it resets. When it is used up, the coach pauses until the reset.',
+    'Shafeq and meal estimates share a daily allowance per person. Open Plans and usage to see how much is left and when it resets. When it is used up, Shafeq pauses until the reset.',
   ),
   const FaqItem(
-    'AI Coach',
+    'Shafeq',
     'I reached my daily limit. What can I do?',
-    'Wait for the reset time shown in the coach, upgrade to ${PlanLabels.paid} for a bigger allowance, or add your own Gemini key if your account offers that option.',
+    "Wait for the reset time shown in Shafeq's chat, upgrade to ${PlanLabels.paid} for a bigger allowance, or add your own Gemini key if your account offers that option.",
   ),
   FaqItem(
     'Plans',
     'What is the difference between ${PlanLabels.free} and ${PlanLabels.paid}?',
-    '${PlanLabels.free} includes the AI Coach chat, workout and nutrition plans, tracking and progress. ${PlanLabels.paid} adds meal photos in Add food and in the AI Coach, and a bigger daily AI allowance. Plans and usage shows the full comparison.',
+    '${PlanLabels.free} includes chatting with Shafeq, workout and nutrition plans, tracking and progress. ${PlanLabels.paid} adds meal photos in Add food and with Shafeq, and a bigger daily AI allowance. Plans and usage shows the full comparison.',
   ),
   FaqItem(
     'Plans',
@@ -50,7 +50,7 @@ final List<FaqItem> kFaqItems = [
   FaqItem(
     'Meals',
     'How do I estimate calories from a photo?',
-    '${PlanLabels.paid} only. In Add food, or in the AI Coach, tap the photo icon, take a picture or choose one from your gallery, and check the result before adding it. Photos are sent to our server for analysis and are not saved in the app.',
+    "${PlanLabels.paid} only. In Add food, or in Shafeq's chat, tap the photo icon, take a picture or choose one from your gallery, and check the result before adding it. Photos are sent to our server for analysis and are not saved in the app.",
   ),
   const FaqItem(
     'Meals',
@@ -60,7 +60,7 @@ final List<FaqItem> kFaqItems = [
   const FaqItem(
     'Using Forma',
     'Does Forma work offline?',
-    'Workouts, meals and weight are saved on your phone and sent to the server when you are back online. The AI Coach, meal estimates, support and updates need an internet connection.',
+    'Workouts, meals and weight are saved on your phone and sent to the server when you are back online. Shafeq, meal estimates, support and updates need an internet connection.',
   ),
   const FaqItem(
     'Using Forma',

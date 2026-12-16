@@ -22,16 +22,23 @@ class AppColors {
   static const Color primaryBorder = Color(0x59BEF64A);
 
   // ── Surfaces ──────────────────────────────────────────────────
-  static const Color surfaceHigh = Color(0xFF222529);
+  static const Color surfaceHigh = Color(0xFF25232C);
 
   // ── Glows and gradient stops ──────────────────────────────────
   static const Color primaryGlow = Color(0x40BEF64A);
   static const Color primaryGlowStrong = Color(0x66BEF64A);
   static const Color backgroundGlow = Color(0xFF2A3318);
-  static const Color panelTop = Color(0xFF1C1E21);
-  static const Color panelBottom = Color(0xFF131416);
+  static const Color panelTop = Color(0xEB1F1D25);
+  static const Color panelBottom = Color(0xEB17161B);
   static const Color highlightTop = Color(0xFF2B3416);
   static const Color highlightBottom = Color(0xFF14170F);
+
+  static const Color shadow = Color(0x40000000);
+
+  // ── Ribbon background ─────────────────────────────────────────
+  static const Color emeraldDeep = Color(0xFF06291C);
+  static const Color emerald = Color(0xFF0FA968);
+  static const Color limeLight = Color(0xFFEBFFC2);
 
   static const Color water = Color(0xFF4FC3F7);
 

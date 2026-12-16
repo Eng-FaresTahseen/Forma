@@ -81,10 +81,10 @@ class PlanPanel extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             premium
-                ? 'Meal photos in Add food and the AI Coach, and a bigger '
+                ? 'Meal photos in Add food and with Shafeq, and a bigger '
                       'daily AI allowance.'
                 : 'Upgrade to estimate calories from a photo of your meal, '
-                      'in Add food and in the AI Coach.',
+                      'in Add food and with Shafeq.',
             style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.35),
           ),
           if (premium) ...[

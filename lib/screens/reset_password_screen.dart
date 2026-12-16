@@ -101,6 +101,7 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final canResend =
         _cooldown == 0 && !widget.isResending && !widget.isLoading;
     return FormaScaffold(
+      ribbons: 0.7,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,

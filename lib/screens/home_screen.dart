@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/reminders.dart';
 import '../core/widgets/forma_ui.dart';
+import '../core/widgets/shafeq_avatar.dart';
 import '../models/nutrition_models.dart';
 import '../models/user_model.dart';
 import 'add_food_sheet.dart';
@@ -196,6 +197,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return FormaScaffold(
+      ribbons: 0.6,
       bottom: FormaBottomNav(
         currentIndex: widget.navIndex,
         onTap: widget.onNavTap,
@@ -639,14 +641,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(
-                            Icons.auto_awesome,
-                            color: AppColors.primary,
-                            size: 22,
-                          ),
-                          const SizedBox(width: 8),
                           Text(
-                            'AI Coach',
+                            'Shafeq',
                             style: formaText(
                               19,
                               FontWeight.w800,
@@ -664,7 +660,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Chat with your coach',
+                              'Chat with Shafeq',
                               style: formaText(
                                 15,
                                 FontWeight.w800,
@@ -684,19 +680,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primaryGlow,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.smart_toy_rounded,
-                    color: AppColors.primary,
-                    size: 34,
-                  ),
-                ),
+                const ShafeqAvatar(size: 64, glow: true, borderWidth: 2),
               ],
             ),
           ),

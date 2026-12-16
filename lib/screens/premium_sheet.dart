@@ -9,7 +9,7 @@ import '../state/subscription_controller.dart';
 import 'plans_screen.dart';
 
 /// The "Go Premium" popup. Shown when a Free user taps the photo icon in Add
-/// food or in the AI Coach (and from the Upgrade buttons).
+/// food or with Shafeq (and from the Upgrade buttons).
 ///
 /// Returns true when the user is Premium afterwards (they subscribed, redeemed
 /// a code, or already were), so the caller can carry on with what they were
@@ -148,7 +148,7 @@ class _PremiumSheetState extends State<_PremiumSheet> {
               ),
               const _Benefit(
                 icon: Icons.chat_bubble_rounded,
-                text: 'Send meal photos to your AI Coach',
+                text: 'Send meal photos to Shafeq',
               ),
               const _Benefit(
                 icon: Icons.bolt_rounded,

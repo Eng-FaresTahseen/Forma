@@ -10,7 +10,7 @@ import '../state/support_controller.dart';
 
 /// One support conversation. Used by the user ("Contact support") AND by the
 /// administrator (inbox): [SupportThreadController.isAdminView] decides which
-/// side is "mine". Bubbles are the same widget as in the AI Coach.
+/// side is "mine". Bubbles are the same widget as in Shafeq's chat.
 class SupportChatScreen extends StatefulWidget {
   final SupportThreadController thread;
   final VoidCallback? onBack;
