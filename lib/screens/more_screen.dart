@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../core/widgets/background_motion.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/user_model.dart';
 
@@ -170,6 +171,8 @@ class MoreScreen extends StatelessWidget {
             title: 'Units and language',
             onTap: onUnitsAndLanguage,
           ),
+          const SizedBox(height: 12),
+          const _BackgroundAnimationTile(),
           const SizedBox(height: 22),
 
           Material(
@@ -195,6 +198,45 @@ class MoreScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
+      ),
+    );
+  }
+}
+
+/// Settings switch: flowing background animation on every page, on or off.
+class _BackgroundAnimationTile extends StatelessWidget {
+  const _BackgroundAnimationTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: BackgroundMotion.enabled,
+      builder: (context, on, _) => Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        child: SwitchListTile(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          activeThumbColor: AppColors.primary,
+          secondary: const Icon(
+            Icons.waves_rounded,
+            color: AppColors.primary,
+          ),
+          title: Text(
+            'Background animation',
+            style: formaText(16, FontWeight.w700, AppColors.textPrimary),
+          ),
+          subtitle: Text(
+            on ? 'On: flowing ribbons on every page' : 'Off: plain background',
+            style: formaText(13, FontWeight.w400, AppColors.textMuted),
+          ),
+          value: on,
+          onChanged: (v) => BackgroundMotion.set(v),
+        ),
       ),
     );
   }

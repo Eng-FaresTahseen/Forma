@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'core/network/api_config.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/background_motion.dart';
 import 'screens/auth_flow.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_flow.dart';
@@ -37,6 +38,7 @@ class _FormaAppState extends State<FormaApp> {
   @override
   void initState() {
     super.initState();
+    BackgroundMotion.init(_services.database);
     _services.session.addListener(_onSessionChanged);
     _services.session.boot();
   }

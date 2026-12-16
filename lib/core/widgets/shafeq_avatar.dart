@@ -9,7 +9,7 @@ import '../theme/app_colors.dart';
 /// Round by default, never stretched ([BoxFit.cover] inside a square box),
 /// with a thin lime border and an optional soft lime glow.
 class ShafeqAvatar extends StatelessWidget {
-  static const asset = 'assets/shafeq.png';
+  static const asset = 'assets/icons/shafeq.png';
   static const name = 'Shafeq';
 
   /// Width and height in logical pixels.

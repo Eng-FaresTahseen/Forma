@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Glossy liquid ribbons flowing behind [child].
 ///
@@ -15,10 +16,15 @@ class FormaRibbonBackground extends StatefulWidget {
 
   /// 0 to 1. Lower it on content-heavy screens.
   final double intensity;
+
+  /// False = the quiet static gradient the app had before the ribbons. The
+  /// [child] keeps its state when this flips, so the More switch is instant.
+  final bool animated;
   const FormaRibbonBackground({
     super.key,
     required this.child,
     this.intensity = 1,
+    this.animated = true,
   });
 
   @override
@@ -39,8 +45,18 @@ class _FormaRibbonBackgroundState extends State<FormaRibbonBackground>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(FormaRibbonBackground old) {
+    super.didUpdateWidget(old);
+    _syncTicker();
+  }
+
+  void _syncTicker() {
     _still = MediaQuery.disableAnimationsOf(context);
-    if (_still) {
+    if (_still || !widget.animated) {
       _ticker.stop();
     } else if (!_ticker.isAnimating) {
       _ticker.repeat();
@@ -55,23 +71,28 @@ class _FormaRibbonBackgroundState extends State<FormaRibbonBackground>
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.background,
+    return DecoratedBox(
+      decoration: widget.animated
+          ? const BoxDecoration(color: AppColors.background)
+          : const BoxDecoration(gradient: AppTheme.screenGradient),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          IgnorePointer(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _RibbonPainter(
-                  repaint: _ticker,
-                  clock: _clock,
-                  still: _still,
-                  intensity: widget.intensity,
+          if (widget.animated)
+            IgnorePointer(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _RibbonPainter(
+                    repaint: _ticker,
+                    clock: _clock,
+                    still: _still,
+                    intensity: widget.intensity,
+                  ),
                 ),
               ),
-            ),
-          ),
+            )
+          else
+            const SizedBox.shrink(),
           RepaintBoundary(child: widget.child),
         ],
       ),

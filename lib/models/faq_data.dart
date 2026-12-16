@@ -15,7 +15,7 @@ final List<FaqItem> kFaqItems = [
   const FaqItem(
     'Shafeq',
     'What can Shafeq do?',
-    "Ask about your workouts, meals and progress. Shafeq, Forma's personal fitness coach, reads your profile, plan, targets, recent workouts, meals and weight to answer. It gives general guidance, not medical advice.",
+    'Ask about your workouts, meals and progress. Shafeq, Forma\'s personal fitness coach, reads your profile, plan, targets, recent workouts, meals and weight to answer. It gives general guidance, not medical advice.',
   ),
   const FaqItem(
     'Shafeq',
@@ -30,7 +30,7 @@ final List<FaqItem> kFaqItems = [
   const FaqItem(
     'Shafeq',
     'I reached my daily limit. What can I do?',
-    "Wait for the reset time shown in Shafeq's chat, upgrade to ${PlanLabels.paid} for a bigger allowance, or add your own Gemini key if your account offers that option.",
+    'Wait for the reset time shown in Shafeq\'s chat, upgrade to ${PlanLabels.paid} for a bigger allowance, or add your own Gemini key if your account offers that option.',
   ),
   FaqItem(
     'Plans',
@@ -50,7 +50,7 @@ final List<FaqItem> kFaqItems = [
   FaqItem(
     'Meals',
     'How do I estimate calories from a photo?',
-    "${PlanLabels.paid} only. In Add food, or in Shafeq's chat, tap the photo icon, take a picture or choose one from your gallery, and check the result before adding it. Photos are sent to our server for analysis and are not saved in the app.",
+    '${PlanLabels.paid} only. In Add food, or in Shafeq\'s chat, tap the photo icon, take a picture or choose one from your gallery, and check the result before adding it. Photos are sent to our server for analysis and are not saved in the app.',
   ),
   const FaqItem(
     'Meals',

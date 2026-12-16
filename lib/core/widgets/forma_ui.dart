@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'background_motion.dart';
 import 'forma_ribbon_background.dart';
 import 'shafeq_avatar.dart';
 
@@ -24,8 +25,13 @@ class FormaScaffold extends StatelessWidget {
   final Widget body;
   final Widget? bottom;
 
-  /// Strength of the animated ribbons. Null keeps the quiet static backdrop.
+  /// Strength of the animated ribbons (0 to 1). Null uses [defaultRibbons], so
+  /// every page has the animation. The More > "Background animation" switch
+  /// turns it off everywhere (quiet static backdrop).
   final double? ribbons;
+
+  /// Used by pages that do not choose their own strength.
+  static const defaultRibbons = 0.5;
   const FormaScaffold({
     super.key,
     required this.body,
@@ -45,14 +51,14 @@ class FormaScaffold extends StatelessWidget {
       ),
     );
     return Scaffold(
-      body: ribbons == null
-          ? DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: AppTheme.screenGradient,
-              ),
-              child: SizedBox.expand(child: content),
-            )
-          : FormaRibbonBackground(intensity: ribbons!, child: content),
+      body: ValueListenableBuilder<bool>(
+        valueListenable: BackgroundMotion.enabled,
+        builder: (context, animated, _) => FormaRibbonBackground(
+          intensity: ribbons ?? defaultRibbons,
+          animated: animated,
+          child: content,
+        ),
+      ),
     );
   }
 }
