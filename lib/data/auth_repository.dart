@@ -10,12 +10,37 @@ import '../models/user_model.dart';
 ///   POST signup    {name,email,password}            -> AuthResponse
 ///   POST login     {email,password}                 -> AuthResponse
 ///   POST google    {idToken}                        -> AuthResponse  (Continue with Google)
-///   POST forgot-password {email}                    -> 204 (always, even for unknown emails)
-///   POST reset-password  {email,code,newPassword}   -> 204 (400 = wrong or expired code)
+///   POST verify-email        {email,code}           -> 200 {emailVerified,message}
+///   POST resend-verification {email}                -> 200 {message,resendCooldownSeconds}
+///   POST forgot-password {email}                    -> 200 {message,resendAfterSeconds,expiresInSeconds}
+///   POST reset-password  {email,code,newPassword}   -> 200 (400 = wrong or expired code)
 ///   POST refresh   {refreshToken}                   -> {accessToken,refreshToken}
 ///   POST logout    {refreshToken}                   -> 204
 ///   GET  me                                         -> User
 /// AuthResponse = {user, accessToken, refreshToken}
+
+/// Timings of a password reset code. The defaults apply to older servers that
+/// do not send them.
+class PasswordResetTiming {
+  final int expiresInSeconds;
+  final int resendAfterSeconds;
+  const PasswordResetTiming({
+    this.expiresInSeconds = 900,
+    this.resendAfterSeconds = 60,
+  });
+
+  factory PasswordResetTiming.fromResponse(Object? body) {
+    const d = PasswordResetTiming();
+    if (body is! Map) return d;
+    int read(Object? v, int fallback) =>
+        v is num && v > 0 ? v.toInt() : fallback;
+    return PasswordResetTiming(
+      expiresInSeconds: read(body['expiresInSeconds'], d.expiresInSeconds),
+      resendAfterSeconds: read(body['resendAfterSeconds'], d.resendAfterSeconds),
+    );
+  }
+}
+
 class AuthRepository {
   AuthRepository(this._api, this._tokens, {GoogleAuth? google})
     : _google = google ?? GoogleAuth();
@@ -42,14 +67,39 @@ class AuthRepository {
 
   /// Sends a 6 digit code by email. The server answers the same for unknown
   /// emails, so this never tells whether an account exists.
-  Future<void> requestPasswordReset(String email) async {
-    await _api
+  Future<PasswordResetTiming> requestPasswordReset(String email) async {
+    final body = await _api
         .post(
           ApiConfig.url('auth', 'forgot-password'),
           body: {'email': email.trim()},
           auth: false,
         )
         .onlineOnly('Resetting your password');
+    return PasswordResetTiming.fromResponse(body);
+  }
+
+  /// Throws [ApiException] (400 wrong or expired code, 429 too many tries).
+  Future<void> verifyEmail(String email, String code) async {
+    await _api
+        .post(
+          ApiConfig.url('auth', 'verify-email'),
+          body: {'email': email.trim(), 'code': code.trim()},
+          auth: false,
+        )
+        .onlineOnly('Verifying your email');
+  }
+
+  /// Returns the server's resend cooldown in seconds.
+  Future<int> resendVerification(String email) async {
+    final body = await _api
+        .post(
+          ApiConfig.url('auth', 'resend-verification'),
+          body: {'email': email.trim()},
+          auth: false,
+        )
+        .onlineOnly('Sending a new code');
+    final s = body is Map ? body['resendCooldownSeconds'] : null;
+    return s is num && s >= 0 ? s.toInt() : 60;
   }
 
   /// Throws [ApiException] (400) when the code is wrong or expired.

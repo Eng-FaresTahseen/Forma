@@ -64,6 +64,10 @@ class ApiClient {
   final TokenStorage tokens;
   void Function()? onSessionExpired;
 
+  /// A protected request answered 403 EMAIL_NOT_VERIFIED. The session stays
+  /// valid; the app only has to show the verification screen.
+  void Function()? onEmailNotVerified;
+
   final Dio _dio;
 
   /// No interceptors: used for /auth/refresh so it can never loop.
@@ -204,6 +208,13 @@ class ApiClient {
   Future<void> _onError(DioException e, ErrorInterceptorHandler h) async {
     final req = e.requestOptions;
     final wantsAuth = req.extra['auth'] != false;
+    final data = e.response?.data;
+    if (wantsAuth &&
+        e.response?.statusCode == 403 &&
+        data is Map &&
+        data['code'] == ApiException.emailNotVerified) {
+      onEmailNotVerified?.call();
+    }
     if (e.response?.statusCode != 401 ||
         !wantsAuth ||
         req.extra['retried'] == true) {

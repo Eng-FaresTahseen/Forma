@@ -10,7 +10,13 @@ import '../core/storage/app_database.dart';
 import '../models/user_model.dart';
 
 /// Where the app is in its life: decides which screen the gate shows.
-enum SessionStatus { unknown, unauthenticated, onboarding, authenticated }
+enum SessionStatus {
+  unknown,
+  unauthenticated,
+  verifyEmail,
+  onboarding,
+  authenticated,
+}
 
 class SessionController extends ChangeNotifier {
   SessionController(
@@ -97,7 +103,9 @@ class SessionController extends ChangeNotifier {
     final cached = await _cache.load().timeout(_localTimeout);
     if (cached != null) {
       _set(
-        cached.onboardingCompleted == true
+        !cached.emailVerified
+            ? SessionStatus.verifyEmail
+            : cached.onboardingCompleted == true
             ? SessionStatus.authenticated
             : SessionStatus.onboarding,
         user: cached,
@@ -123,13 +131,21 @@ class SessionController extends ChangeNotifier {
   /// (it calls [expire]).
   Future<void> _confirmInBackground() async {
     try {
-      final fresh = await _auth.me();
       final current = _user;
-      if (current == null || fresh.id != current.id) return;
+      final fresh = await _auth.me();
+      // Ignore a late answer if the session moved on while we waited.
+      if (current == null ||
+          !identical(current, _user) ||
+          fresh.id != current.id) {
+        return;
+      }
       final updated = fresh.copyWith(
         onboardingCompleted:
             fresh.onboardingCompleted ?? current.onboardingCompleted,
       );
+      if (!updated.emailVerified) return await _holdForVerification(updated);
+      // Verified elsewhere (another phone, or before a restart).
+      if (_status == SessionStatus.verifyEmail) return await _enter(updated);
       _user = updated;
       await _cache.save(updated);
       notifyListeners();
@@ -140,20 +156,92 @@ class SessionController extends ChangeNotifier {
     }
   }
 
-  /// Decides between onboarding and the app.
+  /// Decides between email verification, onboarding and the app.
+  ///  * an unverified account waits (no profile calls, tokens are kept);
   ///  * a brand-new account ([isNew]) has no profile yet -> onboarding;
   ///  * if the server said so in the user object, believe it;
   ///  * otherwise ask: GET /api/profile/me answers 404 until onboarding is
   ///    done. (We never assume "done" - that skipped onboarding before.)
   Future<void> _enter(UserModel u, {bool isNew = false}) async {
     var done = isNew ? false : u.onboardingCompleted;
-    done ??= await _hasProfile();
+    if (!u.emailVerified) {
+      return _holdForVerification(u.copyWith(onboardingCompleted: done));
+    }
+    try {
+      done ??= await _hasProfile();
+    } on ApiException catch (e) {
+      if (e.code != ApiException.emailNotVerified) rethrow;
+      return _holdForVerification(u.copyWith(emailVerified: false));
+    }
     final user = u.copyWith(onboardingCompleted: done);
     await _cache.save(user);
     _set(
-      done ? SessionStatus.authenticated : SessionStatus.onboarding,
+      done == true ? SessionStatus.authenticated : SessionStatus.onboarding,
       user: user,
     );
+  }
+
+  Future<void> _holdForVerification(UserModel u) async {
+    await _cache.save(u);
+    _set(SessionStatus.verifyEmail, user: u);
+  }
+
+  /// The API client calls this on 403 EMAIL_NOT_VERIFIED.
+  void requireEmailVerification() {
+    final u = _user;
+    if (u == null || _status == SessionStatus.verifyEmail) return;
+    final held = u.copyWith(emailVerified: false);
+    _cache.save(held);
+    _set(SessionStatus.verifyEmail, user: held);
+  }
+
+  /// Verifies the signed-in user's email, confirms it with GET /auth/me and
+  /// moves on to onboarding or the app. Throws [ApiException] otherwise.
+  Future<void> verifyEmail(String code) async {
+    final u = _user;
+    if (u == null) return;
+
+    ApiException? refused;
+    try {
+      await _auth.verifyEmail(u.email, code);
+    } on ApiException catch (e) {
+      // An already verified account also answers "invalid code" (verified on
+      // another phone, or an earlier try stopped half way): ask the server.
+      if (e.code != 'EMAIL_CODE_INVALID') rethrow;
+      refused = e;
+    }
+
+    try {
+      final fresh = await _auth.me();
+      final current = _user;
+      if (current == null || current.id != u.id || fresh.id != u.id) return;
+      if (!fresh.emailVerified) {
+        throw refused ??
+            const ApiException(
+              'Your email is not confirmed yet. Please try again.',
+            );
+      }
+      await _enter(
+        fresh.copyWith(
+          onboardingCompleted:
+              fresh.onboardingCompleted ?? current.onboardingCompleted,
+        ),
+      );
+    } on ApiException catch (e) {
+      if (refused != null) throw refused;
+      throw ApiException(
+        'Could not finish signing you in. Tap Verify to try again. '
+        '${e.message}',
+        statusCode: e.statusCode,
+        isNetwork: e.isNetwork,
+      );
+    }
+  }
+
+  /// Returns the server's cooldown before the next resend, in seconds.
+  Future<int> resendVerification() async {
+    final u = _user;
+    return u == null ? 0 : _auth.resendVerification(u.email);
   }
 
   Future<bool> _hasProfile() async {
@@ -186,6 +274,14 @@ class SessionController extends ChangeNotifier {
     try {
       u = await _auth.loginWithGoogle();
     } on ApiException catch (e) {
+      if (e.code == 'GOOGLE_ACCOUNT_CONFLICT' || e.statusCode == 409) {
+        throw ApiException(
+          'This email already has a Forma account, so Google was not linked '
+          'to it. Log in with your email and password instead.',
+          statusCode: e.statusCode,
+          code: e.code,
+        );
+      }
       throw _offlineAware(e);
     }
     if (u == null) return false;
@@ -211,7 +307,7 @@ class SessionController extends ChangeNotifier {
 
   /// Forgot password, step 1: email a 6 digit code. Looks the same for
   /// unknown emails (the server never says whether an account exists).
-  Future<void> requestPasswordReset(String email) =>
+  Future<PasswordResetTiming> requestPasswordReset(String email) =>
       _auth.requestPasswordReset(email);
 
   /// Forgot password, step 2: the emailed code plus the new password.

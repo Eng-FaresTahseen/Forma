@@ -12,11 +12,21 @@ class ApiException implements Exception {
   /// True when the server could not be reached at all.
   final bool isNetwork;
 
+  /// The server's stable machine-readable code, e.g. `EMAIL_NOT_VERIFIED`.
+  final String? code;
+
+  /// From the `Retry-After` header (sent with some 429 answers).
+  final int? retryAfterSeconds;
+
+  static const emailNotVerified = 'EMAIL_NOT_VERIFIED';
+
   const ApiException(
     this.message, {
     this.statusCode,
     this.fieldErrors = const {},
     this.isNetwork = false,
+    this.code,
+    this.retryAfterSeconds,
   });
 
   bool get isUnauthorized => statusCode == 401;
@@ -60,7 +70,17 @@ class ApiException implements Exception {
 
     message ??= fallbackMessageFor(code);
 
-    return ApiException(message, statusCode: code, fieldErrors: fields);
+    final serverCode = data is Map ? data['code'] : null;
+
+    return ApiException(
+      message,
+      statusCode: code,
+      fieldErrors: fields,
+      code: serverCode is String ? serverCode : null,
+      retryAfterSeconds: int.tryParse(
+        e.response?.headers.value('retry-after') ?? '',
+      ),
+    );
   }
 }
 

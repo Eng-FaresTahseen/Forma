@@ -20,6 +20,7 @@ typedef DroppedListener = void Function(OutboxOp op, ApiException error);
 /// Rules for each op result:
 ///   success                                  remove it, continue
 ///   no network / 5xx / 429 / 401 / bug       keep it, stop, retry later
+///   403 EMAIL_NOT_VERIFIED                   keep it, stop, retry later
 ///   4xx the server will never accept         drop it, tell the feature
 ///
 /// One engine exists per signed-in user (the shell creates and disposes it).
@@ -109,7 +110,12 @@ class SyncEngine extends ChangeNotifier {
     } on ApiException catch (e) {
       final code = e.statusCode ?? 0;
       final retryLater =
-          e.isNetwork || code >= 500 || code == 429 || code == 401;
+          e.isNetwork ||
+          code >= 500 ||
+          code == 429 ||
+          code == 401 ||
+          // Accepted once the email is verified: never drop user data.
+          e.code == ApiException.emailNotVerified;
       if (retryLater) {
         _lastError = e.message;
         await _outbox.recordFailure(op.id, e.message);

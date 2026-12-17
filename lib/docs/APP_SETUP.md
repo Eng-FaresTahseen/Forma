@@ -44,7 +44,7 @@ flutter build apk --dart-define=API_BASE_URL=https://api.yourdomain.com
 ```
 Every request goes to `{API_BASE_URL}/api/{feature}/{part}`.
 
-For Continue with Google also pass the Google web client id (same value as the backend's `GOOGLE_CLIENT_ID`):
+For Continue with Google also pass the Google web client id (same value as the backend's `GOOGLE_OAUTH_CLIENT_IDS`):
 
 ```
 flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=1234-abc.apps.googleusercontent.com
@@ -55,7 +55,7 @@ Several defines can be combined in the same command (or in Android Studio's Addi
 
 ```
 lib/
-  main.dart                  gate: splash | auth | onboarding | app
+  main.dart                  gate: splash | auth | verify email | onboarding | app
   core/network/              ApiClient (Dio), JWT refresh, token storage, errors
   core/utils/ core/widgets/  helpers and the shared UI kit (forma_ui.dart)
   core/theme/                colours + theme
@@ -76,7 +76,8 @@ repositories; repositories call `ApiClient`.
   server and a message is shown.
 * Continue with Google sends Google's ID token to `POST /api/auth/google`. A Google user with no profile
   yet goes to onboarding like a new account. Needs internet and the setup in `GOOGLE_SIGN_IN_SETUP.md`.
-* Forgot password: email -> 6 digit code (valid 15 minutes, 5 tries, one email per minute) -> new password.
+* Email verification: new password accounts enter a 6 digit code before onboarding. Google accounts skip it.
+* Forgot password (verified accounts): email -> 6 digit code (lifetime and resend wait come from the server) -> new password.
   Resetting signs the account out on every device; the user then logs in with the new password.
 * Units and language open a "Coming soon" page (not built).
 * Coach chat history lives on the phone only (the app sends the last 10 turns with each question).

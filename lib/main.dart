@@ -8,6 +8,7 @@ import 'screens/auth_flow.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_flow.dart';
 import 'screens/splash_screen.dart';
+import 'screens/verify_email_screen.dart';
 import 'state/app_services.dart';
 import 'state/session_controller.dart';
 
@@ -94,6 +95,11 @@ class _SessionGate extends StatelessWidget {
             );
           case SessionStatus.unauthenticated:
             return AuthFlow(session: session);
+          case SessionStatus.verifyEmail:
+            return VerifyEmailScreen(
+              key: ValueKey('verify-${session.user?.id}'),
+              session: session,
+            );
           case SessionStatus.onboarding:
             return OnboardingFlow(
               key: ValueKey('onboarding-${session.user?.id}'),

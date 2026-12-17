@@ -37,6 +37,7 @@ class AppServices {
       () => tokens.hasSession,
     );
     api.onSessionExpired = session.expire;
+    api.onEmailNotVerified = session.requireEmailVerification;
   }
 
   factory AppServices.create() {

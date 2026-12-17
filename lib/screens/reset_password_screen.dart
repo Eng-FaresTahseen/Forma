@@ -26,6 +26,9 @@ class ResetPasswordScreen extends StatefulWidget {
   /// Counts down from this value when the screen opens or a code is re-sent.
   final int resendSeconds;
 
+  /// How long a new code works, as reported by the server.
+  final int expiresInSeconds;
+
   const ResetPasswordScreen({
     super.key,
     required this.email,
@@ -37,6 +40,7 @@ class ResetPasswordScreen extends StatefulWidget {
     this.errorMessage,
     this.noticeMessage,
     this.resendSeconds = 60,
+    this.expiresInSeconds = 900,
   });
 
   @override
@@ -68,11 +72,18 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   /// Called by the parent after a new code was sent.
-  void restartCooldown() => setState(_startCooldown);
+  void restartCooldown([int? seconds]) =>
+      setState(() => _startCooldown(seconds));
 
-  void _startCooldown() {
+  String get _lifetime {
+    final s = widget.expiresInSeconds;
+    if (s % 60 != 0) return '$s seconds';
+    return s == 60 ? '1 minute' : '${s ~/ 60} minutes';
+  }
+
+  void _startCooldown([int? seconds]) {
     _timer?.cancel();
-    _cooldown = widget.resendSeconds;
+    _cooldown = seconds ?? widget.resendSeconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return t.cancel();
       setState(() {
@@ -131,7 +142,7 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
             const SizedBox(height: 6),
             Text(
               'If ${widget.email} has a Forma account, we sent it a 6 digit '
-              'code. It works for 15 minutes.',
+              'code. It works for $_lifetime.',
               style: formaText(16, FontWeight.w400, AppColors.textMuted),
             ),
             if (widget.noticeMessage != null) ...[

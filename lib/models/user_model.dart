@@ -27,6 +27,11 @@ class UserModel {
   /// (GET /api/profile/me) instead of guessing.
   final bool? onboardingCompleted;
 
+  /// False only when the server said so: such an account must verify its
+  /// email before protected requests work. A missing field (older server or
+  /// older cache) counts as verified; GET /api/auth/me then corrects it.
+  final bool emailVerified;
+
   const UserModel({
     required this.id,
     required this.publicId,
@@ -34,6 +39,7 @@ class UserModel {
     required this.email,
     required this.createdAt,
     this.onboardingCompleted,
+    this.emailVerified = true,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -45,6 +51,7 @@ class UserModel {
     onboardingCompleted: json['onboardingCompleted'] is bool
         ? json['onboardingCompleted'] as bool
         : null,
+    emailVerified: json['emailVerified'] != false,
   );
 
   Map<String, dynamic> toJson() => {
@@ -53,16 +60,22 @@ class UserModel {
     'name': name,
     'email': email,
     'createdAt': createdAt.toUtc().toIso8601String(),
+    'emailVerified': emailVerified,
     if (onboardingCompleted != null) 'onboardingCompleted': onboardingCompleted,
   };
 
-  UserModel copyWith({String? name, bool? onboardingCompleted}) => UserModel(
+  UserModel copyWith({
+    String? name,
+    bool? onboardingCompleted,
+    bool? emailVerified,
+  }) => UserModel(
     id: id,
     publicId: publicId,
     name: name ?? this.name,
     email: email,
     createdAt: createdAt,
     onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+    emailVerified: emailVerified ?? this.emailVerified,
   );
 
   String get firstName {

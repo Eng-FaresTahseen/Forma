@@ -32,14 +32,15 @@ has a different key: add its SHA-1 as another Android client (or another fingerp
 Set the **Web** client id (several ids: separate with commas), then restart the backend:
 
 ```
-GOOGLE_CLIENT_ID=<WEB_CLIENT_ID>
+GOOGLE_OAUTH_CLIENT_IDS=<WEB_CLIENT_ID>
 ```
 
 In `.env` for a local server, or as an environment variable on the host (for example Vercel).
 
 ## 4. App
 
-Run with the same Web client id:
+Run with the same Web client id (one value, two places: backend env `GOOGLE_OAUTH_CLIENT_IDS`,
+Flutter compile-time define `GOOGLE_SERVER_CLIENT_ID`):
 
 ```bash
 flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=<WEB_CLIENT_ID>
@@ -55,8 +56,9 @@ a Google account added in its Settings.
 ## What happens on the server
 
 * Known Google account -> log in.
-* Email already registered with a password -> Google is linked to that account and the user logs in
-  (safe: Google verified the email).
+* Email already registered with a password -> `409 GOOGLE_ACCOUNT_CONFLICT`. Nothing is linked; the user
+  logs in with email and password. Linking would need an authenticated flow.
+* Google accounts are already verified, so they skip email verification.
 * Otherwise -> a new account without a password is created; the app sends the user to onboarding.
 
 ## Troubleshooting
@@ -65,8 +67,8 @@ a Google account added in its Settings.
 |---|---|
 | "not set up in this build" | The app was run without `--dart-define=GOOGLE_SERVER_CLIENT_ID=...` |
 | "not configured correctly for this app" | Android client missing, wrong package name, or wrong SHA-1 |
-| "Google sign-in is not set up on the server yet" (503) | Backend has no `GOOGLE_CLIENT_ID` |
-| "not meant for Forma" (401) | The Web client id in the app differs from the server's `GOOGLE_CLIENT_ID` |
+| "Google sign-in is not available right now" (503) | For example, the backend has no `GOOGLE_OAUTH_CLIENT_IDS` |
+| "Google sign-in failed" (401) | Check that the Web client id in the app is listed in the server's `GOOGLE_OAUTH_CLIENT_IDS` |
 | Sheet closes / "access blocked" | Your Google account is not in **Test users** on the consent screen |
 | Sheet shows no accounts | Emulator image without Google Play, or no Google account on the phone |
 

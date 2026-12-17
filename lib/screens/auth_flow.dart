@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
+import '../data/auth_repository.dart';
 import '../models/user_model.dart';
 import '../state/session_controller.dart';
 import 'create_account_screen.dart';
@@ -199,13 +200,16 @@ class _ForgotPasswordPageState extends State<_ForgotPasswordPage> {
       _error = null;
     });
     try {
-      await widget.session.requestPasswordReset(email);
+      final timing = await widget.session.requestPasswordReset(email);
       if (!mounted) return;
       setState(() => _loading = false);
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              _ResetPasswordPage(session: widget.session, email: email),
+          builder: (_) => _ResetPasswordPage(
+            session: widget.session,
+            email: email,
+            timing: timing,
+          ),
         ),
       );
     } on ApiException catch (e) {
@@ -236,7 +240,12 @@ class _ForgotPasswordPageState extends State<_ForgotPasswordPage> {
 class _ResetPasswordPage extends StatefulWidget {
   final SessionController session;
   final String email;
-  const _ResetPasswordPage({required this.session, required this.email});
+  final PasswordResetTiming timing;
+  const _ResetPasswordPage({
+    required this.session,
+    required this.email,
+    required this.timing,
+  });
 
   @override
   State<_ResetPasswordPage> createState() => _ResetPasswordPageState();
@@ -246,6 +255,7 @@ class _ResetPasswordPageState extends State<_ResetPasswordPage> {
   final _screenKey = GlobalKey<ResetPasswordScreenState>();
   bool _loading = false;
   bool _resending = false;
+  late PasswordResetTiming _timing = widget.timing;
   String? _error;
   String? _notice;
 
@@ -293,13 +303,14 @@ class _ResetPasswordPageState extends State<_ResetPasswordPage> {
       _notice = null;
     });
     try {
-      await widget.session.requestPasswordReset(widget.email);
+      final timing = await widget.session.requestPasswordReset(widget.email);
       if (!mounted) return;
       setState(() {
+        _timing = timing;
         _resending = false;
         _notice = 'We sent a new code. Use the newest email.';
       });
-      _screenKey.currentState?.restartCooldown();
+      _screenKey.currentState?.restartCooldown(timing.resendAfterSeconds);
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {
@@ -315,6 +326,8 @@ class _ResetPasswordPageState extends State<_ResetPasswordPage> {
     return ResetPasswordScreen(
       key: _screenKey,
       email: widget.email,
+      expiresInSeconds: _timing.expiresInSeconds,
+      resendSeconds: _timing.resendAfterSeconds,
       isLoading: _loading,
       isResending: _resending,
       errorMessage: _error,

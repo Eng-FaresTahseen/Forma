@@ -1,7 +1,7 @@
 # Forma API: required endpoints and outputs
 
 Every endpoint is `https://forma-ft.vercel.app/api/{feature}/{part}`.
-JSON in and out. All except the public auth endpoints (signup, login, google, forgot-password, reset-password, refresh, logout) need
+JSON in and out. All except the public auth endpoints (signup, login, google, verify-email, resend-verification, forgot-password, reset-password, refresh, logout) need
 `Authorization: Bearer <accessToken>` (access token 1 hour, refresh token 90 days, rotated).
 
 * Errors: any non-2xx returns `{ "message": "...", "errors": { "field": "..." } }`.
@@ -11,21 +11,27 @@ JSON in and out. All except the public auth endpoints (signup, login, google, fo
   (`BUILD_MUSCLE`, `FULL_GYM`, `BODY_WEIGHT`, ...).
 * "UserDto" = `{ id, publicId, name, email, createdAt }` (never the entity, never `passwordHash`).
 
-## auth  (tables `users`, `refresh_tokens`, `password_reset_codes`)
+## auth  (tables `users`, `refresh_tokens`, `password_reset_challenge`)
 
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
 | `POST /api/auth/signup` | Create account, return tokens | `{name,email,password}` | `201 {user, accessToken, refreshToken}` |
 | `POST /api/auth/login` | Log in | `{email,password}` | `200 {user, accessToken, refreshToken}` |
-| `POST /api/auth/google` | Continue with Google: the server has Google verify the ID token, then logs in, links to an existing account with the same verified email, or creates a password-less account | `{idToken}` | `200 {user, accessToken, refreshToken}` (`503` if the server has no `GOOGLE_CLIENT_ID`, `401` if Google rejects the token) |
-| `POST /api/auth/forgot-password` | Email a 6 digit code. Always `204`, even for unknown emails (no account probing). One email per minute per account | `{email}` | `204` |
-| `POST /api/auth/reset-password` | Set a new password with the emailed code. A code works once, for 15 minutes and 5 tries. Revokes every refresh token of the user | `{email,code,newPassword}` | `204` (`400` wrong/expired code) |
+| `POST /api/auth/google` | Continue with Google: the server verifies the ID token, then logs in the account with that Google identity or creates a password-less, already verified one. **It never links by email** | `{idToken}` | `200 {user, accessToken, refreshToken}`; `401 GOOGLE_TOKEN_INVALID`; `409 GOOGLE_ACCOUNT_CONFLICT` (email belongs to an account not linked to this Google identity); `503 GOOGLE_SIGN_IN_UNAVAILABLE` (e.g. `GOOGLE_OAUTH_CLIENT_IDS` empty) |
+| `POST /api/auth/verify-email` | Confirm the emailed 6 digit code (15 minutes, 5 tries, by default) | `{email,code}` | `200 {emailVerified,message}`; `400 EMAIL_CODE_INVALID` (also for an already verified account) / `EMAIL_CODE_EXPIRED`; `429 EMAIL_CODE_ATTEMPTS_EXCEEDED` |
+| `POST /api/auth/resend-verification` | Send a new code. Same `200` for unknown or verified emails | `{email}` | `200 {message,resendCooldownSeconds}`; `429 EMAIL_RESEND_COOLDOWN` / `EMAIL_RESEND_LIMIT` (with `Retry-After`); `503 EMAIL_SEND_FAILED` |
+| `POST /api/auth/forgot-password` | Email a 6 digit code to a **verified** account. Same answer for any email | `{email}` | `200 {message,resendAfterSeconds,expiresInSeconds,resendCooldownSeconds}` (the last is a deprecated alias) |
+| `POST /api/auth/reset-password` | Set a new password with the emailed code. A code works once. Revokes every refresh token of the user | `{email,code,newPassword}` | `200 {passwordReset,message}`; `400 PASSWORD_RESET_CODE_INVALID` |
 | `POST /api/auth/refresh` | Swap a refresh token for a new pair (old one is revoked) | `{refreshToken}` | `{accessToken, refreshToken}` |
 | `POST /api/auth/logout` | Revoke the refresh token | `{refreshToken}` | `204` |
-| `GET /api/auth/me` | Current user | none | `UserDto` |
+| `GET /api/auth/me` | Current user (works before verification) | none | `200 {id,publicId,name,email,createdAt,emailVerified}` |
 
 `409` when the email exists. Store only `SHA-256(refreshToken)` in `refresh_tokens.tokenHash`.
-Tables added: `users.google_subject` (nullable, unique) and `password_reset_codes` (only an HMAC of the code is stored).
+Tables added: `users.google_subject` (nullable, unique), `password_reset_challenge` and the email verification table (only an HMAC of each code is stored).
+
+**Email verification.** New password accounts start with `emailVerified=false`. Until verified, protected requests answer `403 {code:"EMAIL_NOT_VERIFIED"}`; `/api/auth/*` above (including `me`) still works. The app keeps the tokens, shows the verification screen and keeps queued offline changes.
+
+The public auth endpoints are also rate limited per client address (`429` with `Retry-After`).
 
 ## profile  (table `profiles`)  — decides if onboarding is shown
 
