@@ -1,8 +1,10 @@
-import '../core/l10n/app_locale.dart';
+
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/photo_picker.dart';
+import '../core/utils/text_direction_utils.dart';
 import '../core/widgets/ai_cards.dart';
 import '../core/widgets/chat_bubble.dart';
 import '../core/widgets/forma_ui.dart';
@@ -18,16 +20,13 @@ class CoachScreen extends StatefulWidget {
   final ValueChanged<int>? onNavTap;
   final int navIndex;
 
-  /// Opens More > AI key (shown when the daily limit is reached).
-  final VoidCallback? onOpenAiKey;
+  /// Tapped image icon: returns true when the user has paid access
+  /// (Pro or Max); a Free user sees the subscription popup first.
+  /// Null hides the photo button.
+  final Future<bool> Function()? onRequirePro;
 
-  /// Tapped image icon: returns true when the user is Premium (or just became
-  /// Premium); a Free user sees the subscription popup first. Null hides the
-  /// photo button.
-  final Future<bool> Function()? onRequirePremium;
-
-  /// Free users see a lock on the photo button; Premium users do not.
-  final bool isPremium;
+  /// True for Pro and Max. Free users see a lock on the photo button.
+  final bool hasPaidAccess;
 
   /// Navigation to Plans and usage, the FAQ and Contact support.
   final VoidCallback? onOpenPlans;
@@ -40,9 +39,8 @@ class CoachScreen extends StatefulWidget {
   const CoachScreen({
     super.key,
     required this.controller,
-    this.onOpenAiKey,
-    this.onRequirePremium,
-    this.isPremium = true,
+    this.onRequirePro,
+    this.hasPaidAccess = true,
     this.onOpenPlans,
     this.onOpenFaq,
     this.onOpenSupport,
@@ -61,6 +59,7 @@ class _CoachScreenState extends State<CoachScreen> {
 
   int _shown = 0;
   MealPhoto? _photo;
+  bool _composerRtl = false;
 
   /// (chip label, the request, response type): the AI answers with a card.
   static const _planPrompts = [
@@ -152,8 +151,26 @@ class _CoachScreenState extends State<CoachScreen> {
 
     if (text.isEmpty && photo == null) return;
 
+    final c = widget.controller;
+
+    if (photo != null && c.photoBlocked) return;
+
+    if (photo == null) {
+      final locked = switch (responseType?.toUpperCase()) {
+        'WORKOUT_PLAN' => c.workoutPlanBlocked,
+        'NUTRITION_PLAN' => c.nutritionPlanBlocked,
+        _ => c.chatBlocked,
+      };
+
+      if (locked) return;
+    }
+
     _text.clear();
-    setState(() => _photo = null);
+
+    setState(() {
+      _photo = null;
+      _composerRtl = false;
+    });
 
     widget.controller.send(
       text,
@@ -162,15 +179,43 @@ class _CoachScreenState extends State<CoachScreen> {
     );
   }
 
-  /// The image icon: Free users get the subscription popup, Premium users
-  /// pick a photo that waits above the text box until they tap send.
+  /// Free users see the existing upgrade flow. Paid users are checked against
+  /// FOOD_IMAGE entitlement and the separate daily photo-analysis allowance.
   Future<void> _pickPhoto() async {
-    final gate = widget.onRequirePremium;
+    final gate = widget.onRequirePro;
     final c = widget.controller;
 
-    if (gate == null || c.waiting || c.blocked) return;
+    if (gate == null || c.waiting) return;
 
-    if (!await gate() || !mounted) return;
+    if (!widget.hasPaidAccess && !await gate()) return;
+    if (!mounted) return;
+
+    await c.refreshUsage();
+    final photoUsage = await c.refreshPhotoUsage();
+
+    if (!mounted) return;
+
+    if (!c.canAnalyzeFoodImage) {
+      final message = !c.canUseFoodImage
+          ? 'Meal photo analysis is not enabled for your current plan.'
+          : 'Your monthly AI allowance has been used up.';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+
+      return;
+    }
+
+    if (photoUsage?.exhausted == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("You have used today's meal photo analyses.".tr),
+        ),
+      );
+
+      return;
+    }
 
     final photo = await pickMealPhoto(context);
 
@@ -244,13 +289,19 @@ class _CoachScreenState extends State<CoachScreen> {
                             ),
                           ),
                           Text(
-                            c.available
-                                ? 'Forma fitness coach'.tr
-                                : 'Not available right now'.tr,
+                            switch (c.availability) {
+                              CoachAvailability.unavailable =>
+                                'Not available right now'.tr,
+                              CoachAvailability.unknown =>
+                                "Can't check the coach right now".tr,
+                              _ => 'Forma fitness coach'.tr,
+                            },
                             style: formaText(
                               14,
                               FontWeight.w400,
-                              c.available
+                              c.availability == null ||
+                                      c.availability ==
+                                          CoachAvailability.available
                                   ? AppColors.textMuted
                                   : AppColors.warning,
                             ),
@@ -259,39 +310,55 @@ class _CoachScreenState extends State<CoachScreen> {
                             GestureDetector(
                               onTap: widget.onOpenPlans,
                               child: Text(
-                                c.usage!.usingOwnKey
-                                    ? 'Using your own Gemini key'.tr
-                                    : c.blocked
-                                    ? l10n('Daily AI limit reached. Resets ${_resetText(c.usage!)}', 'تم بلوغ حد الذكاء الاصطناعي اليومي. يتجدد ${_resetText(c.usage!)}')
-                                    : l10n('Daily AI allowance: ${c.usage!.percentLeft}% left', 'رصيد الذكاء الاصطناعي اليومي: متبقٍ ${c.usage!.percentLeft}%'),
+                                !c.canUseCoach
+                                    ? 'AI chat is not enabled for your plan'.tr
+                                    : c.monthlyChatBlocked
+                                        ? 'Monthly AI allowance reached'.tr
+                                        : c.dailyChatBlocked
+                                            ? l10n(
+                                                'Daily AI limit reached. Resets ${_resetText(c.usage!)}',
+                                                'تم بلوغ حد الذكاء الاصطناعي اليومي. يتجدد ${_resetText(c.usage!)}',
+                                              )
+                                            : l10n(
+                                                'Daily AI allowance: ${c.usage!.percentLeft}% left',
+                                                'رصيد الذكاء الاصطناعي اليومي: متبقٍ ${c.usage!.percentLeft}%',
+                                              ),
                                 style: formaText(
                                   12,
                                   FontWeight.w500,
-                                  c.usage!.low && !c.usage!.usingOwnKey
+                                  c.chatBlocked || c.usage!.low
                                       ? AppColors.warning
                                       : AppColors.textMuted,
                                 ),
                               ),
                             ),
-                          if (c.blocked &&
-                              !widget.isPremium &&
+                          if (c.photoUsage != null)
+                            GestureDetector(
+                              onTap: widget.onOpenPlans,
+                              child: Text(
+                                c.photoBlocked
+                                    ? (!c.canUseFoodImage
+                                        ? 'Meal photos are not enabled for your plan'.tr
+                                        : c.monthlyChatBlocked
+                                            ? 'Monthly AI allowance reached'.tr
+                                            : 'Meal photo limit reached today'.tr)
+                                    : 'Meal photos: ${c.photoUsage!.remaining} left today'.tr,
+                                style: formaText(
+                                  12,
+                                  FontWeight.w500,
+                                  c.photoBlocked
+                                      ? AppColors.warning
+                                      : AppColors.textMuted,
+                                ),
+                              ),
+                            ),
+                          if (c.chatBlocked &&
+                              !widget.hasPaidAccess &&
                               widget.onOpenPlans != null)
                             GestureDetector(
                               onTap: widget.onOpenPlans,
                               child: Text(
                                 'Upgrade for a bigger allowance'.tr,
-                                style: formaText(
-                                  12,
-                                  FontWeight.w800,
-                                  AppColors.primary,
-                                ),
-                              ),
-                            ),
-                          if (c.blocked && widget.onOpenAiKey != null)
-                            GestureDetector(
-                              onTap: widget.onOpenAiKey,
-                              child: Text(
-                                'Use your own key to keep going'.tr,
                                 style: formaText(
                                   12,
                                   FontWeight.w800,
@@ -371,10 +438,17 @@ class _CoachScreenState extends State<CoachScreen> {
                     final m = msgs[i];
                     final isLast = i == msgs.length - 1;
 
+                    final structured = m.structuredBlocks.isNotEmpty
+                        ? m.structuredBlocks
+                        : (m.structured == null
+                            ? const []
+                            : [m.structured!]);
+
                     return FormaChatBubble(
-                      card: m.structured == null
-                          ? null
-                          : AiStructuredView(reply: m.structured!),
+                      cards: [
+                        for (final reply in structured)
+                          AiStructuredView(reply: reply),
+                      ],
                       text: m.text,
                       isUser: m.isUser,
                       maxWidth: maxBubble,
@@ -417,8 +491,10 @@ class _CoachScreenState extends State<CoachScreen> {
                     }
 
                     final pi = i - widget.shortcuts.length;
+
                     if (pi < _planPrompts.length) {
                       final p = _planPrompts[pi];
+
                       return ActionChip(
                         avatar: const Icon(
                           Icons.auto_awesome_rounded,
@@ -426,9 +502,13 @@ class _CoachScreenState extends State<CoachScreen> {
                           color: AppColors.primary,
                         ),
                         label: Text(p.$1.tr),
-                        onPressed: c.waiting || c.blocked
-                            ? null
-                            : () => _send(p.$2.tr, p.$3),
+                        onPressed:
+                            c.waiting ||
+                                    (p.$3 == 'WORKOUT_PLAN'
+                                        ? c.workoutPlanBlocked
+                                        : c.nutritionPlanBlocked)
+                                ? null
+                                : () => _send(p.$2.tr, p.$3),
                       );
                     }
 
@@ -436,7 +516,7 @@ class _CoachScreenState extends State<CoachScreen> {
 
                     return ActionChip(
                       label: Text(q.$1.tr),
-                      onPressed: c.waiting || c.blocked
+                      onPressed: c.waiting || c.chatBlocked
                           ? null
                           : () => _send(q.$2.tr),
                     );
@@ -491,7 +571,7 @@ class _CoachScreenState extends State<CoachScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                 child: Container(
                   padding: EdgeInsets.fromLTRB(
-                    widget.onRequirePremium != null ? 6 : 22,
+                    widget.onRequirePro != null ? 6 : 22,
                     6,
                     6,
                     6,
@@ -503,12 +583,12 @@ class _CoachScreenState extends State<CoachScreen> {
                   ),
                   child: Row(
                     children: [
-                      if (widget.onRequirePremium != null)
+                      if (widget.onRequirePro != null)
                         IconButton(
-                          tooltip: widget.isPremium
+                          tooltip: widget.hasPaidAccess
                               ? 'Add a photo of your meal'.tr
-                              : 'Meal photos are a Premium feature'.tr,
-                          onPressed: c.waiting || c.blocked ? null : _pickPhoto,
+                              : 'Meal photos are a Pro feature'.tr,
+                          onPressed: c.waiting ? null : _pickPhoto,
                           icon: Stack(
                             clipBehavior: Clip.none,
                             children: [
@@ -518,7 +598,7 @@ class _CoachScreenState extends State<CoachScreen> {
                                     ? AppColors.primary
                                     : AppColors.textMuted,
                               ),
-                              if (!widget.isPremium)
+                              if (!widget.hasPaidAccess)
                                 const Positioned(
                                   right: -4,
                                   bottom: -3,
@@ -534,6 +614,19 @@ class _CoachScreenState extends State<CoachScreen> {
                       Expanded(
                         child: TextField(
                           controller: _text,
+                          textDirection: _composerRtl
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
+                          textAlign: _composerRtl
+                              ? TextAlign.right
+                              : TextAlign.left,
+                          onChanged: (value) {
+                            final rtl = containsArabic(value);
+
+                            if (rtl != _composerRtl) {
+                              setState(() => _composerRtl = rtl);
+                            }
+                          },
                           maxLength: 2000,
                           style: formaText(
                             16,
@@ -561,7 +654,12 @@ class _CoachScreenState extends State<CoachScreen> {
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: c.waiting || c.blocked ? null : _send,
+                          onTap: c.waiting ||
+                                  (_photo != null
+                                      ? c.photoBlocked
+                                      : c.chatBlocked)
+                              ? null
+                              : _send,
                           child: const SizedBox(
                             width: 52,
                             height: 52,
@@ -582,7 +680,11 @@ class _CoachScreenState extends State<CoachScreen> {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
                   'AI tips are general guidance, not medical advice.'.tr,
-                  style: formaText(12, FontWeight.w400, AppColors.textMuted),
+                  style: formaText(
+                    12,
+                    FontWeight.w400,
+                    AppColors.textMuted,
+                  ),
                 ),
               ),
             ],

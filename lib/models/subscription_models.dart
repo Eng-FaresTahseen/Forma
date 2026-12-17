@@ -1,63 +1,164 @@
 import '../core/l10n/app_locale.dart';
 import '../core/utils/json_utils.dart';
 
-/// The user's plan. Built from GET /api/coach/usage (`plan`: FREE | PREMIUM),
-/// the documented read of the plan; Forma Pro is obtained with a request or a
-/// redeem code (see `ProRequestRepository`), so there is no price and no
-/// self-service switch: [canSubscribe] is false then.
-///
-/// (The older GET /api/plan JSON -
-/// {plan: 'free' | 'premium', premium, priceGbp, period, since, canSubscribe}
-/// - is still understood by [SubscriptionInfo.fromJson].)
-///
-/// Premium unlocks meal photos: "Add food" and the AI Coach can read a photo
-/// of a meal and estimate calories and macros. The price comes from the
-/// server; [defaultPriceGbp] is only shown until the server has answered.
+/// The effective subscription returned by GET /api/subscription.
+/// The backend's canonical plan codes are FREE, PRO and MAX. PREMIUM is
+/// accepted only as a legacy alias and is always displayed as Pro.
 class SubscriptionInfo {
-  /// Price in pounds per month, used until the server tells us the real one.
+  static const int defaultPriceEgp = PlanLabels.proMonthlyPriceEgp;
+
+  /// Deprecated legacy cache/test field. Customer-facing prices use EGP via
+  /// [priceEgp] and [PlanLabels.proMonthlyPriceLabel], never this GBP value.
   static const double defaultPriceGbp = 6.99;
 
+  final String planCode;
+  final String serverPlanName;
+  final String state;
+  final bool active;
+  final DateTime? expiresAt;
+  final String term;
+  final Map<String, String> entitlementFeatures;
+  final Map<String, dynamic> entitlementData;
+  final Map<String, dynamic> termDetails;
+
+  /// Kept for source compatibility with older screens. True for both Pro and
+  /// Max because both are paid/entitled tiers; use [planCode] to distinguish.
   final bool premium;
+  final int priceEgp;
+
+  /// Kept only to read older local cache objects and source callers.
+  @Deprecated('Use priceEgp; Forma pricing is displayed in EGP.')
   final double priceGbp;
   final DateTime? since;
-
-  /// False when the server cannot take a subscription (no billing set up).
   final bool canSubscribe;
 
   const SubscriptionInfo({
+    this.planCode = 'FREE',
+    this.serverPlanName = '',
+    this.state = '',
+    this.active = false,
+    this.expiresAt,
+    this.term = '',
+    this.entitlementFeatures = const {},
+    this.entitlementData = const {},
+    this.termDetails = const {},
     this.premium = false,
+    this.priceEgp = defaultPriceEgp,
+    @Deprecated('Use priceEgp; Forma pricing is displayed in EGP.')
     this.priceGbp = defaultPriceGbp,
     this.since,
-    this.canSubscribe = true,
+    this.canSubscribe = false,
   });
 
   factory SubscriptionInfo.fromJson(Map<String, dynamic> j) {
-    final plan = asString(j['plan'], 'free').toLowerCase();
+    final fromPlan = asString(j['plan'], asString(j['planCode'])).trim();
+    final hasPlanCode = fromPlan.isNotEmpty;
+    final rawPlan = (hasPlanCode ? fromPlan : 'FREE').toUpperCase();
+    final normalizedPlan = rawPlan == 'PREMIUM' ? 'PRO' : rawPlan;
+    // Explicit server plan codes are authoritative. Only older cache objects
+    // without a plan code may fall back to the historical `premium` boolean.
+    final effectivePlan = switch (normalizedPlan) {
+      'PRO' => 'PRO',
+      'MAX' => 'MAX',
+      'FREE' => hasPlanCode ? 'FREE' : (asBool(j['premium']) ? 'PRO' : 'FREE'),
+      _ => 'FREE',
+    };
+    final paid = effectivePlan == 'PRO' || effectivePlan == 'MAX';
+
+    final termValue = j['term'];
+    final termDetails = asObject(
+      termValue is Map ? termValue : j['termDetails'],
+    );
+    final legacySince = DateTime.tryParse(
+      asString(j['since'], asString(termDetails['startedAt'])),
+    )?.toLocal();
+    final expires = DateTime.tryParse(asString(j['expiresAt']))?.toLocal();
+    final rawEntitlements = asObject(j['entitlements']);
+    final rawFeatures = asObject(rawEntitlements['features']);
+    const featureAliases = {
+      'COACH': 'COACH',
+      'COACHCHAT': 'COACH',
+      'WORKOUTPLAN': 'WORKOUT_PLAN',
+      'NUTRITIONPLAN': 'NUTRITION_PLAN',
+      'FOODIMAGE': 'FOOD_IMAGE',
+      'FOODIMAGEANALYSIS': 'FOOD_IMAGE',
+    };
+    final normalizedFeatures = <String, String>{};
+    for (final entry in rawFeatures.entries) {
+      final compactKey = entry.key
+          .replaceAll(RegExp(r'[^A-Za-z0-9]'), '')
+          .toUpperCase();
+      final key = featureAliases[compactKey] ?? entry.key.toUpperCase();
+      if (entry.value is String) {
+        normalizedFeatures[key] = (entry.value as String).toUpperCase();
+      }
+    }
+
     return SubscriptionInfo(
-      premium: asBool(j['premium'], plan == 'premium'),
+      planCode: effectivePlan,
+      // Do not expose stale display names such as "Premium" from old cache/API
+      // payloads. The canonical plan code controls the customer-facing label.
+      serverPlanName: '',
+      state: asString(j['state']),
+      active: asBool(j['active'], paid),
+      expiresAt: expires,
+      term: asString(
+        termDetails['billingInterval'],
+        asString(termValue is String ? termValue : null, asString(j['period'])),
+      ),
+      entitlementFeatures: normalizedFeatures,
+      entitlementData: rawEntitlements,
+      termDetails: termDetails,
+      premium: paid,
+      priceEgp: asInt(j['priceEgp'], defaultPriceEgp),
       priceGbp: asDouble(j['priceGbp'], defaultPriceGbp),
-      since: DateTime.tryParse(asString(j['since']))?.toLocal(),
-      canSubscribe: asBool(j['canSubscribe'], true),
+      since: legacySince,
+      // The current subscription API is read-only. Keep the field only for
+      // backwards compatibility; the Pro request flow is not a checkout flow.
+      canSubscribe: false,
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'plan': planKey,
-    'premium': premium,
-    'priceGbp': priceGbp,
-    'period': 'month',
-    if (since != null) 'since': since!.toUtc().toIso8601String(),
-    'canSubscribe': canSubscribe,
-  };
+  Map<String, dynamic> toJson() {
+    // Preserve legacy construction (`SubscriptionInfo(premium: true)`) when
+    // old cache writers instantiate the model without an explicit planCode.
+    final storedPlanCode = premium && planCode == 'FREE' ? 'PRO' : planCode;
+    return {
+      'plan': storedPlanCode,
+      'planCode': storedPlanCode,
+      'planName': planName,
+      'state': state,
+      'active': active,
+      if (expiresAt != null) 'expiresAt': expiresAt!.toUtc().toIso8601String(),
+      'term': term,
+      'entitlements': entitlementData.isNotEmpty
+          ? entitlementData
+          : {'features': entitlementFeatures},
+      'termDetails': termDetails,
+      'premium': isPaid || premium,
+      'priceEgp': priceEgp,
+      // Write the legacy field only for old cache readers. It is not used for
+      // pricing/UI and is retained to avoid breaking pre-Pro cache formats.
+      'priceGbp': priceGbp,
+      if (since != null) 'since': since!.toUtc().toIso8601String(),
+      'canSubscribe': false,
+    };
+  }
 
-  String get planKey => premium ? 'premium' : 'free';
+  bool get isPro => planCode == 'PRO';
+  bool get isMax => planCode == 'MAX';
+  bool get isFree => planCode == 'FREE';
+  bool get isPaid => isPro || isMax;
+
+String get planKey => premium ? 'premium' : 'free';
 
   /// "Premium" / "Free"
   String get planName => premium ? 'Premium' : 'Free'.tr;
 
-  /// "£6.99"
-  String get priceLabel => '£${priceGbp.toStringAsFixed(2)}';
+  /// Price in Egyptian pounds
+  String get priceLabel => '$priceEgp EGP';
 
-  /// "£6.99 / month" (empty when there is no self-service price)
-  String get monthlyLabel => canSubscribe ? l10n('$priceLabel / month', '$priceLabel / شهر') : '';
+  /// Empty when the user cannot subscribe directly.
+  String get monthlyLabel =>
+      canSubscribe ? l10n('$priceLabel / month', '$priceLabel / شهر') : '';
 }

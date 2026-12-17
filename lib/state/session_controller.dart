@@ -319,6 +319,21 @@ class SessionController extends ChangeNotifier {
     required String newPassword,
   }) => _auth.resetPassword(email: email, code: code, newPassword: newPassword);
 
+  /// False: the password changed but the user has to log in again.
+  Future<bool> changePassword(String current, String next) async {
+    if (await _auth.changePassword(current, next)) return true;
+    await signOutKeepingData();
+    return false;
+  }
+
+  /// Ends a session whose tokens the server has revoked. Unlike [logout] it
+  /// keeps the local data, including unsynced changes.
+  Future<void> signOutKeepingData() async {
+    await _auth.logout();
+    await _cache.clear();
+    _set(SessionStatus.unauthenticated, clearUser: true);
+  }
+
   Future<void> register(SignUpData d) async {
     final UserModel u;
     try {

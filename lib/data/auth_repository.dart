@@ -37,7 +37,10 @@ class PasswordResetTiming {
         v is num && v > 0 ? v.toInt() : fallback;
     return PasswordResetTiming(
       expiresInSeconds: read(body['expiresInSeconds'], d.expiresInSeconds),
-      resendAfterSeconds: read(body['resendAfterSeconds'], d.resendAfterSeconds),
+      resendAfterSeconds: read(
+        body['resendAfterSeconds'],
+        d.resendAfterSeconds,
+      ),
     );
   }
 }
@@ -152,6 +155,25 @@ class AuthRepository {
     if (u is Map) return UserModel.fromJson(asObject(u));
     if (j['email'] is String) return UserModel.fromJson(j);
     return me();
+  }
+
+  /// Changes the password of the signed-in user and stores the new token pair
+  /// (the server revokes every older refresh token). False when the server sent
+  /// no pair: the caller must then end the local session.
+  Future<bool> changePassword(String current, String next) async {
+    final j = asObject(
+      await _api
+          .post(
+            ApiConfig.url('auth', 'change-password'),
+            body: {'currentPassword': current, 'newPassword': next},
+          )
+          .onlineOnly('Changing your password'),
+    );
+    final access = asString(j['accessToken']);
+    final refresh = asString(j['refreshToken']);
+    if (access.isEmpty || refresh.isEmpty) return false;
+    await _tokens.save(access: access, refresh: refresh);
+    return true;
   }
 
   /// Forget the tokens on this phone without calling the server.

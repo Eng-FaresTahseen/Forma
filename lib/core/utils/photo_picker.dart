@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'meal_photo_limits.dart';
 import '../theme/app_colors.dart';
 import '../widgets/forma_ui.dart';
 
@@ -12,15 +13,12 @@ import '../widgets/forma_ui.dart';
 class MealPhoto {
   final Uint8List bytes;
   const MealPhoto(this.bytes);
-
-  /// What the server expects in `imageBase64`.
-  String get base64 => base64Encode(bytes);
 }
 
 /// Asks "Take a photo" or "Choose from gallery", then opens that picker.
 /// Returns null when the user cancels or the picker fails (a message is shown
-/// for a failure). The photo is shrunk to at most 1280 px and JPEG quality 80,
-/// which keeps it well under the server's 5 MB limit and makes the AI faster.
+/// for a failure). The photo is shrunk to at most 1280 px and JPEG quality 80.
+/// The actual resulting bytes are checked against the server's 3,000,000-byte cap.
 Future<MealPhoto?> pickMealPhoto(BuildContext context) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final source = await showModalBottomSheet<ImageSource>(
@@ -37,7 +35,18 @@ Future<MealPhoto?> pickMealPhoto(BuildContext context) async {
       imageQuality: 80,
     );
     if (file == null) return null;
-    return MealPhoto(await file.readAsBytes());
+    final bytes = await file.readAsBytes();
+    if (bytes.length > mealPhotoMaxBytes) {
+      messenger?.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'This photo is still too large after compression. Choose a smaller photo and try again.',
+          ),
+        ),
+      );
+      return null;
+    }
+    return MealPhoto(bytes);
   } catch (_) {
     messenger?.showSnackBar(
       SnackBar(

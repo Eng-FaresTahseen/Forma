@@ -16,17 +16,22 @@ class ChatMessage {
   /// never saved on the phone.
   final bool isError;
 
-  /// A meal photo the user sent with this message (Premium). Kept only while
+  /// A meal photo the user sent with this message (Pro or Max). Kept only while
   /// the app is open: the saved chat stores just [hadPhoto].
   final Uint8List? photo;
 
   /// This message had a photo (true also after the chat is reloaded).
   final bool hadPhoto;
 
-  /// A plan or analysis shown as a card under [text] (workout plan, nutrition
-  /// plan, food analysis). Kept only while the app is open: the saved chat
-  /// stores [text] alone, which reads fine without the card.
+  /// Legacy single structured card, retained for shortcut and old API replies.
   final AiStructuredReply? structured;
+
+  /// One or more structured widgets returned by Shafeq's AUTO response.
+  final List<AiStructuredReply> structuredBlocks;
+
+  /// Plain-text form of the whole response used as context for future turns.
+  /// The visible text may contain only a short introduction when widgets exist.
+  final String historyText;
 
   const ChatMessage(
     this.text, {
@@ -36,21 +41,43 @@ class ChatMessage {
     this.photo,
     bool hadPhoto = false,
     this.structured,
+    this.structuredBlocks = const [],
+    this.historyText = '',
   }) : hadPhoto = hadPhoto || photo != null;
 
   Map<String, dynamic> toJson() => {
     'text': text,
+    if (historyText.isNotEmpty) 'historyText': historyText,
     'isUser': isUser,
     'flagged': flagged,
     if (hadPhoto) 'hadPhoto': true,
+    if (structured != null) 'structured': structured!.toStorageJson(),
+    if (structuredBlocks.isNotEmpty)
+      'structuredBlocks': [
+        for (final block in structuredBlocks) block.toStorageJson(),
+      ],
   };
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
     asString(j['text']),
     isUser: asBool(j['isUser']),
+    historyText: asString(j['historyText']),
     flagged: asBool(j['flagged']),
     hadPhoto: asBool(j['hadPhoto']),
+    structured: j['structured'] is Map
+        ? AiStructuredReply.fromStorageJson(asObject(j['structured']))
+        : null,
+    structuredBlocks: _readStructuredBlocks(j['structuredBlocks']),
   );
+}
+
+List<AiStructuredReply> _readStructuredBlocks(Object? value) {
+  final result = <AiStructuredReply>[];
+  for (final item in asObjects(value)) {
+    final reply = AiStructuredReply.fromStorageJson(item);
+    if (reply != null) result.add(reply);
+  }
+  return result;
 }
 
 /// What POST /api/coach/chat answers: {reply, plan, remaining, dailyLimit,
@@ -59,8 +86,14 @@ class CoachReply {
   final String text;
   final bool flagged;
 
-  /// A workout / nutrition plan or a food analysis. Null = a plain text answer.
+  /// Legacy first structured card for callers that expect a single component.
   final AiStructuredReply? structured;
+
+  /// All structured widgets in an AUTO answer (possibly more than one).
+  final List<AiStructuredReply> structuredBlocks;
+
+  /// Full plain-text fallback from the backend, useful for chat history.
+  final String historyText;
 
   /// Today's coach allowance after this message (null = not sent, or this
   /// reply used another allowance such as photo analyses).
@@ -69,6 +102,8 @@ class CoachReply {
     this.text, {
     this.flagged = false,
     this.structured,
+    this.structuredBlocks = const [],
+    this.historyText = '',
     this.usage,
   });
 }
@@ -109,9 +144,92 @@ List<Map<String, String>> historyForServer(
       {
         'role': m.isUser ? 'user' : 'coach',
         // The server accepts at most 2000 characters per turn.
-        'text': m.text.length > 2000 ? m.text.substring(0, 2000) : m.text,
+        'text':
+            (m.historyText.isNotEmpty ? m.historyText : m.text).length > 2000
+            ? (m.historyText.isNotEmpty ? m.historyText : m.text).substring(
+                0,
+                2000,
+              )
+            : (m.historyText.isNotEmpty ? m.historyText : m.text),
       },
   ];
+}
+
+/// Whether the coach can answer. [unknown]: the check itself failed (offline,
+/// server error), which says nothing either way.
+enum CoachAvailability { available, unavailable, unknown }
+
+/// `monthly` of GET /api/coach/usage, exactly as the server computed it.
+class MonthlyAiUsage {
+  final String planName;
+  final int totalTokens;
+  final int? tokenLimit, remainingTokens;
+  final bool exhausted;
+
+  /// Feature access returned by GET /api/coach/usage. Missing keys are kept
+  /// absent so older backend responses retain their previous permissive UX.
+  final Map<String, String> features;
+
+  const MonthlyAiUsage({
+    this.planName = '',
+    this.totalTokens = 0,
+    this.tokenLimit,
+    this.remainingTokens,
+    this.exhausted = false,
+    this.features = const {},
+  });
+
+  factory MonthlyAiUsage.fromJson(Map<String, dynamic> j) {
+    final rawFeatures = asObject(j['features']);
+    return MonthlyAiUsage(
+      planName: asString(j['planDisplayName']),
+      totalTokens: asInt(j['totalTokens']),
+      tokenLimit: j['monthlyTokenLimit'] is num
+          ? asInt(j['monthlyTokenLimit'])
+          : null,
+      remainingTokens: j['remainingTokens'] is num
+          ? asInt(j['remainingTokens'])
+          : null,
+      exhausted: asBool(j['quotaExhausted']) || asBool(j['tokensExhausted']),
+      features: {
+        for (final entry in rawFeatures.entries)
+          if (entry.value is String)
+            entry.key.toUpperCase(): (entry.value as String).toUpperCase(),
+      },
+    );
+  }
+
+  /// Only an explicit DISABLED value denies access. LIMITED and ENABLED are
+  /// both usable; missing data means the older backend contract is in use.
+  bool allows(String feature) => features[feature.toUpperCase()] != 'DISABLED';
+
+  bool get allowsCoach => allows('COACH');
+  bool get allowsWorkoutPlan => allows('WORKOUT_PLAN');
+  bool get allowsNutritionPlan => allows('NUTRITION_PLAN');
+  bool get allowsFoodImage => allows('FOOD_IMAGE');
+}
+
+/// Separate daily allowance for POST /api/coach/food-analysis.
+/// This counter is independent from the text-chat allowance.
+class FoodAnalysisUsage {
+  final String plan;
+  final int remaining;
+  final int dailyLimit;
+
+  const FoodAnalysisUsage({
+    required this.plan,
+    required this.remaining,
+    required this.dailyLimit,
+  });
+
+  factory FoodAnalysisUsage.fromJson(Map<String, dynamic> j) =>
+      FoodAnalysisUsage(
+        plan: asString(j['plan'], 'FREE').toUpperCase(),
+        remaining: asInt(j['remaining']).clamp(0, 1 << 30).toInt(),
+        dailyLimit: asInt(j['dailyLimit']).clamp(0, 1 << 30).toInt(),
+      );
+
+  bool get exhausted => remaining <= 0;
 }
 
 /// GET /api/coach/usage: today's coach-message allowance of this user (photo
@@ -122,9 +240,8 @@ class AiUsage {
   final int percentLeft; // 0..100
   final DateTime? resetsAt;
 
-  /// The user saved their own Gemini key: the app's daily limit does not apply
-  /// (Google's limits on their key do).
-  final bool usingOwnKey;
+  /// This month's token allowance (only GET usage sends it).
+  final MonthlyAiUsage? monthly;
 
   /// Today's counters, exactly as the server reports them
   /// ({tokensUsed, tokensLimit, requestsUsed, requestsLimit}). 0 = not sent.
@@ -133,7 +250,7 @@ class AiUsage {
     required this.plan,
     required this.percentLeft,
     this.resetsAt,
-    this.usingOwnKey = false,
+    this.monthly,
     this.tokensUsed = 0,
     this.tokensLimit = 0,
     this.requestsUsed = 0,
@@ -154,6 +271,9 @@ class AiUsage {
         percentLeft: limit > 0 ? (left * 100 / limit).round() : 100,
         requestsUsed: limit - left,
         requestsLimit: limit,
+        monthly: j['monthly'] is Map
+            ? MonthlyAiUsage.fromJson(asObject(j['monthly']))
+            : null,
       );
     }
     return AiUsage._legacy(j);
@@ -163,7 +283,6 @@ class AiUsage {
     plan: asString(j['plan'], 'free'),
     percentLeft: asInt(j['percentLeft'], 100).clamp(0, 100).toInt(),
     resetsAt: DateTime.tryParse(asString(j['resetsAt']))?.toLocal(),
-    usingOwnKey: asBool(j['usingOwnKey']),
     tokensUsed: asInt(j['tokensUsed']),
     tokensLimit: asInt(j['tokensLimit']),
     requestsUsed: asInt(j['requestsUsed']),
@@ -172,26 +291,28 @@ class AiUsage {
 
   bool get hasCounters => tokensLimit > 0 || requestsLimit > 0;
 
-  bool get exhausted => !usingOwnKey && percentLeft <= 0;
+  /// The effective plan, for display.
+  String get planName => switch (plan.toLowerCase()) {
+    'pro' => 'Pro',
+    'max' => 'Max',
+    'premium' => 'Pro',
+    _ => 'Free',
+  };
+
+  /// Chat replies carry no monthly figures: keep the last known ones.
+  AiUsage keepingMonthly(AiUsage? last) => monthly != null
+      ? this
+      : AiUsage(
+          plan: plan,
+          percentLeft: percentLeft,
+          resetsAt: resetsAt,
+          tokensUsed: tokensUsed,
+          tokensLimit: tokensLimit,
+          requestsUsed: requestsUsed,
+          requestsLimit: requestsLimit,
+          monthly: last?.monthly,
+        );
+
+  bool get exhausted => percentLeft <= 0;
   bool get low => percentLeft <= 20;
-}
-
-/// GET/POST/DELETE /api/ai-key. The key itself is never sent back: only
-/// whether one is saved and its last 4 characters.
-class AiKeyStatus {
-  /// False when the server cannot store keys (feature switched off).
-  final bool enabled;
-  final bool hasOwnKey;
-  final String hint;
-  const AiKeyStatus({
-    this.enabled = false,
-    this.hasOwnKey = false,
-    this.hint = '',
-  });
-
-  factory AiKeyStatus.fromJson(Map<String, dynamic> j) => AiKeyStatus(
-    enabled: asBool(j['enabled']),
-    hasOwnKey: asBool(j['hasOwnKey']),
-    hint: asString(j['hint']),
-  );
 }

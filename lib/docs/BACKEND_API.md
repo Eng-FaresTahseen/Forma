@@ -25,6 +25,7 @@ JSON in and out. All except the public auth endpoints (signup, login, google, ve
 | `POST /api/auth/refresh` | Swap a refresh token for a new pair (old one is revoked) | `{refreshToken}` | `{accessToken, refreshToken}` |
 | `POST /api/auth/logout` | Revoke the refresh token | `{refreshToken}` | `204` |
 | `GET /api/auth/me` | Current user (works before verification) | none | `200 {id,publicId,name,email,createdAt,emailVerified}` |
+| `POST /api/auth/change-password` | Signed in, verified. Revokes all refresh tokens and returns a new pair; access tokens already issued stay valid until they expire. 5/min | `{currentPassword,newPassword}` (min 8) | `200 {user,accessToken,refreshToken,...}`; `400 CURRENT_PASSWORD_INCORRECT` / `PASSWORD_UNCHANGED` / validation; `409 PASSWORD_NOT_SET` (Google-only: use forgot-password); `401` |
 
 `409` when the email exists. Store only `SHA-256(refreshToken)` in `refresh_tokens.tokenHash`.
 Tables added: `users.google_subject` (nullable, unique), `password_reset_challenge` and the email verification table (only an HMAC of each code is stored).
@@ -88,26 +89,20 @@ The public auth endpoints are also rate limited per client address (`429` with `
 Exercises are matched by **name**. Use the app's names when you generate plans
 (list at the end); other names still work, they just have no muscle info.
 
-## plan  (column `users.plan` = `free` | `premium`, `users.premium_since`)
+## subscription (effective plan and current entitlements)
 
-Premium unlocks meal photos in Add food and in the AI Coach, and a bigger daily AI allowance
-(`ai.premium.*`, default 400000 tokens / 150 requests; free stays 60000 / 30).
+The current backend exposes a read-only subscription summary. User-side plan changes happen through the separate subscription-request and redemption-code flows; there is no `POST /api/plan/subscribe` or `POST /api/plan/cancel` endpoint.
 
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
-| `GET /api/plan` | The user's plan and the monthly price in pounds | none | `PlanResponse` |
-| `POST /api/plan/subscribe` | Switch to Premium (**no payment is taken yet**, see below) | none | `PlanResponse` |
-| `POST /api/plan/cancel` | Back to Free | none | `PlanResponse` |
+| `GET /api/subscription` | Current user's effective plan, state, expiry, current term and entitlements | none | `{plan,planName,state,active,expiresAt,term,entitlements}` |
+| `GET /api/subscription/entitlements` | Current user's plan AI feature/token entitlements | none | `{plan,planName,enabled,monthlyTotalTokens,monthlyInputTokens,monthlyOutputTokens,features}` |
+| `GET /api/subscription/history?page=&size=` | Current user's subscription terms, newest first | none | `{content:[...],page,size,totalElements,totalPages}` |
+| `POST /api/subscription-requests` | Request a plan change for admin review | see `SubscriptionDtos` | request DTO |
+| `POST /api/redemption-codes/redeem` | Redeem a plan code | `{code}` | redemption result DTO |
 
-```json
-// PlanResponse
-{ "plan": "premium", "premium": true, "priceGbp": 6.99, "period": "month",
-  "since": "2026-12-12T10:00:00Z", "canSubscribe": true }
-```
-`402 Payment Required` = the feature needs Premium (message is shown as-is by the app).
-`subscribe` only works while `premium.dev-subscribe=true` (default). Before a real launch set
-`PREMIUM_DEV_SUBSCRIBE=false` and verify a purchase (Google Play Billing / Stripe) inside
-`PlanService.subscribe`; the price is `PREMIUM_PRICE_GBP` (default 6.99).
+The backend's effective plans are `FREE`, `PRO`, and `MAX`. An expired paid term resolves to `FREE` for access checks. The subscription query is always scoped to the authenticated user; it accepts no user ID.
+
 
 ## nutrition  (tables `nutrition_goals`, `nutrition_logs` = ONE row per user per day)
 
@@ -120,10 +115,9 @@ Calories are not stored: the app computes `4·protein + 4·carbs + 9·fat`.
 | `POST /api/nutrition/logs` | **Add** macros to the day (create the row if missing) | `{date,proteinG,carbsG,fatG}` | `DayTotals` |
 | `DELETE /api/nutrition/logs?date=` | Reset the day's macros to 0 (water kept) | none | `DayTotals` |
 | `POST /api/nutrition/water` | **Add** water to the day | `{date,amountMl}` | `DayTotals` |
-| `POST /api/nutrition/estimate` | AI estimate of ONE meal described in words and/or (**Premium**) a photo. **Saves nothing**: the user checks it and adds it with `POST /logs` | `{description?, imageBase64?}` (one of them required) | `{name,proteinG,carbsG,fatG,kcal,confidence,note}` |
+| `POST /api/nutrition/estimate` | AI estimate of ONE meal described in words. **Saves nothing**. Uses one message of the daily coach allowance | `{description}` (1 to 300 characters) | `{name,proteinG,carbsG,fatG,kcal,confidence,note}` (`confidence`: LOW, MEDIUM, HIGH) |
 
-`estimate`: calories are recomputed from the grams (4/4/9), impossible values are rejected with `422`,
-`503` without an AI key, `429` above 15 per minute. `imageBase64` (JPEG/PNG/WebP, max 5 MB decoded) on the Free plan answers `402` "Photo calorie estimates are a Premium feature."
+`estimate`: calories come from the grams (4/4/9). `400` empty or too long, `422` refused by the provider, `429` allowance used up or rate limit, `502` unusable AI answer, `503` AI unavailable; feature and monthly quota denials are also enforced server-side. Photos use `POST /api/coach/food-analysis` as `multipart/form-data` with the `image` part and optional `note` (not `imageBase64`). The backend checks JPEG/PNG/WebP content and enforces a 3,000,000-byte image limit. The default Free daily photo allowance is 0; configure plan entitlements/limits in the backend for the intended product policy.
 
 ```json
 // goal   = { "proteinG": 170, "carbsG": 260, "fatG": 72, "waterMl": 2500 }
@@ -152,43 +146,23 @@ Calories are not stored: the app computes `4·protein + 4·carbs + 9·fat`.
 
 ## coach
 
-Powered by Google Gemini. Keys stay on the server (`GEMINI_API_KEYS`, one or several separated by commas: requests rotate over them and skip a key that is out of quota or rejected).
-Every user has a daily message allowance that depends on their plan. A message is reserved before the call and given back if the call fails.
-
-| Plan | Daily messages | History sent to the model | Max answer length |
-|---|---|---|---|
-| FREE (default) | `COACH_FREE_DAILY_MESSAGES` = 10 | `COACH_FREE_HISTORY_TURNS` = 6 | `COACH_FREE_MAX_OUTPUT_TOKENS` = 800 |
-| PREMIUM | `COACH_PREMIUM_DAILY_MESSAGES` = 100 | `COACH_PREMIUM_HISTORY_TURNS` = 12 | `COACH_PREMIUM_MAX_OUTPUT_TOKENS` = 1500, optional own model via `COACH_PREMIUM_MODEL` |
-
-A user is PREMIUM when `users.subscription_plan = 'PREMIUM'` and `users.subscription_expires_at` is empty or in the future. Everyone else is FREE.
-"Today" follows `COACH_QUOTA_TIMEZONE` (default UTC). The per-minute limit (20/min) is unchanged and applies to both plans.
+Shafeq is the server-side AI coach. Provider keys stay on the server. The backend can route text requests through Groq, Gemini and OpenRouter, with provider fallback and spend/quota protection. Food-photo analysis uses a vision-capable route and must not be assumed to work with a text-only model/key.
 
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
-| `POST /api/coach/chat` | Ask the AI coach (key stays on the server; prompt built from profile, plan, targets, recent workouts, meals and weight). With a meal photo (**Premium**; `402` on Free) the message may be empty | `{message?, history?:[{role,text}], imageBase64?}` | `{reply, flagged}` |
-| `GET /api/coach/usage` | The user's AI allowance for today (coach + meal estimates share it) | none | `{plan,tokensUsed,tokensLimit,requestsUsed,requestsLimit,percentLeft,resetsAt}` |
-| `GET /api/coach/status` | Is an AI provider configured? | none | `{available, provider}` |
+| `POST /api/coach/chat` | Text chat or structured workout/nutrition plan | `{message,history?:[{role,text}],responseType?:TEXT\|WORKOUT_PLAN\|NUTRITION_PLAN,conversationId?,clientMessageId?}` | `{reply,plan,remaining,dailyLimit,conversationId,messageId,type,data,flagged}` |
+| `GET /api/coach/usage` | Today's text-chat count plus informational provider token summary and current-month AI token/feature entitlement | none | `{plan,remaining,dailyLimit,tokens?,monthly?}` |
+| `GET /api/coach/status` | Whether this plan has coach access and a configured text provider | none | `{available,plan}` |
+| `POST /api/coach/food-analysis` | Analyse one meal photo (separate daily image counter; multipart upload) | `image` file part + optional `note` text part | `{reply,plan,remaining,dailyLimit,type,data}` |
+| `GET /api/coach/food-analysis/usage` | Remaining photo analyses today | none | `{plan,remaining,dailyLimit}` |
+| `POST /api/coach/conversations` | Create a saved conversation (optional UI integration) | `{title?}` | `ConversationDto` |
+| `GET /api/coach/conversations` | List saved conversations | `archived?,page?,size?` | list/page DTO |
 
-`history` = the last turns of the chat (`role` is `user` or `assistant`); the server stores nothing.
-Every message passes the safety layer: crisis / eating-disorder messages get a fixed answer without calling the model,
-and the model's answer is validated (no daily calories below 1500 men / 1200 women, no loss faster than ~1 kg per week,
-no drug advice, medical note on pain questions). `flagged = true` when the answer was changed or replaced.
-`503` when no AI key is configured. `429` when more than 20 messages per minute, or when the user has used today's AI allowance (free plan: 60,000 tokens or 30 requests per day, whichever comes first; resets at midnight UTC). The allowance is per user; everyone shares the one provider key.
+`responseType` selects the structured plan contract; a retry must preserve the original response type. `FOOD_ANALYSIS` is a separate multipart endpoint, not a `responseType` on the chat route. The `flagged` field is a safety/refusal indicator on chat responses.
 
-## ai-key (optional: the user's own Gemini key)
+Quota rules: text chat has its own daily message count. Food photo analysis has an independent daily image count. All AI features still share the plan's monthly token entitlement and are subject to the internal USD spend guard. The backend remains authoritative; Flutter values are only a display/preflight hint.
 
-| Endpoint | Function | Request | Response |
-|---|---|---|---|
-| `GET /api/ai-key` | Is an own key saved? | none | `{enabled,hasOwnKey,hint}` |
-| `POST /api/ai-key` | Save or replace the key (checked with Google first, stored encrypted) | `{apiKey}` | `{enabled,hasOwnKey,hint}` |
-| `DELETE /api/ai-key` | Remove the key (back to the shared key) | none | `{enabled,hasOwnKey,hint}` |
-
-The key is never returned (`hint` = last 4 characters). `enabled=false` / `503` when the server has no `AI_KEY_ENCRYPTION_SECRET`.
-`400` when the key looks wrong or Google rejects it. Max 5 requests per minute per user.
-With an own key the app's daily allowance is **not** applied; `GET /api/coach/usage` then answers `usingOwnKey: true`.
-If Google says the user's key is out of quota, coach and estimate answer `429` with a readable message
-(daily limit vs per-minute limit and how long to wait, taken from Google's answer; a generic message if Google gives none).
-If Google rejects the key later, they answer `400` asking the user to check or remove it.
+For paid/non-zero-cost provider calls, `AI_BUDGET_MODE=ENFORCE` requires both `AI_BUDGET_DAILY_USD` and `AI_BUDGET_MONTHLY_USD`. If either is unset, paid provider attempts are denied and the coach maps that to HTTP 503. Do not change this to an unlimited mode as a workaround; configure spending caps deliberately. If no valid text provider is configured, chat/status may also return unavailable. Photo analysis specifically requires a configured vision-capable provider (Gemini in the current default route).
 
 ## groups ("Gym Crew", not in your entities yet)
 
@@ -208,13 +182,13 @@ award points inside the same transaction that saves a workout log.
 ## Database changes the app needs
 
 1. **`weight_logs`** (id, user, logDate, weightKg, UNIQUE(user, logDate)): this is the user's own BODY weight. `workout_logs.weightKg` is the weight lifted, which the app already uses for lift charts and PRs, but it cannot give a body-weight history (`Profile.weight` is one number). Entity provided in `backend/`.
-2. Optional `Profile.targetWeightKg` (nullable). Optional `workout_logs.sessionId` (+ duration) so one session = one id instead of "distinct day".
+2. `Profile.targetWeightKg` is nullable and is exposed through `PUT /api/profile/target-weight`. `workout_logs.sessionId` (+ duration) is optional for one-session identity instead of "distinct day".
 3. The three group tables above (entities provided in `backend/`).
 4. Nothing else: calories, streaks, volume, PRs, burned calories and "onboarding done" are all computed.
 
 ## Watch out for
 
-* `GET /api/profile/me` **404 before onboarding**, 200 after. This single rule drives the onboarding screens.
+* `GET /api/profile/me` **404 before onboarding**, 200 after. `PUT /api/profile/target-weight` is implemented and accepts `{targetWeightKg: number|null}`.
 * Ownership: every `{id}` must belong to the caller (404 otherwise).
 * `workout_exercises` has `UNIQUE(day, exercise_order)` and `workout_days` `UNIQUE(plan, day_number)` (day numbers 0-6): when you delete or reorder, renumber in one transaction (move to temporary orders first).
 * `nutrition_logs` has `UNIQUE(user, log_date)`: upsert, and use the `date` the client sends (never "today" from the server).

@@ -7,15 +7,17 @@ import '../core/network/api_client.dart';
 import '../core/network/api_config.dart';
 import '../core/network/api_exception.dart';
 import '../core/utils/json_utils.dart';
+import '../core/utils/meal_photo_limits.dart';
 import '../models/ai_structured_models.dart';
 import '../models/coach_models.dart';
 
 /// /api/coach/*
 ///   POST chat  {message, history?: [{role: user|coach, text}], responseType?}
-///        -> {reply, plan, remaining, dailyLimit, type, data}
-///        type TEXT | WORKOUT_PLAN | NUTRITION_PLAN (data = the plan)
+///        -> {reply, plan, remaining, dailyLimit, type, data, blocks}
+///        type AUTO can contain ordered MESSAGE / WORKOUT_PLAN / NUTRITION_PLAN blocks;
+///        legacy TEXT and explicit single-plan response types remain supported.
 ///   POST food-analysis (multipart: image, note?) -> same envelope, type
-///        FOOD_ANALYSIS. Premium only: a Free user gets 403.
+///        FOOD_ANALYSIS. Pro only: a Free user gets 403.
 ///   GET  usage -> {plan, remaining, dailyLimit}
 /// The AI provider key lives on the server only - never in the app.
 class CoachRepository {
@@ -37,22 +39,69 @@ class CoachRepository {
                   ? message.substring(0, 2000)
                   : message,
               if (history.isNotEmpty) 'history': history,
-              if (responseType != null && responseType != 'TEXT')
-                'responseType': responseType,
+              // AUTO lets Shafeq choose plain text, workout widgets, nutrition
+              // widgets, or a combination. Explicit shortcut types remain supported.
+              'responseType': responseType ?? 'AUTO',
             },
             // The AI can take a while (queue + provider).
             receiveTimeout: const Duration(seconds: 60),
           )
           .onlineOnly('Shafeq'.tr),
     );
+  final rawBlocks = asObjects(j['blocks']);
+
+  if (rawBlocks.isNotEmpty) {
+    final messages = <String>[];
+    final structured = <AiStructuredReply>[];
+
+    for (final block in rawBlocks) {
+      final type = asString(block['type']).toUpperCase();
+
+      if (type == 'MESSAGE') {
+        final value = asString(block['text']).trim();
+        if (value.isNotEmpty) messages.add(value);
+      } else {
+        final reply = _structured(type, asObject(block['data']));
+        if (reply != null) structured.add(reply);
+      }
+    }
+
+    final visibleText = messages.join('\n\n').trim();
+    final fallback = asString(j['reply'], visibleText);
+
     return CoachReply(
-      asString(j['reply'], 'Sorry, I have no answer right now.'.tr),
-      structured: _structured(asString(j['type']), asObject(j['data'])),
+      visibleText.isNotEmpty
+          ? visibleText
+          : (structured.isNotEmpty ? 'Your plan is ready.'.tr : fallback),
+      flagged: asBool(j['flagged']),
+      structured: structured.isEmpty ? null : structured.first,
+      structuredBlocks: structured,
+      historyText: fallback,
       usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
     );
   }
 
-  /// Premium: a meal photo -> structured calories and macros. Saves nothing.
+  final legacyStructured = _structured(
+    asString(j['type']),
+    asObject(j['data']),
+  );
+
+  return CoachReply(
+    asString(
+      j['reply'],
+      'Sorry, I have no answer right now.'.tr,
+    ),
+    flagged: asBool(j['flagged']),
+    structured: legacyStructured,
+    structuredBlocks: legacyStructured == null
+        ? const []
+        : [legacyStructured],
+    historyText: asString(j['reply']),
+    usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
+  );
+  }
+
+  /// Pro: a meal photo -> structured calories and macros. Saves nothing.
   /// A Free user gets an [ApiException] with statusCode 403.
   Future<CoachReply> analyzeFood(Uint8List image, {String note = ''}) async {
     final r = await analyzeFoodPhoto(_api, image, note: note);
@@ -87,15 +136,30 @@ class CoachRepository {
     }
   }
 
-  /// False only when the server answers that no AI is configured. Any other
-  /// problem (offline, server error) counts as "available" so the screen
-  /// does not claim something it does not know.
-  Future<bool> available() async {
+  /// Separate daily photo-analysis allowance. A failure to read it is
+  /// represented as null; the upload endpoint remains authoritative.
+  Future<FoodAnalysisUsage?> foodAnalysisUsage() async {
+    try {
+      return FoodAnalysisUsage.fromJson(
+        asObject(await _api.get(ApiConfig.url('coach', 'food-analysis/usage'))),
+      );
+    } on ApiException {
+      return null;
+    }
+  }
+
+  /// GET /api/coach/status. A failed request is [CoachAvailability.unknown],
+  /// never "available".
+  Future<CoachAvailability> availability() async {
     try {
       final j = asObject(await _api.get(ApiConfig.url('coach', 'status')));
-      return asBool(j['available'], true);
+      return switch (j['available']) {
+        true => CoachAvailability.available,
+        false => CoachAvailability.unavailable,
+        _ => CoachAvailability.unknown,
+      };
     } on ApiException {
-      return true;
+      return CoachAvailability.unknown;
     }
   }
 }
@@ -115,6 +179,12 @@ Future<FoodAnalysisResult> analyzeFoodPhoto(
   Uint8List image, {
   String note = '',
 }) async {
+  if (image.length > mealPhotoMaxBytes) {
+    throw const ApiException(
+      'This photo is too large. Choose a smaller image and try again.',
+      statusCode: 413,
+    );
+  }
   final (ext, mime) = _sniffImage(image);
   final trimmed = note.trim();
   final form = FormData.fromMap({

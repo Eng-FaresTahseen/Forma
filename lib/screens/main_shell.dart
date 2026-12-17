@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -18,6 +19,7 @@ import '../models/app_update_models.dart';
 import '../models/coach_models.dart';
 import '../models/progress_models.dart';
 import '../models/profile_models.dart';
+import '../models/nutrition_models.dart';
 import '../models/user_model.dart';
 import '../models/workout_models.dart';
 import '../state/admin_controller.dart';
@@ -35,7 +37,7 @@ import '../state/support_controller.dart';
 import '../state/user_scope.dart';
 import '../state/workout_plan_controller.dart';
 import 'admin_dashboard_screen.dart';
-import 'ai_key_screen.dart';
+import 'change_password_screen.dart';
 import 'coach_screen.dart';
 import 'faq_screen.dart';
 import 'goals_plan_screen.dart';
@@ -104,11 +106,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     widget.services.coach,
     _scope.coachStore,
     firstName: widget.user.firstName,
-    // The server refused a photo (402): re-read the plan, ask to subscribe.
-    onPremiumRequired: () {
-      _subscription.refresh();
-      _requirePremium();
-    },
+    // A legacy photo-plan denial: refresh subscription state before showing
+    // the existing Free-user upgrade flow.
+    onPremiumRequired: () => unawaited(_handlePhotoPremiumRequired()),
   );
   // Support, upgrade requests, admin, app updates (see
   // data/feature_repositories.dart): the server, or demo data on request.
@@ -201,6 +201,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _nutrition.load();
+      unawaited(() async {
+        await Future.wait([
+          _coach.refreshUsage(),
+          _coach.refreshPhotoUsage(),
+          _subscription.refresh(),
+        ]);
+      }());
       _scope.sync.flush();
       _checkForUpdateQuietly(); // a required update must not be skipped by backgrounding
       _plan.reloadStats();
@@ -427,15 +434,46 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     );
   }
 
-  // ── Premium ─────────────────────────────────────────────────────────
-  /// True when the user is Premium. A Free user sees the subscription popup
-  /// (price in pounds) and gets true only if they subscribe. Used by the
-  /// image icon in Add food and in Shafeq's chat.
-  Future<bool> _requirePremium() =>
-      showPremiumSheet(context, _subscription, proRequests: _proRequests);
+  // ── Pro ─────────────────────────────────────────────────────────────
+  /// True when the user is on a paid plan. A Free user sees the existing
+  /// upgrade/request flow; true is returned only after paid access is active.
+  /// Used by the image icon in Add food and in Shafeq's chat.
+  Future<bool> _requirePro() async {
+    final allowed = await showPremiumSheet(
+      context,
+      _subscription,
+      proRequests: _proRequests,
+    );
+    if (allowed) {
+      await _coach.refreshUsage();
+      await _coach.refreshPhotoUsage();
+    }
+    return allowed;
+  }
 
-  /// Premium -> Free. Asks first; the server is the source of truth.
-  Future<void> _cancelPremium() async {
+  Future<void> _handlePhotoPremiumRequired() async {
+    await _subscription.refresh();
+    await _requirePro();
+  }
+
+  Future<bool> _refreshFoodImageAccess() async {
+    await _coach.refreshUsage();
+    return _coach.canAnalyzeFoodImage;
+  }
+
+  Future<MealEstimate> _estimateMealPhoto(
+    Uint8List image,
+    String description,
+  ) async {
+    final estimate = await _nutrition.estimateMealPhoto(image, description);
+    // Photo analysis consumes the shared monthly AI token allowance. The
+    // Add Food sheet refreshes the separate daily photo counter itself.
+    await _coach.refreshUsage();
+    return estimate;
+  }
+
+  /// Pro -> Free. Asks first; the server is the source of truth.
+  Future<void> _cancelPro() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -447,7 +485,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: Text('Keep Premium'.tr),
+            child: Text('Keep Pro'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
@@ -510,14 +548,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           coach: _coach,
           proRequests: _proRequests,
           onBack: () => Navigator.of(ctx).pop(),
-          onUpgrade: () => _requirePremium(),
+          onUpgrade: () => _requirePro(),
           // "Switch back to Free" needs a self-service endpoint the API does
           // not have: only offered when the server says it can.
-          onCancel: _subscription.info.canSubscribe ? _cancelPremium : null,
+          onCancel: _subscription.info.canSubscribe ? _cancelPro : null,
           onOpenCoach: () => _backToTab(FormaBottomNav.coachIndex),
           onOpenFaq: _openFaq,
           onOpenSupport: _openSupport,
-          onOpenAiKey: _openAiKey,
         ),
       ),
     );
@@ -548,25 +585,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     );
   }
 
-  /// The user's own Gemini key. It goes to the server only; the app never
-  /// keeps it. The allowance line is refreshed after a change.
-  void _openAiKey() {
+  void _openChangePassword() {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (ctx) => AiKeyScreen(
-          onLoad: _s.aiKey.status,
-          onSave: (k) async {
-            final r = await _s.aiKey.save(k);
-            unawaited(_coach.refreshUsage());
-            return r;
-          },
-          onRemove: () async {
-            final r = await _s.aiKey.remove();
-            unawaited(_coach.refreshUsage());
-            return r;
-          },
-          onBack: () => Navigator.of(ctx).pop(),
-        ),
+      MaterialPageRoute<void>(
+        builder: (_) => ChangePasswordScreen(session: _s.session),
       ),
     );
   }
@@ -628,7 +650,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             streakDays: _plan.stats.streakDays,
             workouts: _plan.stats.totalWorkouts,
             subscription: _subscription.info,
-            onUpgrade: () => _requirePremium(),
+            onUpgrade: () => _requirePro(),
             onBack: () => Navigator.of(ctx).pop(),
           ),
         ),
@@ -642,7 +664,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (ctx) => NutritionScreen(
           controller: _nutrition,
-          onRequirePremium: _requirePremium,
+          onRequirePro: _requirePro,
+          hasPaidAccess: _subscription.info.isPaid,
+          foodImageEnabled: _coach.canAnalyzeFoodImage,
+          photoUsage: _coach.photoUsage,
+          onEstimateMealPhoto: _estimateMealPhoto,
+          onRefreshPhotoUsage: _coach.refreshPhotoUsage,
+          onRefreshFoodImageAccess: _refreshFoodImageAccess,
           onBack: () => Navigator.of(ctx).pop(),
           onSuggestDinner: () {
             _backToTab(FormaBottomNav.coachIndex);
@@ -702,8 +730,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             onSaveTarget: _saveTargetWeight,
             onRecalculate: _recalculatePlan,
             subscription: _subscription.info,
-            onUpgrade: () => _requirePremium(),
-            onCancelPremium: _cancelPremium,
+            onUpgrade: () => _requirePro(),
+            onCancelPro: _subscription.info.canSubscribe ? _cancelPro : null,
             onBack: () => Navigator.of(ctx).pop(),
           ),
         ),
@@ -849,6 +877,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       _scope.sync,
       _reminders,
       _subscription,
+      _coach,
     ]),
     builder: (_, _) => _buildTabs(),
   );
@@ -897,8 +926,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onProfileTap: _openProfile,
         onAddFood: _nutrition.addFood,
         onEstimateMeal: _nutrition.estimateMeal,
-        onEstimateMealPhoto: _nutrition.estimateMealPhoto,
-        onRequirePremium: _requirePremium,
+        onEstimateMealPhoto: _estimateMealPhoto,
+        onRequirePro: _requirePro,
+        hasPaidAccess: _subscription.info.isPaid,
+        foodImageEnabled: _coach.canAnalyzeFoodImage,
+        photoUsage: _coach.photoUsage,
+        onRefreshPhotoUsage: _coach.refreshPhotoUsage,
+        onRefreshFoodImageAccess: _refreshFoodImageAccess,
         reminder: nudge,
         onReminderAction: nudge == null ? null : () => _onReminderAction(nudge),
         onReminderDismiss: nudge == null
@@ -919,13 +953,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ),
       CoachScreen(
         controller: _coach,
-        onRequirePremium: _requirePremium,
-        isPremium: _subscription.isPremium,
+        onRequirePro: _requirePro,
+        hasPaidAccess: _subscription.info.isPaid,
         shortcuts: _coachShortcuts(),
         onOpenPlans: _openPlans,
         onOpenFaq: _openFaq,
         onOpenSupport: _openSupport,
-        onOpenAiKey: _openAiKey,
         navIndex: FormaBottomNav.coachIndex,
         onNavTap: _goTab,
       ),
@@ -953,6 +986,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onUnitsAndLanguage: () =>
             showLanguageSheet(context),
         onLogOut: _logOut,
+        onChangePassword: _openChangePassword,
         planName: _subscription.info.planName,
         onOpenPlans: _openPlans,
         onOpenFaq: _openFaq,
@@ -973,7 +1007,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       index: _index,
       children: [
         for (final (i, t) in tabs.indexed)
-          TickerMode(enabled: i == _index, child: ScaffoldMessenger(child: t)),
+          TickerMode(
+            enabled: i == _index,
+            child: ScaffoldMessenger(child: t),
+          ),
       ],
     );
   }

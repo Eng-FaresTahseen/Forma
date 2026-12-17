@@ -1,12 +1,16 @@
+import 'dart:async';
+import 'dart:typed_data';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../core/l10n/app_locale.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/greeting.dart';
 import '../core/utils/reminders.dart';
 import '../core/widgets/forma_ui.dart';
 import '../core/widgets/shafeq_avatar.dart';
+import '../models/coach_models.dart';
 import '../models/nutrition_models.dart';
 import '../models/user_model.dart';
 import 'add_food_sheet.dart';
@@ -45,11 +49,16 @@ class HomeScreen extends StatefulWidget {
   /// AI meal estimate for the Add food sheet (null hides "Describe your meal").
   final Future<MealEstimate> Function(String description)? onEstimateMeal;
 
-  /// Premium: AI estimate from a photo, and the check run when the image icon
+  /// Pro: AI estimate from a photo, and the check run when the image icon
   /// is tapped (shows the subscription popup to Free users).
-  final Future<MealEstimate> Function(String imageBase64, String description)?
+  final Future<MealEstimate> Function(Uint8List image, String description)?
   onEstimateMealPhoto;
-  final Future<bool> Function()? onRequirePremium;
+  final Future<bool> Function()? onRequirePro;
+  final bool hasPaidAccess;
+  final bool foodImageEnabled;
+  final FoodAnalysisUsage? photoUsage;
+  final Future<FoodAnalysisUsage?> Function()? onRefreshPhotoUsage;
+  final Future<bool> Function()? onRefreshFoodImageAccess;
 
   /// A reminder card (water / workout) shown under the greeting, or null.
   final ReminderNudge? reminder;
@@ -96,7 +105,12 @@ class HomeScreen extends StatefulWidget {
     this.onAddFood,
     this.onEstimateMeal,
     this.onEstimateMealPhoto,
-    this.onRequirePremium,
+    this.onRequirePro,
+    this.hasPaidAccess = false,
+    this.foodImageEnabled = true,
+    this.photoUsage,
+    this.onRefreshPhotoUsage,
+    this.onRefreshFoodImageAccess,
     this.reminder,
     this.onReminderAction,
     this.onReminderDismiss,
@@ -112,7 +126,46 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  Timer? _greetingTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleGreetingRefresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _greetingTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the background: the period (or day) may have changed.
+    if (state == AppLifecycleState.resumed) {
+      _scheduleGreetingRefresh();
+      if (mounted) setState(() {});
+    }
+  }
+
+  /// Rebuilds when the next period starts, so the greeting changes while the
+  /// page stays open. Re-armed from the real clock each time.
+  void _scheduleGreetingRefresh() {
+    _greetingTimer?.cancel();
+    final now = DateTime.now();
+    final wait =
+        Greeting.nextBoundary(now).difference(now) + const Duration(seconds: 1);
+    _greetingTimer = Timer(wait, () {
+      if (!mounted) return;
+      setState(() {});
+      _scheduleGreetingRefresh();
+    });
+  }
+
   int get _eaten => widget.eaten;
   double get _protein => widget.protein;
   double get _carbs => widget.carbs;
@@ -120,12 +173,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int get _remaining => math.max(0, widget.calorieGoal - _eaten);
 
-  String get _greeting {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good morning'.tr;
-    if (h < 18) return 'Good afternoon'.tr;
-    return 'Good evening'.tr;
-  }
+  String get _greeting =>
+    Greeting.forTime(DateTime.now(), widget.user.firstName);
 
   String _n(int v) {
     final s = v.toString();
@@ -150,7 +199,12 @@ class _HomeScreenState extends State<HomeScreen> {
       onSave: save,
       onEstimate: widget.onEstimateMeal,
       onEstimatePhoto: widget.onEstimateMealPhoto,
-      onRequirePremium: widget.onRequirePremium,
+      onRequirePro: widget.onRequirePro,
+      hasPaidAccess: widget.hasPaidAccess,
+      foodImageEnabled: widget.foodImageEnabled,
+      photoUsage: widget.photoUsage,
+      onRefreshPhotoUsage: widget.onRefreshPhotoUsage,
+      onRefreshFoodImageAccess: widget.onRefreshFoodImageAccess,
     );
     if (!saved || !mounted) return;
     ScaffoldMessenger.of(context)
@@ -234,7 +288,7 @@ class _HomeScreenState extends State<HomeScreen> {
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,
             child: Text(
-              '$_greeting, ${widget.user.firstName}!',
+              _greeting,
               style: formaText(
                 42,
                 FontWeight.w800,

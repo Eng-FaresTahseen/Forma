@@ -18,11 +18,8 @@ and implemented in the app (`data/http_feature_repositories.dart`,
 
 ## Still not covered by the API document
 
-The app still calls these; verify them with the backend team:
-`/api/ai-key` (own Gemini key), `/api/plan`, `/api/plan/subscribe|cancel`,
-`/api/coach/status`, `/api/nutrition/estimate` (text estimate),
-`/api/auth/forgot-password`, `/api/auth/reset-password`,
-`/api/profile/target-weight`.
+The app still calls these; verify production deployment and provider/mail configuration:
+`/api/auth/forgot-password`, `/api/auth/reset-password` (implemented in Spring source; reset is safely disabled if its dedicated `PASSWORD_RESET_CODE_PEPPER` is absent). Target weight is implemented as `PUT /api/profile/target-weight` in Spring source.
 
 ## Documented but without a screen yet
 
@@ -32,8 +29,4 @@ assignment / internal notes, user-side ticket close, `/api/support/unread-count`
 
 ## Shafeq persona (coach name)
 
-The app shows the coach as "Shafeq" (Forma's personal fitness coach). The app
-sends no system prompt: `POST /api/coach/chat` only carries `message`,
-`history` and `responseType`. So the persona must be set on the server: the
-system prompt should say the assistant is Shafeq, Forma's AI fitness coach
-(not a generic chatbot), speaks as "I", and answers to the name Shafeq.
+The app shows the coach as "Shafeq" and the Spring text, structured-plan and food-photo prompts now use that identity. No AI prompt is sent from Flutter; prompts remain on the server. `POST /api/coach/chat` includes the request/message data and `responseType`, while photo analysis uses its own multipart endpoint.

@@ -1,9 +1,12 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../core/l10n/app_locale.dart';
 import '../core/network/api_exception.dart';
+import '../models/coach_models.dart';
+import '../models/nutrition_models.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 import '../state/load_status.dart';
@@ -24,9 +27,16 @@ class NutritionScreen extends StatelessWidget {
   final VoidCallback? onBack;
   final VoidCallback? onSuggestDinner;
 
-  /// Premium meal photos: run when the image icon in Add food is tapped
+  /// Pro meal photos: run when the image icon in Add food is tapped
   /// (shows the subscription popup to Free users).
-  final Future<bool> Function()? onRequirePremium;
+  final Future<bool> Function()? onRequirePro;
+  final bool hasPaidAccess;
+  final bool foodImageEnabled;
+  final FoodAnalysisUsage? photoUsage;
+  final Future<MealEstimate> Function(Uint8List image, String description)?
+  onEstimateMealPhoto;
+  final Future<FoodAnalysisUsage?> Function()? onRefreshPhotoUsage;
+  final Future<bool> Function()? onRefreshFoodImageAccess;
 
   /// Set when shown as a tab: adds the bottom bar, hides Back.
   final ValueChanged<int>? onNavTap;
@@ -37,7 +47,13 @@ class NutritionScreen extends StatelessWidget {
     required this.controller,
     this.onBack,
     this.onSuggestDinner,
-    this.onRequirePremium,
+    this.onRequirePro,
+    this.hasPaidAccess = false,
+    this.foodImageEnabled = true,
+    this.photoUsage,
+    this.onEstimateMealPhoto,
+    this.onRefreshPhotoUsage,
+    this.onRefreshFoodImageAccess,
     this.onNavTap,
     this.navIndex = FormaBottomNav.moreIndex,
   });
@@ -257,8 +273,14 @@ class NutritionScreen extends StatelessWidget {
                     context,
                     onSave: controller.addFood,
                     onEstimate: controller.estimateMeal,
-                    onEstimatePhoto: controller.estimateMealPhoto,
-                    onRequirePremium: onRequirePremium,
+                    onEstimatePhoto:
+                        onEstimateMealPhoto ?? controller.estimateMealPhoto,
+                    onRequirePro: onRequirePro,
+                    hasPaidAccess: hasPaidAccess,
+                    foodImageEnabled: foodImageEnabled,
+                    photoUsage: photoUsage,
+                    onRefreshPhotoUsage: onRefreshPhotoUsage,
+                    onRefreshFoodImageAccess: onRefreshFoodImageAccess,
                   ),
                 ),
                 if (day.hasFood) ...[

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../utils/text_direction_utils.dart';
 import 'forma_ui.dart';
 
 /// Widest a chat bubble may be: three quarters of the screen, but never wider
@@ -40,6 +41,7 @@ class FormaChatBubble extends StatelessWidget {
   /// Small line under the bubble ("5 min ago"). Optional.
   final String? caption;
   final Widget? card;
+  final List<Widget> cards;
 
   const FormaChatBubble({
     super.key,
@@ -56,6 +58,7 @@ class FormaChatBubble extends StatelessWidget {
     this.sender,
     this.caption,
     this.card,
+    this.cards = const [],
   });
 
   @override
@@ -115,15 +118,24 @@ class FormaChatBubble extends StatelessWidget {
               ),
               const SizedBox(height: 6),
             ],
-            Text(
-              text,
-              style: formaText(
-                16,
-                isUser ? FontWeight.w700 : FontWeight.w400,
-                textColor,
-                h: 1.35,
+            if (text.trim().isNotEmpty)
+              Directionality(
+                textDirection: textDirectionForText(text),
+                child: Text(
+                  text,
+                  textDirection: textDirectionForText(text),
+                  textAlign: containsArabic(text)
+                      ? TextAlign.right
+                      : TextAlign.left,
+                  softWrap: true,
+                  style: formaText(
+                    16,
+                    isUser ? FontWeight.w700 : FontWeight.w400,
+                    textColor,
+                    h: 1.5,
+                  ),
+                ),
               ),
-            ),
             if (flagged) ...[
               const SizedBox(height: 8),
               Row(
@@ -188,13 +200,22 @@ class FormaChatBubble extends StatelessWidget {
                 ),
               ),
             ],
-            if (card != null) ...[
+            if (card != null || cards.isNotEmpty) ...[
               const SizedBox(height: 8),
               ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: math.max(maxWidth, 320.0) + 40,
                 ),
-                child: card!,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ?card,
+                    for (var i = 0; i < cards.length; i++) ...[
+                      if (card != null || i > 0) const SizedBox(height: 10),
+                      cards[i],
+                    ],
+                  ],
+                ),
               ),
             ],
           ],

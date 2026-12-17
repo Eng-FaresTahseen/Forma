@@ -174,9 +174,9 @@ class NutritionController extends ChangeNotifier {
   Future<MealEstimate> estimateMeal(String description) =>
       _repo.estimate(description);
 
-  /// Premium: AI estimate of a meal from a photo (base64). Saves nothing.
+  /// Pro: AI estimate of a meal from photo bytes. Saves nothing.
   Future<MealEstimate> estimateMealPhoto(
-    String imageBase64, [
+    Uint8List image, [
     String description = '',
-  ]) => _repo.estimatePhoto(imageBase64, description);
+  ]) => _repo.estimatePhoto(image, description);
 }

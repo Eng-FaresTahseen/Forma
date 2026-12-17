@@ -163,6 +163,9 @@ class MealEstimate {
   /// 'high', 'medium' or 'low' (anything else is read as 'medium').
   final String confidence;
   final String note;
+
+  /// False when a photo analysis explicitly reports no visible food.
+  final bool hasFood;
   const MealEstimate({
     required this.name,
     required this.proteinG,
@@ -170,6 +173,7 @@ class MealEstimate {
     required this.fatG,
     this.confidence = 'medium',
     this.note = '',
+    this.hasFood = true,
   });
 
   factory MealEstimate.fromJson(Map<String, dynamic> j) {

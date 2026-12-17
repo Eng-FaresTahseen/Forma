@@ -186,9 +186,7 @@ class ApiClient {
           method: method,
           receiveTimeout: receiveTimeout,
           extra: {'auth': auth},
-          headers: {
-            'Idempotency-Key': ?idempotencyKey,
-          },
+          headers: {'Idempotency-Key': ?idempotencyKey},
         ),
       );
       return r.data;

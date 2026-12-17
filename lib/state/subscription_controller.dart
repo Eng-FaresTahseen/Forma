@@ -7,7 +7,7 @@ import '../core/storage/kv_store.dart';
 import '../data/subscription_repository.dart';
 import '../models/subscription_models.dart';
 
-/// The user's plan (Free or Premium). Screens read [info] / [isPremium] and
+/// The user's plan (Free, Pro or Max). Screens read [info] / [isPremium] and
 /// call [subscribe] or [cancel]. The last answer is kept on the phone, so the
 /// plan shows at once and offline; the SERVER is what really enforces it
 /// (a photo sent by a Free user is refused with 402).
@@ -24,7 +24,9 @@ class SubscriptionController extends ChangeNotifier {
   bool _disposed = false;
 
   SubscriptionInfo get info => _info;
-  bool get isPremium => _info.premium;
+  bool get isPremium => _info.isPaid; // legacy alias, includes Max
+  bool get isPro => _info.isPro;
+  bool get isMax => _info.isMax;
 
   /// True while subscribe / cancel is running.
   bool get busy => _busy;
@@ -59,7 +61,7 @@ class SubscriptionController extends ChangeNotifier {
     }
   }
 
-  /// Switches to Premium. Throws [ApiException] so the popup can show why.
+  /// Legacy subscribe action for paid-plan access. Throws [ApiException] so the popup can show why.
   Future<void> subscribe() => _change(_repo.subscribe);
 
   /// Back to the Free plan. Throws [ApiException].

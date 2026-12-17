@@ -2,7 +2,6 @@ import '../core/network/api_client.dart';
 import '../core/network/token_storage.dart';
 import '../core/storage/app_database.dart';
 import '../data/session_cache.dart';
-import '../data/ai_key_repository.dart';
 import '../data/auth_repository.dart';
 import '../data/coach_repository.dart';
 import '../data/faq_repository.dart';
@@ -24,7 +23,6 @@ class AppServices {
       nutrition = NutritionRepository(api),
       progress = ProgressRepository(api),
       coach = CoachRepository(api),
-      aiKey = AiKeyRepository(api),
       subscription = SubscriptionRepository(api),
       groups = GroupsRepository(api),
       faq = FaqRepository(api),
@@ -54,7 +52,6 @@ class AppServices {
   final NutritionRepository nutrition;
   final ProgressRepository progress;
   final CoachRepository coach;
-  final AiKeyRepository aiKey;
   final SubscriptionRepository subscription;
   final GroupsRepository groups;
 

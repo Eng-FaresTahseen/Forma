@@ -17,6 +17,7 @@ class MoreScreen extends StatelessWidget {
   final VoidCallback? onNotifications;
   final VoidCallback? onUnitsAndLanguage;
   final VoidCallback? onLogOut;
+  final VoidCallback? onChangePassword;
 
   /// Plan, help and updates.
   final VoidCallback? onOpenPlans;
@@ -27,7 +28,7 @@ class MoreScreen extends StatelessWidget {
   /// Null hides the Admin entry (the server still protects every admin action).
   final VoidCallback? onOpenAdmin;
 
-  /// "Free" / "Premium": shown under Plans and usage.
+  /// "Free" / "Pro" / "Max": shown under Plans and usage.
   final String planName;
 
   /// Offline sync: status line; tapping opens the sync details page.
@@ -47,6 +48,7 @@ class MoreScreen extends StatelessWidget {
     this.onNotifications,
     this.onUnitsAndLanguage,
     this.onLogOut,
+    this.onChangePassword,
     this.onOpenPlans,
     this.onOpenFaq,
     this.onOpenSupport,
@@ -174,6 +176,14 @@ class MoreScreen extends StatelessWidget {
             title: 'Language',
             onTap: onUnitsAndLanguage,
           ),
+          if (onChangePassword != null) ...[
+            const SizedBox(height: 12),
+            FormaMenuTile(
+              icon: Icons.lock_outline_rounded,
+              title: 'Change password',
+              onTap: onChangePassword,
+            ),
+          ],
           const SizedBox(height: 12),
           const _BackgroundAnimationTile(),
           const SizedBox(height: 22),
@@ -225,10 +235,7 @@ class _BackgroundAnimationTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
           ),
           activeThumbColor: AppColors.primary,
-          secondary: const Icon(
-            Icons.waves_rounded,
-            color: AppColors.primary,
-          ),
+          secondary: const Icon(Icons.waves_rounded, color: AppColors.primary),
           title: Text(
             'Background animation'.tr,
             style: formaText(16, FontWeight.w700, AppColors.textPrimary),

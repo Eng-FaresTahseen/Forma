@@ -33,11 +33,11 @@ class GoalsPlanScreen extends StatefulWidget {
   onRecalculate;
   final VoidCallback? onBack;
 
-  /// The user's plan and the actions on it. [onUpgrade] opens the Premium
-  /// popup (Free plan), [onCancelPremium] goes back to Free (Premium plan).
+  /// The user's plan and the actions on it. [onUpgrade] opens the Pro
+  /// popup (Free plan), [onCancelPro] goes back to Free (Pro plan).
   final SubscriptionInfo subscription;
   final VoidCallback? onUpgrade;
-  final VoidCallback? onCancelPremium;
+  final VoidCallback? onCancelPro;
 
   const GoalsPlanScreen({
     super.key,
@@ -48,7 +48,7 @@ class GoalsPlanScreen extends StatefulWidget {
     this.onBack,
     this.subscription = const SubscriptionInfo(),
     this.onUpgrade,
-    this.onCancelPremium,
+    this.onCancelPro,
   });
 
   @override
@@ -221,7 +221,7 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
           PlanPanel(
             info: widget.subscription,
             onUpgrade: widget.onUpgrade,
-            onCancel: widget.onCancelPremium,
+            onCancel: widget.onCancelPro,
           ),
           const SizedBox(height: 22),
 

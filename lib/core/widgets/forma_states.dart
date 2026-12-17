@@ -227,7 +227,7 @@ class FormaStatusPill extends StatelessWidget {
   );
 }
 
-/// Small "PREMIUM" tag for a feature only the paid plan has. Use it next to a
+/// Small paid-plan tag for a feature only the paid plan has. Use it next to a
 /// control a Free user can see but cannot use, so the difference is obvious.
 class FormaLockedTag extends StatelessWidget {
   final String label;
@@ -412,7 +412,7 @@ class FormaMultilineField extends StatelessWidget {
   }
 }
 
-/// Bottom-sheet frame used by the new sheets (same look as the Premium sheet):
+/// Bottom-sheet frame used by the new sheets (same look as the Pro access sheet):
 /// rounded top, handle, keyboard-aware padding, scrolls when it does not fit.
 class FormaSheet extends StatelessWidget {
   final Widget child;

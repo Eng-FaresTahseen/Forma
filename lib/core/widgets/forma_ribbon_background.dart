@@ -189,13 +189,11 @@ class _RibbonPainter extends CustomPainter {
       final u = i / _steps;
       final a = u * r.frequency * math.pi * 2 + r.phase;
       // Two waves at unrelated speeds, so the motion never visibly loops.
-      final wave =
-          math.sin(a + t * 0.31) + 0.5 * math.sin(a * 1.7 - t * 0.19);
+      final wave = math.sin(a + t * 0.31) + 0.5 * math.sin(a * 1.7 - t * 0.19);
       spine.add(
         Offset(
           (u * 1.4 - 0.2) * size.width,
-          (ui.lerpDouble(r.from, r.to, u)! + wave / 1.5 * r.wave) *
-              size.height,
+          (ui.lerpDouble(r.from, r.to, u)! + wave / 1.5 * r.wave) * size.height,
         ),
       );
       // The changing thickness reads as the ribbon twisting.
@@ -208,8 +206,7 @@ class _RibbonPainter extends CustomPainter {
       for (var i = 0; i <= _steps; i++) spine[i].translate(0, half[i] * at),
     ];
     Path band(double top, double bottom) =>
-        Path()
-          ..addPolygon([...line(top), ...line(bottom).reversed], true);
+        Path()..addPolygon([...line(top), ...line(bottom).reversed], true);
     Path edge(double at) => Path()..addPolygon(line(at), false);
 
     final alpha = r.opacity * intensity;

@@ -161,9 +161,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           ),
           TickerMode(
             enabled: _step == 2,
-            child: _result == null
-                ? const SizedBox.shrink()
-                : _ready(_result!),
+            child: _result == null ? const SizedBox.shrink() : _ready(_result!),
           ),
         ],
       ),

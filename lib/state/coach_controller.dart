@@ -24,32 +24,63 @@ class CoachController extends ChangeNotifier {
   final CoachLocalStore _store;
   final String _firstName;
 
-  /// Called when the server answers 402 (a photo was sent without Premium),
-  /// so the app can refresh the plan and show the subscription popup.
+  /// Called for a legacy photo-plan denial (402/403) so the app can refresh
+  /// the plan and show the existing upgrade flow to Free users.
   final VoidCallback? onPremiumRequired;
 
   late List<ChatMessage> _messages;
   bool _waiting = false;
-  bool _available = true;
+  CoachAvailability? _availability;
   bool _disposed = false;
   String? _lastFailed;
   Uint8List? _lastFailedPhoto;
+  String? _lastFailedResponseType;
   AiUsage? _usage;
+  FoodAnalysisUsage? _photoUsage;
 
   List<ChatMessage> get messages => List.unmodifiable(_messages);
   bool get waiting => _waiting;
 
-  /// False only when the server says no AI is configured.
-  bool get available => _available;
+  /// Null until the first check.
+  CoachAvailability? get availability => _availability;
 
-  /// Today's AI allowance (null until loaded or when unreadable).
+  /// Today's text-chat allowance (separate from photo analyses).
   AiUsage? get usage => _usage;
 
-  /// The daily allowance is used up: asking is pointless until it resets.
-  bool get blocked => _usage?.exhausted ?? false;
+  /// Today's food-photo allowance, independent of the chat allowance.
+  FoodAnalysisUsage? get photoUsage => _photoUsage;
 
-  /// True when the last question failed and can be sent again.
-  bool get canRetry => _lastFailed != null && !_waiting;
+  bool get canUseCoach => _usage?.monthly?.allowsCoach ?? true;
+  bool get canUseWorkoutPlan => _usage?.monthly?.allowsWorkoutPlan ?? true;
+  bool get canUseNutritionPlan => _usage?.monthly?.allowsNutritionPlan ?? true;
+  bool get canUseFoodImage => _usage?.monthly?.allowsFoodImage ?? true;
+  bool get canAnalyzeFoodImage => canUseFoodImage && !monthlyChatBlocked;
+
+  bool get dailyChatBlocked => _usage?.exhausted ?? false;
+  bool get monthlyChatBlocked => _usage?.monthly?.exhausted ?? false;
+
+  /// Daily or monthly general AI allowance is exhausted, or COACH is
+  /// explicitly disabled by the backend.
+  bool get chatBlocked =>
+      dailyChatBlocked || monthlyChatBlocked || !canUseCoach;
+
+  bool get workoutPlanBlocked =>
+      dailyChatBlocked || monthlyChatBlocked || !canUseWorkoutPlan;
+  bool get nutritionPlanBlocked =>
+      dailyChatBlocked || monthlyChatBlocked || !canUseNutritionPlan;
+
+  /// Photo requests use FOOD_IMAGE, the shared monthly token cap, and their
+  /// own daily image counter (not the daily chat-message counter).
+  bool get photoBlocked =>
+      !canAnalyzeFoodImage || (_photoUsage?.exhausted ?? false);
+
+  /// Kept as a compatibility alias for any older call site. It refers only
+  /// to text chat, never to meal-photo analysis.
+  bool get blocked => chatBlocked;
+
+  /// True when the last question failed and can be sent again once.
+  bool get canRetry =>
+      (_lastFailed != null || _lastFailedPhoto != null) && !_waiting;
 
   ChatMessage _greeting() => ChatMessage(
     'Hi $_firstName! I am Shafeq, your personal fitness coach in Forma. '
@@ -68,7 +99,7 @@ class CoachController extends ChangeNotifier {
     super.dispose();
   }
 
-  /// Restores the saved chat and checks that the coach is configured.
+  /// Restores the saved chat and independently checks both AI allowances.
   Future<void> load() async {
     final saved = await _store.load();
     // Do not overwrite a conversation that already started.
@@ -76,26 +107,44 @@ class CoachController extends ChangeNotifier {
       _messages = saved;
       notifyListeners();
     }
-    await refreshUsage();
-    final ok = await _repo.available();
-    if (ok != _available) {
-      _available = ok;
+    await Future.wait([refreshUsage(), refreshPhotoUsage()]);
+    await _checkAvailability();
+  }
+
+  Future<void> _checkAvailability() async {
+    final a = await _repo.availability();
+    if (a != _availability) {
+      _availability = a;
       notifyListeners();
     }
   }
 
-  /// Sends a question, optionally with a meal [photo] (Premium; JPEG bytes).
-  /// A photo alone is fine: the coach then estimates the meal.
+  bool _allowsTextRequest(String? responseType) {
+    if (dailyChatBlocked || monthlyChatBlocked) return false;
+    return switch (responseType?.toUpperCase()) {
+      'WORKOUT_PLAN' => canUseWorkoutPlan,
+      'NUTRITION_PLAN' => canUseNutritionPlan,
+      _ => canUseCoach,
+    };
+  }
+
+  /// Sends a question, optionally with a meal [photo]. Photo analysis uses its
+  /// own daily allowance and is not blocked by exhausted daily chat messages.
+  /// It still shares the plan-level monthly AI token allowance.
   ///
-  /// [responseType] asks for a structured answer: 'WORKOUT_PLAN' or
-  /// 'NUTRITION_PLAN' (shown as a card, never saved to the user's plan).
+  /// Normal text requests use AUTO so Shafeq can choose a message and/or plan widgets.
+  /// [responseType] keeps explicit shortcut types ('WORKOUT_PLAN' or 'NUTRITION_PLAN').
   Future<void> send(
     String raw, {
     Uint8List? photo,
     String? responseType,
+    bool allowRetry = true,
   }) async {
     final text = raw.trim();
-    if ((text.isEmpty && photo == null) || _waiting || blocked) return;
+    if ((text.isEmpty && photo == null) || _waiting) return;
+    if (photo != null ? photoBlocked : !_allowsTextRequest(responseType)) {
+      return;
+    }
 
     final history = historyForServer(_messages); // before the new message
     _messages = [
@@ -107,8 +156,7 @@ class CoachController extends ChangeNotifier {
         photo: photo,
       ),
     ];
-    _lastFailed = null;
-    _lastFailedPhoto = null;
+    _clearRetryState();
     _waiting = true;
     notifyListeners();
 
@@ -121,7 +169,8 @@ class CoachController extends ChangeNotifier {
               history: history,
               responseType: responseType,
             );
-      if (reply.usage != null) _usage = reply.usage;
+      if (reply.usage != null) _usage = reply.usage!.keepingMonthly(_usage);
+      if (photo == null) _availability = CoachAvailability.available;
       _messages = [
         ..._messages,
         ChatMessage(
@@ -129,32 +178,64 @@ class CoachController extends ChangeNotifier {
           isUser: false,
           flagged: reply.flagged,
           structured: reply.structured,
+          structuredBlocks: reply.structuredBlocks,
+          historyText: reply.historyText,
         ),
       ];
+      _clearRetryState();
       unawaited(_store.save(_messages));
     } on ApiException catch (e) {
-      // 429 = daily allowance used up, 402 = a photo needs Premium: sending
-      // the same question again cannot work.
-      // 403 on a photo = food analysis is Premium only (402 on older servers).
+      final code = e.code?.toUpperCase();
+      final featureDisabled = code == 'AI_FEATURE_DISABLED';
+      final monthlyQuotaExhausted = code == 'AI_QUOTA_EXHAUSTED';
+      final dailyQuotaExhausted = e.statusCode == 429;
+
+      // A 403 is not automatically a Free-plan denial: explicit feature and
+      // monthly quota errors are handled as permanent AI-access errors first.
       final needsPremium =
-          e.statusCode == 402 || (photo != null && e.statusCode == 403);
+          photo != null &&
+          !featureDisabled &&
+          !monthlyQuotaExhausted &&
+          !dailyQuotaExhausted &&
+          (e.statusCode == 402 || e.statusCode == 403);
+      final permanent =
+          featureDisabled ||
+          monthlyQuotaExhausted ||
+          dailyQuotaExhausted ||
+          needsPremium ||
+          (photo != null && e.statusCode == 413);
+
       _fail(
         text,
         e.message,
-        retry: e.statusCode != 429 && !needsPremium,
+        retry: allowRetry && !permanent,
         photo: photo,
+        responseType: responseType,
       );
+
       if (needsPremium) onPremiumRequired?.call();
+      if (photo == null) unawaited(_checkAvailability());
     } catch (_) {
       _fail(
         text,
         'Sorry, something went wrong. Please try again.'.tr,
+        retry: allowRetry,
         photo: photo,
+        responseType: responseType,
       );
     }
+
     _waiting = false;
     notifyListeners();
-    unawaited(refreshUsage());
+    if (photo != null) {
+      // Photo analyses consume the shared monthly AI token allowance too,
+      // even though their daily image counter is separate from chat.
+      unawaited(() async {
+        await Future.wait([refreshPhotoUsage(), refreshUsage()]);
+      }());
+    } else {
+      unawaited(refreshUsage());
+    }
   }
 
   /// Answers a [CoachShortcut] on the phone: no AI call, so it also works when
@@ -173,19 +254,30 @@ class CoachController extends ChangeNotifier {
         structured: card,
       ),
     ];
-    _lastFailed = null;
-    _lastFailedPhoto = null;
+    _clearRetryState();
     notifyListeners();
     unawaited(_store.save(_messages));
   }
 
-  /// Re-reads today's allowance (also after the user adds or removes their own key).
+  /// Re-reads today's chat allowance and monthly feature entitlements.
   Future<void> refreshUsage() async {
     final u = await _repo.usage();
     if (u != null) {
+      // This endpoint is authoritative for monthly entitlements. A missing
+      // monthly block means use the legacy permissive behavior.
       _usage = u;
       notifyListeners();
     }
+  }
+
+  /// Re-reads the independent daily photo-analysis allowance.
+  Future<FoodAnalysisUsage?> refreshPhotoUsage() async {
+    final u = await _repo.foodAnalysisUsage();
+    if (u != null) {
+      _photoUsage = u;
+      notifyListeners();
+    }
+    return _photoUsage;
   }
 
   void _fail(
@@ -193,35 +285,49 @@ class CoachController extends ChangeNotifier {
     String message, {
     bool retry = true,
     Uint8List? photo,
+    String? responseType,
   }) {
     _lastFailed = retry ? question : null;
     _lastFailedPhoto = retry ? photo : null;
+    _lastFailedResponseType = retry ? responseType : null;
     _messages = [
       ..._messages,
       ChatMessage(message, isUser: false, isError: true),
     ];
   }
 
-  /// Sends the question that failed once more (removes the failed attempt first).
+  void _clearRetryState() {
+    _lastFailed = null;
+    _lastFailedPhoto = null;
+    _lastFailedResponseType = null;
+  }
+
+  /// Sends the failed question one more time, preserving its original request
+  /// type. A retry attempt itself cannot create another retry button.
   Future<void> retry() async {
     final text = _lastFailed;
     final photo = _lastFailedPhoto;
+    final responseType = _lastFailedResponseType;
     if ((text == null && photo == null) || _waiting) return;
+
     final m = [..._messages];
     if (m.isNotEmpty && m.last.isError) m.removeLast();
     if (m.isNotEmpty && m.last.isUser) m.removeLast();
     _messages = m;
-    _lastFailed = null;
-    _lastFailedPhoto = null;
-    await send(text ?? '', photo: photo);
+    _clearRetryState();
+    await send(
+      text ?? '',
+      photo: photo,
+      responseType: responseType,
+      allowRetry: false,
+    );
   }
 
   /// Starts a fresh conversation (also removes the copy on the phone).
   Future<void> clear() async {
     if (_waiting) return;
     _messages = [_greeting()];
-    _lastFailed = null;
-    _lastFailedPhoto = null;
+    _clearRetryState();
     notifyListeners();
     await _store.clear();
   }
