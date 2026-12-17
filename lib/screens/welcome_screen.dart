@@ -625,3 +625,40 @@ class _LiquidPainter extends CustomPainter {
   @override
   bool shouldRepaint(_LiquidPainter old) => old.t != t;
 }
+const List<String> _features = [
+  'AI Workout Plans',
+  'Smart Nutrition',
+  'Progress Tracking',
+  'Personal AI Coach',
+];
+
+class _FeatureChip extends StatelessWidget {
+  final String label;
+
+  const _FeatureChip(this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 9,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColors.border,
+        ),
+      ),
+      child: Text(
+        label.tr,
+        style: formaText(
+          12,
+          FontWeight.w600,
+          AppColors.textPrimary,
+        ),
+      ),
+    );
+  }
+}
