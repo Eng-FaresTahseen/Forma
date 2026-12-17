@@ -59,6 +59,7 @@ class _PlansScreenState extends State<PlansScreen> {
     setState(() => _usageLoading = true);
     await Future.wait([
       widget.coach.refreshUsage(),
+      widget.coach.refreshPhotoUsage(),
       widget.subscription.refresh(),
       widget.proRequests.load(),
     ]);
@@ -99,6 +100,7 @@ class _PlansScreenState extends State<PlansScreen> {
                         const SizedBox(height: 10),
                         _UsagePanel(
                           usage: widget.coach.usage,
+                          photoUsage: widget.coach.photoUsage,
                           loading: _usageLoading,
                           onRetry: _refreshAll,
                         ),
@@ -158,10 +160,12 @@ class _PlansScreenState extends State<PlansScreen> {
 
 class _UsagePanel extends StatelessWidget {
   final AiUsage? usage;
+  final FoodAnalysisUsage? photoUsage;
   final bool loading;
   final VoidCallback onRetry;
   const _UsagePanel({
     required this.usage,
+    required this.photoUsage,
     required this.loading,
     required this.onRetry,
   });
@@ -246,10 +250,25 @@ class _UsagePanel extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             u.resetsAt == null
-                ? 'Resets daily. Shafeq and meal estimates share it.'
-                : 'Resets at ${formatClock(u.resetsAt!)}. Shafeq and meal estimates share it.',
+                ? 'Chat messages reset daily. Meal photo analysis has a separate allowance.'
+                : 'Chat messages reset at ${formatClock(u.resetsAt!)}. Meal photo analysis has a separate allowance.',
             style: formaText(13, FontWeight.w400, AppColors.textMuted, h: 1.35),
           ),
+          if (photoUsage case final photo?) ...[
+            const SizedBox(height: 12),
+            _UsageLine(
+              label: 'Meal photo analyses today',
+              value: '${formatCount(photo.remaining)} of ${formatCount(photo.dailyLimit)} remaining',
+            ),
+            if (photo.exhausted)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Your daily meal photo allowance is used up.',
+                  style: formaText(13, FontWeight.w700, AppColors.danger),
+                ),
+              ),
+          ],
         ],
       ),
     );

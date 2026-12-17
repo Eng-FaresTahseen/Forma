@@ -1,8 +1,11 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
+import '../models/coach_models.dart';
+import '../models/nutrition_models.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 import '../state/load_status.dart';
@@ -26,6 +29,13 @@ class NutritionScreen extends StatelessWidget {
   /// Premium meal photos: run when the image icon in Add food is tapped
   /// (shows the subscription popup to Free users).
   final Future<bool> Function()? onRequirePremium;
+  final bool isPremium;
+  final bool foodImageEnabled;
+  final FoodAnalysisUsage? photoUsage;
+  final Future<MealEstimate> Function(Uint8List image, String description)?
+  onEstimateMealPhoto;
+  final Future<FoodAnalysisUsage?> Function()? onRefreshPhotoUsage;
+  final Future<bool> Function()? onRefreshFoodImageAccess;
 
   /// Set when shown as a tab: adds the bottom bar, hides Back.
   final ValueChanged<int>? onNavTap;
@@ -37,6 +47,12 @@ class NutritionScreen extends StatelessWidget {
     this.onBack,
     this.onSuggestDinner,
     this.onRequirePremium,
+    this.isPremium = false,
+    this.foodImageEnabled = true,
+    this.photoUsage,
+    this.onEstimateMealPhoto,
+    this.onRefreshPhotoUsage,
+    this.onRefreshFoodImageAccess,
     this.onNavTap,
     this.navIndex = FormaBottomNav.moreIndex,
   });
@@ -253,8 +269,14 @@ class NutritionScreen extends StatelessWidget {
                     context,
                     onSave: controller.addFood,
                     onEstimate: controller.estimateMeal,
-                    onEstimatePhoto: controller.estimateMealPhoto,
+                    onEstimatePhoto:
+                        onEstimateMealPhoto ?? controller.estimateMealPhoto,
                     onRequirePremium: onRequirePremium,
+                    isPremium: isPremium,
+                    foodImageEnabled: foodImageEnabled,
+                    photoUsage: photoUsage,
+                    onRefreshPhotoUsage: onRefreshPhotoUsage,
+                    onRefreshFoodImageAccess: onRefreshFoodImageAccess,
                   ),
                 ),
                 if (day.hasFood) ...[

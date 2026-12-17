@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import '../core/utils/greeting.dart';
 import '../core/utils/reminders.dart';
 import '../core/widgets/forma_ui.dart';
 import '../core/widgets/shafeq_avatar.dart';
+import '../models/coach_models.dart';
 import '../models/nutrition_models.dart';
 import '../models/user_model.dart';
 import 'add_food_sheet.dart';
@@ -48,9 +50,14 @@ class HomeScreen extends StatefulWidget {
 
   /// Premium: AI estimate from a photo, and the check run when the image icon
   /// is tapped (shows the subscription popup to Free users).
-  final Future<MealEstimate> Function(String imageBase64, String description)?
+  final Future<MealEstimate> Function(Uint8List image, String description)?
   onEstimateMealPhoto;
   final Future<bool> Function()? onRequirePremium;
+  final bool isPremium;
+  final bool foodImageEnabled;
+  final FoodAnalysisUsage? photoUsage;
+  final Future<FoodAnalysisUsage?> Function()? onRefreshPhotoUsage;
+  final Future<bool> Function()? onRefreshFoodImageAccess;
 
   /// A reminder card (water / workout) shown under the greeting, or null.
   final ReminderNudge? reminder;
@@ -98,6 +105,11 @@ class HomeScreen extends StatefulWidget {
     this.onEstimateMeal,
     this.onEstimateMealPhoto,
     this.onRequirePremium,
+    this.isPremium = false,
+    this.foodImageEnabled = true,
+    this.photoUsage,
+    this.onRefreshPhotoUsage,
+    this.onRefreshFoodImageAccess,
     this.reminder,
     this.onReminderAction,
     this.onReminderDismiss,
@@ -187,6 +199,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       onEstimate: widget.onEstimateMeal,
       onEstimatePhoto: widget.onEstimateMealPhoto,
       onRequirePremium: widget.onRequirePremium,
+      isPremium: widget.isPremium,
+      foodImageEnabled: widget.foodImageEnabled,
+      photoUsage: widget.photoUsage,
+      onRefreshPhotoUsage: widget.onRefreshPhotoUsage,
+      onRefreshFoodImageAccess: widget.onRefreshFoodImageAccess,
     );
     if (!saved || !mounted) return;
     ScaffoldMessenger.of(context)

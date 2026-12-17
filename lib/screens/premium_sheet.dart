@@ -205,7 +205,9 @@ class _PremiumSheetState extends State<_PremiumSheet> {
                 ),
               ] else
                 FormaPrimaryButton(
-                  label: 'Subscribe · ${info.monthlyLabel}',
+                  label: selfServe
+                      ? 'Subscribe · ${info.monthlyLabel}'
+                      : 'Subscription unavailable',
                   loading: _working,
                   onTap: _working || !selfServe ? null : _subscribe,
                 ),

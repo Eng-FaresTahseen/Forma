@@ -6,6 +6,7 @@ import '../core/network/api_client.dart';
 import '../core/network/api_config.dart';
 import '../core/network/api_exception.dart';
 import '../core/utils/json_utils.dart';
+import '../core/utils/meal_photo_limits.dart';
 import '../models/ai_structured_models.dart';
 import '../models/coach_models.dart';
 
@@ -46,6 +47,7 @@ class CoachRepository {
     );
     return CoachReply(
       asString(j['reply'], 'Sorry, I have no answer right now.'),
+      flagged: asBool(j['flagged']),
       structured: _structured(asString(j['type']), asObject(j['data'])),
       usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
     );
@@ -86,6 +88,20 @@ class CoachRepository {
     }
   }
 
+  /// Separate daily photo-analysis allowance. A failure to read it is
+  /// represented as null; the upload endpoint remains authoritative.
+  Future<FoodAnalysisUsage?> foodAnalysisUsage() async {
+    try {
+      return FoodAnalysisUsage.fromJson(
+        asObject(
+          await _api.get(ApiConfig.url('coach', 'food-analysis/usage')),
+        ),
+      );
+    } on ApiException {
+      return null;
+    }
+  }
+
   /// GET /api/coach/status. A failed request is [CoachAvailability.unknown],
   /// never "available".
   Future<CoachAvailability> availability() async {
@@ -117,6 +133,12 @@ Future<FoodAnalysisResult> analyzeFoodPhoto(
   Uint8List image, {
   String note = '',
 }) async {
+  if (image.length > mealPhotoMaxBytes) {
+    throw const ApiException(
+      'This photo is too large. Choose a smaller image and try again.',
+      statusCode: 413,
+    );
+  }
   final (ext, mime) = _sniffImage(image);
   final trimmed = note.trim();
   final form = FormData.fromMap({

@@ -148,6 +148,16 @@ class _CoachScreenState extends State<CoachScreen> {
     final photo = preset == null ? _photo : null;
 
     if (text.isEmpty && photo == null) return;
+    final c = widget.controller;
+    if (photo != null && c.photoBlocked) return;
+    if (photo == null) {
+      final locked = switch (responseType?.toUpperCase()) {
+        'WORKOUT_PLAN' => c.workoutPlanBlocked,
+        'NUTRITION_PLAN' => c.nutritionPlanBlocked,
+        _ => c.chatBlocked,
+      };
+      if (locked) return;
+    }
 
     _text.clear();
     setState(() => _photo = null);
@@ -159,20 +169,40 @@ class _CoachScreenState extends State<CoachScreen> {
     );
   }
 
-  /// The image icon: Free users get the subscription popup, Premium users
-  /// pick a photo that waits above the text box until they tap send.
+  /// Free users see the existing upgrade flow. Paid users are checked against
+  /// FOOD_IMAGE entitlement and the separate daily photo-analysis allowance.
   Future<void> _pickPhoto() async {
     final gate = widget.onRequirePremium;
     final c = widget.controller;
+    if (gate == null || c.waiting) return;
 
-    if (gate == null || c.waiting || c.blocked) return;
+    if (!widget.isPremium && !await gate()) return;
+    if (!mounted) return;
 
-    if (!await gate() || !mounted) return;
+    await c.refreshUsage();
+    final photoUsage = await c.refreshPhotoUsage();
+    if (!mounted) return;
+
+    if (!c.canAnalyzeFoodImage) {
+      final message = !c.canUseFoodImage
+          ? 'Meal photo analysis is not enabled for your current plan.'
+          : 'Your monthly AI allowance has been used up.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+      return;
+    }
+    if (photoUsage?.exhausted == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("You have used today's meal photo analyses."),
+        ),
+      );
+      return;
+    }
 
     final photo = await pickMealPhoto(context);
-
     if (photo == null || !mounted) return;
-
     setState(() => _photo = photo);
   }
 
@@ -262,19 +292,43 @@ class _CoachScreenState extends State<CoachScreen> {
                             GestureDetector(
                               onTap: widget.onOpenPlans,
                               child: Text(
-                                c.blocked
+                                !c.canUseCoach
+                                    ? 'AI chat is not enabled for your plan'
+                                    : c.monthlyChatBlocked
+                                    ? 'Monthly AI allowance reached'
+                                    : c.dailyChatBlocked
                                     ? 'Daily AI limit reached. Resets ${_resetText(c.usage!)}'
                                     : 'Daily AI allowance: ${c.usage!.percentLeft}% left',
                                 style: formaText(
                                   12,
                                   FontWeight.w500,
-                                  c.usage!.low
+                                  c.chatBlocked || c.usage!.low
                                       ? AppColors.warning
                                       : AppColors.textMuted,
                                 ),
                               ),
                             ),
-                          if (c.blocked &&
+                          if (c.photoUsage != null)
+                            GestureDetector(
+                              onTap: widget.onOpenPlans,
+                              child: Text(
+                                c.photoBlocked
+                                    ? (!c.canUseFoodImage
+                                          ? 'Meal photos are not enabled for your plan'
+                                          : c.monthlyChatBlocked
+                                          ? 'Monthly AI allowance reached'
+                                          : 'Meal photo limit reached today')
+                                    : 'Meal photos: ${c.photoUsage!.remaining} left today',
+                                style: formaText(
+                                  12,
+                                  FontWeight.w500,
+                                  c.photoBlocked
+                                      ? AppColors.warning
+                                      : AppColors.textMuted,
+                                ),
+                              ),
+                            ),
+                          if (c.chatBlocked &&
                               !widget.isPremium &&
                               widget.onOpenPlans != null)
                             GestureDetector(
@@ -415,7 +469,10 @@ class _CoachScreenState extends State<CoachScreen> {
                           color: AppColors.primary,
                         ),
                         label: Text(p.$1),
-                        onPressed: c.waiting || c.blocked
+                        onPressed: c.waiting ||
+                                (p.$3 == 'WORKOUT_PLAN'
+                                    ? c.workoutPlanBlocked
+                                    : c.nutritionPlanBlocked)
                             ? null
                             : () => _send(p.$2, p.$3),
                       );
@@ -425,7 +482,7 @@ class _CoachScreenState extends State<CoachScreen> {
 
                     return ActionChip(
                       label: Text(q.$1),
-                      onPressed: c.waiting || c.blocked
+                      onPressed: c.waiting || c.chatBlocked
                           ? null
                           : () => _send(q.$2),
                     );
@@ -497,7 +554,7 @@ class _CoachScreenState extends State<CoachScreen> {
                           tooltip: widget.isPremium
                               ? 'Add a photo of your meal'
                               : 'Meal photos are a Premium feature',
-                          onPressed: c.waiting || c.blocked ? null : _pickPhoto,
+                          onPressed: c.waiting ? null : _pickPhoto,
                           icon: Stack(
                             clipBehavior: Clip.none,
                             children: [
@@ -550,7 +607,10 @@ class _CoachScreenState extends State<CoachScreen> {
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: c.waiting || c.blocked ? null : _send,
+                          onTap: c.waiting ||
+                                  (_photo != null ? c.photoBlocked : c.chatBlocked)
+                              ? null
+                              : _send,
                           child: const SizedBox(
                             width: 52,
                             height: 52,

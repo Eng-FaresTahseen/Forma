@@ -4,45 +4,21 @@ import '../core/network/api_exception.dart';
 import '../core/utils/json_utils.dart';
 import '../models/subscription_models.dart';
 
-/// The user's plan.
-///   GET /api/coach/usage -> {plan: FREE | PREMIUM, remaining, dailyLimit}
-///        (documented, does not use a message). There is no documented price
-///        or switch endpoint: Forma Pro comes from a request or a redeem code
-///        (`ProRequestRepository`), so [canSubscribe] is false.
-///
-/// [subscribe] and [cancel] call /api/plan/*, which the current API document
-/// does not list. They are unreachable while [canSubscribe] is false (the
-/// screens hide / disable them) and kept for servers that still offer them.
+/// Read-only access to the user's effective subscription.
+/// AI usage remains in CoachRepository; this repository is for plan display.
 class SubscriptionRepository {
   SubscriptionRepository(this._api);
   final ApiClient _api;
 
-  Future<SubscriptionInfo> get() async {
-    final j = asObject(await _api.get(ApiConfig.url('coach', 'usage')));
-    return SubscriptionInfo(
-      // The server sends FREE, PRO or MAX (PREMIUM: older servers).
-      premium: const {
-        'PRO',
-        'MAX',
-        'PREMIUM',
-      }.contains(asString(j['plan']).toUpperCase()),
-      canSubscribe: false,
-    );
-  }
-
-  Future<SubscriptionInfo> subscribe() async => SubscriptionInfo.fromJson(
-    asObject(
-      await _api
-          .post(ApiConfig.url('plan', 'subscribe'))
-          .onlineOnly('Subscribing'),
-    ),
+  Future<SubscriptionInfo> get() async => SubscriptionInfo.fromJson(
+    asObject(await _api.get(ApiConfig.url('subscription'))),
   );
 
-  Future<SubscriptionInfo> cancel() async => SubscriptionInfo.fromJson(
-    asObject(
-      await _api
-          .post(ApiConfig.url('plan', 'cancel'))
-          .onlineOnly('Cancelling Premium'),
-    ),
-  );
+  /// The current API has no self-service subscribe route.
+  Future<SubscriptionInfo> subscribe() async =>
+      throw const FeatureUnavailableException('Self-service subscriptions');
+
+  /// The current API has no self-service cancellation route.
+  Future<SubscriptionInfo> cancel() async =>
+      throw const FeatureUnavailableException('Self-service cancellation');
 }

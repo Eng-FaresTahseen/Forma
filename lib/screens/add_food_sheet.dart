@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
 import '../core/utils/photo_picker.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
+import '../models/coach_models.dart';
 import '../models/nutrition_models.dart';
 
 /// Opens the "Add food" sheet. The database keeps only the day's macro
@@ -27,9 +30,14 @@ Future<bool> showAddFoodSheet(
   BuildContext context, {
   required Future<void> Function(NewFood food) onSave,
   Future<MealEstimate> Function(String description)? onEstimate,
-  Future<MealEstimate> Function(String imageBase64, String description)?
+  Future<MealEstimate> Function(Uint8List image, String description)?
   onEstimatePhoto,
   Future<bool> Function()? onRequirePremium,
+  bool isPremium = false,
+  bool foodImageEnabled = true,
+  FoodAnalysisUsage? photoUsage,
+  Future<FoodAnalysisUsage?> Function()? onRefreshPhotoUsage,
+  Future<bool> Function()? onRefreshFoodImageAccess,
 }) async {
   final saved = await showModalBottomSheet<bool>(
     context: context,
@@ -40,6 +48,11 @@ Future<bool> showAddFoodSheet(
       onEstimate: onEstimate,
       onEstimatePhoto: onEstimatePhoto,
       onRequirePremium: onRequirePremium,
+      isPremium: isPremium,
+      foodImageEnabled: foodImageEnabled,
+      photoUsage: photoUsage,
+      onRefreshPhotoUsage: onRefreshPhotoUsage,
+      onRefreshFoodImageAccess: onRefreshFoodImageAccess,
     ),
   );
   return saved ?? false;
@@ -48,13 +61,23 @@ Future<bool> showAddFoodSheet(
 class _AddFoodSheet extends StatefulWidget {
   final Future<void> Function(NewFood) onSave;
   final Future<MealEstimate> Function(String)? onEstimate;
-  final Future<MealEstimate> Function(String, String)? onEstimatePhoto;
+  final Future<MealEstimate> Function(Uint8List, String)? onEstimatePhoto;
   final Future<bool> Function()? onRequirePremium;
+  final bool isPremium;
+  final bool foodImageEnabled;
+  final FoodAnalysisUsage? photoUsage;
+  final Future<FoodAnalysisUsage?> Function()? onRefreshPhotoUsage;
+  final Future<bool> Function()? onRefreshFoodImageAccess;
   const _AddFoodSheet({
     required this.onSave,
     this.onEstimate,
     this.onEstimatePhoto,
     this.onRequirePremium,
+    this.isPremium = false,
+    this.foodImageEnabled = true,
+    this.photoUsage,
+    this.onRefreshPhotoUsage,
+    this.onRefreshFoodImageAccess,
   });
 
   @override
@@ -71,9 +94,18 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   bool _estimating = false;
   MealEstimate? _estimate;
   MealPhoto? _photo;
+  late bool _isPremium = widget.isPremium;
+  late bool _foodImageEnabled = widget.foodImageEnabled;
+  FoodAnalysisUsage? _photoUsage;
 
   bool get _canPhoto =>
       widget.onEstimatePhoto != null && widget.onRequirePremium != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _photoUsage = widget.photoUsage;
+  }
 
   @override
   void dispose() {
@@ -88,18 +120,47 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   String _g(double v) =>
       v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
 
-  /// The image icon. A Free user sees the subscription popup first; once
-  /// Premium, the camera / gallery opens and the photo is shown in the sheet.
+  /// The image icon. A Free user sees the subscription popup first; paid
+  /// users are checked against the backend feature entitlement and photo quota.
   Future<void> _pickPhoto() async {
     final gate = widget.onRequirePremium;
     if (gate == null || _estimating || _saving) return;
-    if (!await gate() || !mounted) return;
+
+    if (!_isPremium) {
+      if (!await gate() || !mounted) return;
+      setState(() => _isPremium = true);
+    }
+
+    final access = await widget.onRefreshFoodImageAccess?.call();
+    if (!mounted) return;
+    if (access != null) setState(() => _foodImageEnabled = access);
+    final usage = await _refreshPhotoUsage();
+    if (!mounted) return;
+
+    if (!_foodImageEnabled) {
+      setState(() => _error =
+          'Meal photo analysis is not enabled for your current plan.');
+      return;
+    }
+    if (usage?.exhausted == true) {
+      setState(() => _error = "You have used today's meal photo analyses.");
+      return;
+    }
+
     final photo = await pickMealPhoto(context);
     if (photo == null || !mounted) return;
     setState(() {
       _photo = photo;
       _error = null;
     });
+  }
+
+  Future<FoodAnalysisUsage?> _refreshPhotoUsage() async {
+    final refresh = widget.onRefreshPhotoUsage;
+    if (refresh == null) return _photoUsage;
+    final usage = await refresh();
+    if (mounted && usage != null) setState(() => _photoUsage = usage);
+    return usage ?? _photoUsage;
   }
 
   Future<void> _runEstimate() async {
@@ -122,7 +183,21 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
     try {
       final MealEstimate e;
       if (photo != null && askPhoto != null) {
-        e = await askPhoto(photo.base64, text);
+        final access = await widget.onRefreshFoodImageAccess?.call();
+        if (access != null && mounted) _foodImageEnabled = access;
+        final usage = await _refreshPhotoUsage();
+        if (!_foodImageEnabled) {
+          throw const ApiException(
+            'Meal photo analysis is unavailable under your current AI allowance.',
+          );
+        }
+        if (usage?.exhausted == true) {
+          throw const ApiException(
+            "You have used today's meal photo analyses.",
+            statusCode: 429,
+          );
+        }
+        e = await askPhoto(photo.bytes, text);
       } else {
         e = await askText!(text);
       }
@@ -130,19 +205,31 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
       setState(() {
         _estimating = false;
         _estimate = e;
-        _protein.text = _g(e.proteinG);
-        _carbs.text = _g(e.carbsG);
-        _fat.text = _g(e.fatG);
+        _protein.text = e.hasFood ? _g(e.proteinG) : '';
+        _carbs.text = e.hasFood ? _g(e.carbsG) : '';
+        _fat.text = e.hasFood ? _g(e.fatG) : '';
       });
     } on ApiException catch (e) {
       if (!mounted) return;
+      final code = e.code?.toUpperCase();
+      final permanentAiDenial =
+          code == 'AI_FEATURE_DISABLED' || code == 'AI_QUOTA_EXHAUSTED';
       setState(() {
         _estimating = false;
         _error = e.message;
       });
-      // The server says this account is not Premium (plan changed elsewhere):
-      // drop the photo and show the subscription popup.
-      if (e.statusCode == 402 || e.statusCode == 403) {
+      if (code == 'AI_FEATURE_DISABLED' || code == 'AI_QUOTA_EXHAUSTED') {
+        final access = await widget.onRefreshFoodImageAccess?.call();
+        if (mounted && access != null) {
+          setState(() => _foodImageEnabled = access);
+        }
+      }
+
+      // Only a legacy plan-denial response for a Free user should open the
+      // upgrade flow. Explicit AI entitlement/quota errors never do.
+      if (!permanentAiDenial &&
+          !_isPremium &&
+          (e.statusCode == 402 || e.statusCode == 403)) {
         setState(() => _photo = null);
         await widget.onRequirePremium?.call();
       }
@@ -153,6 +240,8 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
           _error = 'Could not estimate that meal. Enter the grams yourself.';
         });
       }
+    } finally {
+      if (photo != null) await _refreshPhotoUsage();
     }
   }
 
@@ -294,6 +383,27 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                       ],
                     ),
                   ),
+                  if (!_foodImageEnabled && _isPremium) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Meal photo analysis is unavailable under your plan or monthly AI allowance.',
+                      style: formaText(12, FontWeight.w600, AppColors.warning),
+                    ),
+                  ] else if (_photoUsage != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _photoUsage!.exhausted
+                          ? 'No meal photo analyses left today.'
+                          : '${_photoUsage!.remaining} meal photo analyses left today',
+                      style: formaText(
+                        12,
+                        FontWeight.w600,
+                        _photoUsage!.exhausted
+                            ? AppColors.warning
+                            : AppColors.textMuted,
+                      ),
+                    ),
+                  ],
                   if (_photo != null) ...[
                     const SizedBox(height: 10),
                     _PhotoPreview(
@@ -513,8 +623,10 @@ class _EstimateNote extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${estimate.name} · about ${estimate.kcal} kcal · '
-                  '${estimate.confidence} confidence',
+                  estimate.hasFood
+                      ? '${estimate.name} · about ${estimate.kcal} kcal · '
+                            '${estimate.confidence} confidence'
+                      : 'No food could be identified in this photo',
                   style: formaText(14, FontWeight.w700, AppColors.textPrimary),
                 ),
               ),
@@ -529,7 +641,9 @@ class _EstimateNote extends StatelessWidget {
           ],
           const SizedBox(height: 6),
           Text(
-            'This is an estimate. Check the grams below, then tap Add food.',
+            estimate.hasFood
+                ? 'This is an estimate. Check the grams below, then tap Add food.'
+                : 'No nutrition values were estimated. You can enter the grams manually below.',
             style: formaText(13, FontWeight.w500, color),
           ),
         ],

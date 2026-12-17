@@ -350,41 +350,49 @@ class FoodAnalysisCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${analysis.kcal}',
-                style: formaText(34, FontWeight.w800, AppColors.primary),
-              ),
-              const SizedBox(width: 6),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(
-                  'kcal',
-                  style: formaText(14, FontWeight.w500, AppColors.textMuted),
+          if (analysis.hasFood) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${analysis.kcal}',
+                  style: formaText(34, FontWeight.w800, AppColors.primary),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _MacroTile(label: 'PROTEIN', grams: analysis.proteinG),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _MacroTile(label: 'CARBS', grams: analysis.carbsG),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _MacroTile(label: 'FAT', grams: analysis.fatG),
-              ),
-            ],
-          ),
-          if (low) ...[
+                const SizedBox(width: 6),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    'kcal',
+                    style: formaText(14, FontWeight.w500, AppColors.textMuted),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _MacroTile(label: 'PROTEIN', grams: analysis.proteinG),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _MacroTile(label: 'CARBS', grams: analysis.carbsG),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _MacroTile(label: 'FAT', grams: analysis.fatG),
+                ),
+              ],
+            ),
+          ] else ...[
+            const SizedBox(height: 10),
+            Text(
+              'No nutrition values were estimated because no food was identified in this image.',
+              style: formaText(13, FontWeight.w600, AppColors.textMuted, h: 1.35),
+            ),
+          ],
+          if (analysis.hasFood && low) ...[
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,7 +429,7 @@ class FoodAnalysisCard extends StatelessWidget {
               ),
             ),
           ],
-          if (onAdd != null) ...[
+          if (analysis.hasFood && onAdd != null) ...[
             const SizedBox(height: 14),
             FormaSecondaryButton(label: 'Add to today', onTap: onAdd),
           ],

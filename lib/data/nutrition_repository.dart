@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:typed_data';
 
 import '../core/network/api_client.dart';
 import '../core/network/api_config.dart';
@@ -77,17 +77,16 @@ class NutritionRepository {
         ),
       );
 
-  /// Premium: estimates a meal from a photo ([imageBase64], JPEG/PNG/WebP)
-  /// with POST /api/coach/food-analysis (multipart). [description] is optional
-  /// extra detail ("with 2 tbsp of oil"), sent as the `note`.
-  /// A Free user gets an [ApiException] with statusCode 403.
+  /// Premium: estimates a meal from photo bytes with the same multipart
+  /// POST /api/coach/food-analysis implementation used by Shafeq. [description]
+  /// is optional extra detail ("with 2 tbsp of oil"), sent as the `note`.
   Future<MealEstimate> estimatePhoto(
-    String imageBase64, [
+    Uint8List image, [
     String description = '',
   ]) async {
     final r = await analyzeFoodPhoto(
       _api,
-      base64Decode(imageBase64),
+      image,
       note: description,
     );
     return MealEstimate(
@@ -97,6 +96,7 @@ class NutritionRepository {
       fatG: r.analysis.fatG,
       confidence: r.analysis.confidence,
       note: r.analysis.note,
+      hasFood: r.analysis.hasFood,
     );
   }
 }

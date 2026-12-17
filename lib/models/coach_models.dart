@@ -124,25 +124,72 @@ class MonthlyAiUsage {
   final int totalTokens;
   final int? tokenLimit, remainingTokens;
   final bool exhausted;
+
+  /// Feature access returned by GET /api/coach/usage. Missing keys are kept
+  /// absent so older backend responses retain their previous permissive UX.
+  final Map<String, String> features;
+
   const MonthlyAiUsage({
     this.planName = '',
     this.totalTokens = 0,
     this.tokenLimit,
     this.remainingTokens,
     this.exhausted = false,
+    this.features = const {},
   });
 
-  factory MonthlyAiUsage.fromJson(Map<String, dynamic> j) => MonthlyAiUsage(
-    planName: asString(j['planDisplayName']),
-    totalTokens: asInt(j['totalTokens']),
-    tokenLimit: j['monthlyTokenLimit'] is num
-        ? asInt(j['monthlyTokenLimit'])
-        : null,
-    remainingTokens: j['remainingTokens'] is num
-        ? asInt(j['remainingTokens'])
-        : null,
-    exhausted: asBool(j['quotaExhausted']) || asBool(j['tokensExhausted']),
-  );
+  factory MonthlyAiUsage.fromJson(Map<String, dynamic> j) {
+    final rawFeatures = asObject(j['features']);
+    return MonthlyAiUsage(
+      planName: asString(j['planDisplayName']),
+      totalTokens: asInt(j['totalTokens']),
+      tokenLimit: j['monthlyTokenLimit'] is num
+          ? asInt(j['monthlyTokenLimit'])
+          : null,
+      remainingTokens: j['remainingTokens'] is num
+          ? asInt(j['remainingTokens'])
+          : null,
+      exhausted: asBool(j['quotaExhausted']) || asBool(j['tokensExhausted']),
+      features: {
+        for (final entry in rawFeatures.entries)
+          if (entry.value is String)
+            entry.key.toUpperCase(): (entry.value as String).toUpperCase(),
+      },
+    );
+  }
+
+  /// Only an explicit DISABLED value denies access. LIMITED and ENABLED are
+  /// both usable; missing data means the older backend contract is in use.
+  bool allows(String feature) =>
+      features[feature.toUpperCase()] != 'DISABLED';
+
+  bool get allowsCoach => allows('COACH');
+  bool get allowsWorkoutPlan => allows('WORKOUT_PLAN');
+  bool get allowsNutritionPlan => allows('NUTRITION_PLAN');
+  bool get allowsFoodImage => allows('FOOD_IMAGE');
+}
+
+/// Separate daily allowance for POST /api/coach/food-analysis.
+/// This counter is independent from the text-chat allowance.
+class FoodAnalysisUsage {
+  final String plan;
+  final int remaining;
+  final int dailyLimit;
+
+  const FoodAnalysisUsage({
+    required this.plan,
+    required this.remaining,
+    required this.dailyLimit,
+  });
+
+  factory FoodAnalysisUsage.fromJson(Map<String, dynamic> j) =>
+      FoodAnalysisUsage(
+        plan: asString(j['plan'], 'FREE').toUpperCase(),
+        remaining: asInt(j['remaining']).clamp(0, 1 << 30).toInt(),
+        dailyLimit: asInt(j['dailyLimit']).clamp(0, 1 << 30).toInt(),
+      );
+
+  bool get exhausted => remaining <= 0;
 }
 
 /// GET /api/coach/usage: today's coach-message allowance of this user (photo

@@ -195,6 +195,8 @@ class AiFoodAnalysisReply extends AiStructuredReply {
   /// 'high' | 'medium' | 'low'
   final String confidence;
   final String note;
+  /// False only when the server explicitly returned an empty items array.
+  final bool hasFood;
   const AiFoodAnalysisReply({
     required this.name,
     required this.proteinG,
@@ -202,6 +204,7 @@ class AiFoodAnalysisReply extends AiStructuredReply {
     required this.fatG,
     this.confidence = 'medium',
     this.note = '',
+    this.hasFood = true,
   });
 
   int get kcal => kcalFromMacros(proteinG, carbsG, fatG);
@@ -211,9 +214,13 @@ class AiFoodAnalysisReply extends AiStructuredReply {
   /// confidence: HIGH | MEDIUM | LOW, ...}.
   factory AiFoodAnalysisReply.fromJson(Map<String, dynamic> j) {
     final totals = asObject(j['totals']);
+    final rawItems = j['items'];
+    // The current backend always sends items. Only an explicit [] means no food
+    // was detected; a missing field remains backward-compatible with older APIs.
+    final hasFood = rawItems is List ? rawItems.isNotEmpty : true;
     final c = asString(j['confidence'], 'medium').toLowerCase();
     return AiFoodAnalysisReply(
-      name: asString(j['summary'], 'Meal'),
+      name: hasFood ? asString(j['summary'], 'Meal') : 'No food detected',
       proteinG: asDouble(totals['proteinG']),
       carbsG: asDouble(totals['carbsG']),
       fatG: asDouble(totals['fatG']),
@@ -222,6 +229,7 @@ class AiFoodAnalysisReply extends AiStructuredReply {
         ..._strings(j['assumptions']),
         ..._strings(j['uncertainties']),
       ].join(' '),
+      hasFood: hasFood,
     );
   }
 
@@ -233,6 +241,7 @@ class AiFoodAnalysisReply extends AiStructuredReply {
         fatG: e.fatG,
         confidence: e.confidence,
         note: e.note,
+        hasFood: e.hasFood,
       );
 
   /// The grams as a food to add to today's log.

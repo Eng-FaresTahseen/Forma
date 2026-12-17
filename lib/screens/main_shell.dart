@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -17,6 +18,7 @@ import '../models/app_update_models.dart';
 import '../models/coach_models.dart';
 import '../models/progress_models.dart';
 import '../models/profile_models.dart';
+import '../models/nutrition_models.dart';
 import '../models/user_model.dart';
 import '../models/workout_models.dart';
 import '../state/admin_controller.dart';
@@ -104,11 +106,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     widget.services.coach,
     _scope.coachStore,
     firstName: widget.user.firstName,
-    // The server refused a photo (402): re-read the plan, ask to subscribe.
-    onPremiumRequired: () {
-      _subscription.refresh();
-      _requirePremium();
-    },
+    // A legacy photo-plan denial: refresh subscription state before showing
+    // the existing Free-user upgrade flow.
+    onPremiumRequired: () => unawaited(_handlePhotoPremiumRequired()),
   );
   // Support, upgrade requests, admin, app updates (see
   // data/feature_repositories.dart): the server, or demo data on request.
@@ -201,6 +201,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _nutrition.load();
+      unawaited(() async {
+        await Future.wait([
+          _coach.refreshUsage(),
+          _coach.refreshPhotoUsage(),
+          _subscription.refresh(),
+        ]);
+      }());
       _scope.sync.flush();
       _checkForUpdateQuietly(); // a required update must not be skipped by backgrounding
       _plan.reloadStats();
@@ -428,11 +435,42 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   // ── Premium ─────────────────────────────────────────────────────────
-  /// True when the user is Premium. A Free user sees the subscription popup
-  /// (price in pounds) and gets true only if they subscribe. Used by the
-  /// image icon in Add food and in Shafeq's chat.
-  Future<bool> _requirePremium() =>
-      showPremiumSheet(context, _subscription, proRequests: _proRequests);
+  /// True when the user is on a paid plan. A Free user sees the existing
+  /// upgrade/request flow; true is returned only after paid access is active.
+  /// Used by the image icon in Add food and in Shafeq's chat.
+  Future<bool> _requirePremium() async {
+    final allowed = await showPremiumSheet(
+      context,
+      _subscription,
+      proRequests: _proRequests,
+    );
+    if (allowed) {
+      await _coach.refreshUsage();
+      await _coach.refreshPhotoUsage();
+    }
+    return allowed;
+  }
+
+  Future<void> _handlePhotoPremiumRequired() async {
+    await _subscription.refresh();
+    await _requirePremium();
+  }
+
+  Future<bool> _refreshFoodImageAccess() async {
+    await _coach.refreshUsage();
+    return _coach.canAnalyzeFoodImage;
+  }
+
+  Future<MealEstimate> _estimateMealPhoto(
+    Uint8List image,
+    String description,
+  ) async {
+    final estimate = await _nutrition.estimateMealPhoto(image, description);
+    // Photo analysis consumes the shared monthly AI token allowance. The
+    // Add Food sheet refreshes the separate daily photo counter itself.
+    await _coach.refreshUsage();
+    return estimate;
+  }
 
   /// Premium -> Free. Asks first; the server is the source of truth.
   Future<void> _cancelPremium() async {
@@ -627,6 +665,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         builder: (ctx) => NutritionScreen(
           controller: _nutrition,
           onRequirePremium: _requirePremium,
+          isPremium: _subscription.isPremium,
+          foodImageEnabled: _coach.canAnalyzeFoodImage,
+          photoUsage: _coach.photoUsage,
+          onEstimateMealPhoto: _estimateMealPhoto,
+          onRefreshPhotoUsage: _coach.refreshPhotoUsage,
+          onRefreshFoodImageAccess: _refreshFoodImageAccess,
           onBack: () => Navigator.of(ctx).pop(),
           onSuggestDinner: () {
             _backToTab(FormaBottomNav.coachIndex);
@@ -687,7 +731,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             onRecalculate: _recalculatePlan,
             subscription: _subscription.info,
             onUpgrade: () => _requirePremium(),
-            onCancelPremium: _cancelPremium,
+            onCancelPremium: _subscription.info.canSubscribe
+                ? _cancelPremium
+                : null,
             onBack: () => Navigator.of(ctx).pop(),
           ),
         ),
@@ -846,6 +892,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       _scope.sync,
       _reminders,
       _subscription,
+      _coach,
     ]),
     builder: (_, _) => _buildTabs(),
   );
@@ -894,8 +941,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onProfileTap: _openProfile,
         onAddFood: _nutrition.addFood,
         onEstimateMeal: _nutrition.estimateMeal,
-        onEstimateMealPhoto: _nutrition.estimateMealPhoto,
+        onEstimateMealPhoto: _estimateMealPhoto,
         onRequirePremium: _requirePremium,
+        isPremium: _subscription.isPremium,
+        foodImageEnabled: _coach.canAnalyzeFoodImage,
+        photoUsage: _coach.photoUsage,
+        onRefreshPhotoUsage: _coach.refreshPhotoUsage,
+        onRefreshFoodImageAccess: _refreshFoodImageAccess,
         reminder: nudge,
         onReminderAction: nudge == null ? null : () => _onReminderAction(nudge),
         onReminderDismiss: nudge == null
