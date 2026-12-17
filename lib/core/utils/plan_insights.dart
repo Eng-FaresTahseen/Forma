@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/progress_models.dart';
@@ -36,11 +37,11 @@ class PlanInsights {
   }) {
     if (plan.exercises.isEmpty) {
       return [
-        const PlanInsight(
+        PlanInsight(
           Insight(
             Icons.playlist_add_rounded,
-            'Your plan is empty',
-            'Tap Edit plan and add exercises to the days you train.',
+            'Your plan is empty'.tr,
+            'Tap Edit plan and add exercises to the days you train.'.tr,
             InsightTone.watch,
           ),
         ),
@@ -74,11 +75,11 @@ class PlanInsights {
           PlanInsight(
             Insight(
               Icons.report_gmailerrorred_rounded,
-              'No ${m.label.toLowerCase()} work',
+              l10n('No ${m.label.toLowerCase()} work', 'لا يوجد تمرين ${m.label}'),
               s == null
-                  ? 'Nothing in your plan trains ${m.label.toLowerCase()}.'
-                  : 'Nothing in your plan trains ${m.label.toLowerCase()}. '
-                        '${s.name} would cover it.',
+                  ? l10n('Nothing in your plan trains ${m.label.toLowerCase()}.', 'لا يوجد في خطتك ما يدرّب ${m.label}.')
+                  : l10n('Nothing in your plan trains ${m.label.toLowerCase()}. '
+                        '${s.name} would cover it.', 'لا يوجد في خطتك ما يدرّب ${m.label}. ${s.name} سيغطيه.'),
               InsightTone.watch,
             ),
             suggested: s,
@@ -101,9 +102,9 @@ class PlanInsights {
         PlanInsight(
           Insight(
             Icons.balance_rounded,
-            'More pushing than pulling',
-            '$push push sets vs $pull pull sets a week. More back work keeps '
-                'shoulders healthy.',
+            'More pushing than pulling'.tr,
+            l10n('$push push sets vs $pull pull sets a week. More back work keeps '
+                'shoulders healthy.', '$push مجموعة دفع مقابل $pull مجموعة سحب أسبوعيًا. زيادة تمارين الظهر تحافظ على صحة الكتفين.'),
             InsightTone.watch,
           ),
           suggested: s,
@@ -120,8 +121,8 @@ class PlanInsights {
         PlanInsight(
           Insight(
             Icons.balance_rounded,
-            'More pulling than pushing',
-            '$pull pull sets vs $push push sets a week.',
+            'More pulling than pushing'.tr,
+            l10n('$pull pull sets vs $push push sets a week.', '$pull مجموعة سحب مقابل $push مجموعة دفع أسبوعيًا.'),
             InsightTone.watch,
           ),
           suggested: s,
@@ -145,9 +146,9 @@ class PlanInsights {
             PlanInsight(
               Insight(
                 Icons.signal_cellular_alt_1_bar_rounded,
-                'Low ${m.label.toLowerCase()} volume',
-                'Only $n sets a week. Most programs use 8-12 for muscles you '
-                    'want to grow.',
+                l10n('Low ${m.label.toLowerCase()} volume', 'حجم تدريب ${m.label} منخفض'),
+                l10n('Only $n sets a week. Most programs use 8-12 for muscles you '
+                    'want to grow.', 'فقط $n مجموعات أسبوعيًا. معظم البرامج تستخدم من 8 إلى 12 للعضلات التي تريد تنميتها.'),
                 InsightTone.info,
               ),
               suggested: s,
@@ -165,9 +166,9 @@ class PlanInsights {
           PlanInsight(
             Insight(
               Icons.timer_outlined,
-              '${kDayFull[d - 1]} is long',
-              '${plan.setsOn(d)} sets is about ${plan.minutesOn(d)} min. '
-                  'Consider moving an exercise to a lighter day.',
+              l10n('${kDayFull[d - 1]} is long', 'يوم ${kDayFull[d - 1].tr} طويل'),
+              l10n('${plan.setsOn(d)} sets is about ${plan.minutesOn(d)} min. '
+                  'Consider moving an exercise to a lighter day.', '${plan.setsOn(d)} مجموعة تستغرق حوالي ${plan.minutesOn(d)} دقيقة. فكّر في نقل تمرين إلى يوم أخف.'),
               InsightTone.watch,
             ),
           ),
@@ -187,9 +188,9 @@ class PlanInsights {
             PlanInsight(
               Insight(
                 Icons.bedtime_outlined,
-                '${m.label} two days in a row',
-                'Hard ${m.label.toLowerCase()} work on ${kDayShort[d - 1]} and '
-                    '${kDayShort[next - 1]}. Muscles usually need about 48 hours.',
+                l10n('${m.label} two days in a row', '${m.label} يومين متتاليين'),
+                l10n('Hard ${m.label.toLowerCase()} work on ${kDayShort[d - 1]} and '
+                    '${kDayShort[next - 1]}. Muscles usually need about 48 hours.', 'تمرين ${m.label} شاق يوم ${kDayShort[d - 1].tr} و${kDayShort[next - 1].tr}. العضلات تحتاج عادة نحو 48 ساعة.'),
                 InsightTone.watch,
               ),
             ),
@@ -202,22 +203,22 @@ class PlanInsights {
     // 6. Frequency.
     if (days.length >= 7) {
       out.add(
-        const PlanInsight(
+        PlanInsight(
           Insight(
             Icons.hotel_rounded,
-            'No rest day',
-            'You train every day. Keeping at least one rest day helps recovery.',
+            'No rest day'.tr,
+            'You train every day. Keeping at least one rest day helps recovery.'.tr,
             InsightTone.watch,
           ),
         ),
       );
     } else if (days.length == 1) {
       out.add(
-        const PlanInsight(
+        PlanInsight(
           Insight(
             Icons.event_repeat_rounded,
-            'Only one training day',
-            'Training each muscle twice a week usually works better.',
+            'Only one training day'.tr,
+            'Training each muscle twice a week usually works better.'.tr,
             InsightTone.info,
           ),
         ),
@@ -229,9 +230,9 @@ class PlanInsights {
         PlanInsight(
           Insight(
             Icons.check_circle_outline_rounded,
-            'Plan looks balanced',
-            '${days.length} days, ${plan.totalSets} sets a week, all major '
-                'muscles covered.',
+            'Plan looks balanced'.tr,
+            l10n('${days.length} days, ${plan.totalSets} sets a week, all major '
+                'muscles covered.', '${days.length} أيام، ${plan.totalSets} مجموعة أسبوعيًا، وكل العضلات الرئيسية مغطاة.'),
             InsightTone.good,
           ),
         ),

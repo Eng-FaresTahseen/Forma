@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/config/plan_labels.dart';
@@ -72,7 +73,7 @@ class _PlansScreenState extends State<PlansScreen> {
     return FormaScaffold(
       body: Column(
         children: [
-          FormaSubHeader(title: 'Plans and usage', onBack: widget.onBack),
+          FormaSubHeader(title: 'Plans and usage'.tr, onBack: widget.onBack),
           Expanded(
             child: FormaMaxWidth(
               child: ListenableBuilder(
@@ -189,7 +190,7 @@ class _UsagePanel extends StatelessWidget {
       return FormaPanel(
         child: Text(
           'You are using your own Gemini key, so the daily Forma allowance '
-          'does not apply. Google\'s limits on your key do.',
+          'does not apply. Google\'s limits on your key do.'.tr,
           style: formaText(14, FontWeight.w500, AppColors.textMuted, h: 1.4),
         ),
       );
@@ -212,7 +213,7 @@ class _UsagePanel extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  'left today',
+                  'left today'.tr,
                   style: formaText(14, FontWeight.w500, AppColors.textMuted),
                 ),
               ),
@@ -224,22 +225,22 @@ class _UsagePanel extends StatelessWidget {
             const SizedBox(height: 14),
             if (u.requestsLimit > 0)
               _UsageLine(
-                label: 'Requests',
+                label: 'Requests'.tr,
                 value:
-                    '${formatCount(u.requestsUsed)} of ${formatCount(u.requestsLimit)}',
+                    l10n('${formatCount(u.requestsUsed)} of ${formatCount(u.requestsLimit)}', '${formatCount(u.requestsUsed)} من ${formatCount(u.requestsLimit)}'),
               ),
             if (u.tokensLimit > 0)
               _UsageLine(
-                label: 'AI tokens',
+                label: 'AI tokens'.tr,
                 value:
-                    '${formatCount(u.tokensUsed)} of ${formatCount(u.tokensLimit)}',
+                    l10n('${formatCount(u.tokensUsed)} of ${formatCount(u.tokensLimit)}', '${formatCount(u.tokensUsed)} من ${formatCount(u.tokensLimit)}'),
               ),
           ],
           const SizedBox(height: 8),
           Text(
             u.resetsAt == null
-                ? 'Resets daily. Shafeq and meal estimates share it.'
-                : 'Resets at ${formatClock(u.resetsAt!)}. Shafeq and meal estimates share it.',
+                ? 'Resets daily. Shafeq and meal estimates share it.'.tr
+                : l10n('Resets at ${formatClock(u.resetsAt!)}. Shafeq and meal estimates share it.', 'يتجدد عند ${formatClock(u.resetsAt!)}. يشترك فيه شفيق وتقديرات الوجبات.'),
             style: formaText(13, FontWeight.w400, AppColors.textMuted, h: 1.35),
           ),
           if (u.exhausted && onOpenAiKey != null) ...[
@@ -247,7 +248,7 @@ class _UsagePanel extends StatelessWidget {
             GestureDetector(
               onTap: onOpenAiKey,
               child: Text(
-                'Use your own key to keep going',
+                'Use your own key to keep going'.tr,
                 style: formaText(14, FontWeight.w800, AppColors.primary),
               ),
             ),
@@ -290,13 +291,13 @@ class _CompareTable extends StatelessWidget {
   const _CompareTable({required this.premium});
 
   // (feature, Free, Premium): bool = tick / dash, String = shown as text.
-  static const List<(String, Object, Object)> _rows = [
-    ('Chat with Shafeq', true, true),
-    ('Workout and nutrition plans', true, true),
-    ('Tracking and progress', true, true),
-    ('Meal photos in Add food', false, true),
-    ('Meal photos with Shafeq', false, true),
-    ('Daily AI allowance', 'Standard', 'Bigger'),
+  static List<(String, Object, Object)> get _rows => [
+    ('Chat with Shafeq'.tr, true, true),
+    ('Workout and nutrition plans'.tr, true, true),
+    ('Tracking and progress'.tr, true, true),
+    ('Meal photos in Add food'.tr, false, true),
+    ('Meal photos with Shafeq'.tr, false, true),
+    ('Daily AI allowance'.tr, 'Standard'.tr, 'Bigger'.tr),
   ];
 
   Widget _cell(Object v) => SizedBox(
@@ -330,7 +331,7 @@ class _CompareTable extends StatelessWidget {
         ),
         if (current)
           Text(
-            'YOUR PLAN',
+            'YOUR PLAN'.tr,
             style: formaText(9, FontWeight.w800, AppColors.primary, ls: 0.8),
           ),
       ],
@@ -395,7 +396,7 @@ class _RequestCard extends StatelessWidget {
     try {
       await controller.cancel();
       messenger.showSnackBar(
-        const SnackBar(content: Text('Request cancelled.')),
+        SnackBar(content: Text('Request cancelled.'.tr)),
       );
     } catch (e) {
       messenger.showSnackBar(
@@ -403,7 +404,7 @@ class _RequestCard extends StatelessWidget {
           content: Text(
             friendlyError(
               e,
-              fallback: 'Could not cancel the request. Please try again.',
+              fallback: 'Could not cancel the request. Please try again.'.tr,
             ),
           ),
         ),
@@ -437,15 +438,15 @@ class _RequestCard extends StatelessWidget {
           children: [
             Text(
               r == null
-                  ? 'Ask the Forma team for ${PlanLabels.paid}'
-                  : 'Your ${PlanLabels.paid} request',
+                  ? l10n('Ask the Forma team for ${PlanLabels.paid}', 'اطلب ${PlanLabels.paid} من فريق Forma')
+                  : l10n('Your ${PlanLabels.paid} request', 'طلب ${PlanLabels.paid} الخاص بك'),
               style: formaText(17, FontWeight.w800, AppColors.textPrimary),
             ),
             const SizedBox(height: 6),
             if (r == null)
               Text(
                 'Prefer to pay another way? Send a request and an '
-                'administrator will review it.',
+                'administrator will review it.'.tr,
                 style: formaText(
                   14,
                   FontWeight.w400,
@@ -502,27 +503,27 @@ class _RequestStatus extends StatelessWidget {
     final (color, text) = switch (request.status) {
       ProRequestStatus.pending => (
         AppColors.warning,
-        'Sent ${formatWhen(request.requestedAt)}. We will answer here.',
+        l10n('Sent ${formatWhen(request.requestedAt)}. We will answer here.', 'أُرسل ${formatWhen(request.requestedAt)}. سنرد عليك هنا.'),
       ),
       ProRequestStatus.approved => (
         AppColors.primary,
-        'Approved. Your plan updates on the next refresh.',
+        'Approved. Your plan updates on the next refresh.'.tr,
       ),
       ProRequestStatus.rejected => (
         AppColors.danger,
-        'This request was not approved. You can send a new one.',
+        'This request was not approved. You can send a new one.'.tr,
       ),
       ProRequestStatus.revoked => (
         AppColors.danger,
-        'This subscription was ended by the team. You can send a new request.',
+        'This subscription was ended by the team. You can send a new request.'.tr,
       ),
       ProRequestStatus.cancelled => (
         AppColors.textMuted,
-        'You cancelled this request. You can send a new one.',
+        'You cancelled this request. You can send a new one.'.tr,
       ),
       ProRequestStatus.expired => (
         AppColors.textMuted,
-        'Your ${PlanLabels.paid} period ended. You can send a new request.',
+        l10n('Your ${PlanLabels.paid} period ended. You can send a new request.', 'انتهت مدة ${PlanLabels.paid}. يمكنك إرسال طلب جديد.'),
       ),
     };
     return Column(
@@ -558,8 +559,8 @@ Future<bool> showRedeemCodeSheet(
       SnackBar(
         content: Text(
           days > 0
-              ? 'Code redeemed: $days days of ${PlanLabels.paid}.'
-              : 'Code redeemed.',
+              ? l10n('Code redeemed: $days days of ${PlanLabels.paid}.', 'تم تفعيل الرمز: $days يومًا من ${PlanLabels.paid}.')
+              : 'Code redeemed.'.tr,
         ),
       ),
     );
@@ -593,9 +594,9 @@ class _RedeemSheetState extends State<_RedeemSheet> {
     final code = _code.text.trim();
     setState(() {
       _codeError = code.isEmpty
-          ? 'Enter your code'
+          ? 'Enter your code'.tr
           : code.length > 64
-          ? 'That code is too long'
+          ? 'That code is too long'.tr
           : null;
       _error = null;
     });
@@ -612,7 +613,7 @@ class _RedeemSheetState extends State<_RedeemSheet> {
           _working = false;
           _error = friendlyError(
             e,
-            fallback: 'Could not redeem that code. Please try again.',
+            fallback: 'Could not redeem that code. Please try again.'.tr,
           );
         });
       }
@@ -626,12 +627,12 @@ class _RedeemSheetState extends State<_RedeemSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Redeem a code',
+            'Redeem a code'.tr,
             style: formaText(24, FontWeight.w800, AppColors.textPrimary),
           ),
           const SizedBox(height: 6),
           Text(
-            'Enter the ${PlanLabels.paid} code you were given.',
+            l10n('Enter the ${PlanLabels.paid} code you were given.', 'أدخل رمز ${PlanLabels.paid} الذي حصلت عليه.'),
             style: formaText(14, FontWeight.w400, AppColors.textMuted),
           ),
           const SizedBox(height: 16),
@@ -679,7 +680,7 @@ Future<bool> showProRequestSheet(
   );
   if (sent == true && context.mounted) {
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Request sent.')));
+        .showSnackBar(SnackBar(content: Text('Request sent.'.tr)));
   }
   return sent ?? false;
 }
@@ -718,7 +719,7 @@ class _RequestSheetState extends State<_RequestSheet> {
           _working = false;
           _error = friendlyError(
             e,
-            fallback: 'Could not send your request. Please try again.',
+            fallback: 'Could not send your request. Please try again.'.tr,
           );
         });
       }
@@ -732,18 +733,18 @@ class _RequestSheetState extends State<_RequestSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Request ${PlanLabels.paid}',
+            l10n('Request ${PlanLabels.paid}', 'اطلب ${PlanLabels.paid}'),
             style: formaText(24, FontWeight.w800, AppColors.textPrimary),
           ),
           const SizedBox(height: 6),
           Text(
-            'Add anything that helps us, such as a payment reference.',
+            'Add anything that helps us, such as a payment reference.'.tr,
             style: formaText(14, FontWeight.w400, AppColors.textMuted),
           ),
           const SizedBox(height: 16),
           FormaMultilineField(
-            label: 'NOTE (OPTIONAL)',
-            hint: 'e.g. Paid by transfer, reference 48213',
+            label: 'NOTE (OPTIONAL)'.tr,
+            hint: 'e.g. Paid by transfer, reference 48213'.tr,
             controller: _note,
             minLines: 3,
             maxLines: 5,

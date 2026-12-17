@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/background_motion.dart';
 import '../core/widgets/forma_ui.dart';
@@ -103,6 +104,8 @@ class MoreScreen extends StatelessWidget {
             title: 'Plans and usage',
             subtitle: planName.isEmpty
                 ? 'Compare plans, see your AI allowance'
+                : AppLocale.isArabic
+                ? 'باقة $planName · رصيد الذكاء الاصطناعي'
                 : '$planName plan · AI allowance',
             onTap: onOpenPlans,
           ),
@@ -147,7 +150,7 @@ class MoreScreen extends StatelessWidget {
             title: syncTitle,
             subtitle: syncDetail.isEmpty
                 ? 'Tap for details'
-                : '$syncDetail Tap for details.',
+                : '${syncDetail.tr} ${'Tap for details'.tr}',
             onTap: onSyncNow,
           ),
           const SizedBox(height: 22),
@@ -168,7 +171,7 @@ class MoreScreen extends StatelessWidget {
           const SizedBox(height: 12),
           FormaMenuTile(
             icon: Icons.language_rounded,
-            title: 'Units and language',
+            title: 'Language',
             onTap: onUnitsAndLanguage,
           ),
           const SizedBox(height: 12),
@@ -189,7 +192,7 @@ class MoreScreen extends StatelessWidget {
                 width: double.infinity,
                 child: Center(
                   child: Text(
-                    'Log out',
+                    'Log out'.tr,
                     style: formaText(16, FontWeight.w800, AppColors.danger),
                   ),
                 ),
@@ -227,11 +230,12 @@ class _BackgroundAnimationTile extends StatelessWidget {
             color: AppColors.primary,
           ),
           title: Text(
-            'Background animation',
+            'Background animation'.tr,
             style: formaText(16, FontWeight.w700, AppColors.textPrimary),
           ),
           subtitle: Text(
-            on ? 'On: flowing ribbons on every page' : 'Off: plain background',
+            (on ? 'On: flowing ribbons on every page'.tr : 'Off: plain background'.tr)
+                .tr,
             style: formaText(13, FontWeight.w400, AppColors.textMuted),
           ),
           value: on,

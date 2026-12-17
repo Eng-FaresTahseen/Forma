@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -77,7 +78,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
                   child: Column(
                     children: [
                       Text(
-                        'Add exercises',
+                        'Add exercises'.tr,
                         style: formaText(
                           20,
                           FontWeight.w800,
@@ -85,7 +86,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
                         ),
                       ),
                       Text(
-                        'to ${widget.dayLabel}',
+                        l10n('to ${widget.dayLabel}', 'إلى ${widget.dayLabel.tr}'),
                         style: formaText(
                           14,
                           FontWeight.w400,
@@ -130,7 +131,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
                         AppColors.textPrimary,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Search exercises',
+                        hintText: 'Search exercises'.tr,
                         hintStyle: formaText(
                           16,
                           FontWeight.w400,
@@ -188,7 +189,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Only exercises for my equipment',
+                      'Only exercises for my equipment'.tr,
                       style: formaText(
                         15,
                         FontWeight.w500,
@@ -211,7 +212,7 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
             child: results.isEmpty
                 ? Center(
                     child: Text(
-                      'No exercises found',
+                      'No exercises found'.tr,
                       style: formaText(
                         16,
                         FontWeight.w400,
@@ -239,8 +240,8 @@ class _ExercisePickerScreenState extends State<ExercisePickerScreen> {
             child: FormaPrimaryButton(
               label: _picked.isEmpty
                   ? 'Select exercises'
-                  : 'Add ${_picked.length} '
-                        '${_picked.length == 1 ? 'exercise' : 'exercises'}',
+                  : l10n('Add ${_picked.length} '
+                        '${_picked.length == 1 ? 'exercise' : 'exercises'}', 'أضف ${_picked.length} ${_picked.length == 1 ? 'تمرينًا' : 'تمارين'}'),
               onTap: _picked.isEmpty
                   ? null
                   : () => Navigator.of(context).pop(List.of(_picked)),
@@ -316,7 +317,7 @@ class _PickTile extends StatelessWidget {
               ),
               if (inPlan && !selected)
                 Text(
-                  'In plan',
+                  'In plan'.tr,
                   style: formaText(13, FontWeight.w700, AppColors.textMuted),
                 )
               else

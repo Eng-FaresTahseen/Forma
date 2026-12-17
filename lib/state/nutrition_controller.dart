@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -110,15 +111,15 @@ class NutritionController extends ChangeNotifier {
       if (_status != LoadStatus.ready) _status = LoadStatus.error;
     } on Object catch (e, st) {
       debugPrint('[nutrition] refresh failed: $e\n$st');
-      _error = 'Something went wrong while loading your day. Please try again.';
+      _error = 'Something went wrong while loading your day. Please try again.'.tr;
       if (_status != LoadStatus.ready) _status = LoadStatus.error;
     }
     notifyListeners();
   }
 
-  static const _waitingMessage =
+  static String get _waitingMessage =>
       'Your changes are waiting to be sent. '
-      'Connect to the internet and try again.';
+      'Connect to the internet and try again.'.tr;
 
   void _failIfNotReady(String message) {
     if (_status != LoadStatus.ready) {

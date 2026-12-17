@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/utils/json_utils.dart';
 
 /// The user's plan. Built from GET /api/coach/usage (`plan`: FREE | PREMIUM),
@@ -52,11 +53,11 @@ class SubscriptionInfo {
   String get planKey => premium ? 'premium' : 'free';
 
   /// "Premium" / "Free"
-  String get planName => premium ? 'Premium' : 'Free';
+  String get planName => premium ? 'Premium' : 'Free'.tr;
 
   /// "£6.99"
   String get priceLabel => '£${priceGbp.toStringAsFixed(2)}';
 
   /// "£6.99 / month" (empty when there is no self-service price)
-  String get monthlyLabel => canSubscribe ? '$priceLabel / month' : '';
+  String get monthlyLabel => canSubscribe ? l10n('$priceLabel / month', '$priceLabel / شهر') : '';
 }

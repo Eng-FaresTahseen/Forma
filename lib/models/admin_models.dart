@@ -1,3 +1,5 @@
+import '../core/l10n/app_locale.dart';
+
 /// Admin dashboard and paid-plan requests.
 ///
 /// UI models. The Http repositories (`data/http_feature_repositories.dart`)
@@ -20,12 +22,12 @@ enum ProRequestStatus {
 
 extension ProRequestStatusText on ProRequestStatus {
   String get label => switch (this) {
-    ProRequestStatus.pending => 'Pending',
-    ProRequestStatus.approved => 'Active',
-    ProRequestStatus.rejected => 'Rejected',
-    ProRequestStatus.revoked => 'Revoked',
-    ProRequestStatus.cancelled => 'Cancelled',
-    ProRequestStatus.expired => 'Expired',
+    ProRequestStatus.pending => 'Pending'.tr,
+    ProRequestStatus.approved => 'Active'.tr,
+    ProRequestStatus.rejected => 'Rejected'.tr,
+    ProRequestStatus.revoked => 'Revoked'.tr,
+    ProRequestStatus.cancelled => 'Cancelled'.tr,
+    ProRequestStatus.expired => 'Expired'.tr,
   };
 }
 

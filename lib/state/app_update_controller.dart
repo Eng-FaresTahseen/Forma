@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/network/api_exception.dart';
@@ -131,21 +132,21 @@ class AppUpdateController extends ChangeNotifier {
   /// Returns a friendly problem text, or null on success.
   Future<String?> download() async {
     final i = _info;
-    if (i == null) return 'There is nothing to download right now.';
+    if (i == null) return 'There is nothing to download right now.'.tr;
     final url = resolveDownloadUrl(i.downloadUrl, apiBase);
     if (url == null) {
-      return 'The download link is not available. Please try again later.';
+      return 'The download link is not available. Please try again later.'.tr;
     }
     try {
       // The real server's download endpoint needs the login token: the
       // repository fetches the redirect target (the APK address) for us.
       final target = await _repo.resolveDownload(url) ?? url;
       final ok = await openUrl(target);
-      return ok ? null : 'Could not open the download. Please try again.';
+      return ok ? null : 'Could not open the download. Please try again.'.tr;
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Could not open the download. Please try again.';
+      return 'Could not open the download. Please try again.'.tr;
     }
   }
 }

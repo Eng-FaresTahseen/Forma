@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -60,7 +61,7 @@ class ComingSoonScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 22),
                     Text(
-                      'Coming soon',
+                      'Coming soon'.tr,
                       style: formaText(
                         28,
                         FontWeight.w800,
@@ -69,7 +70,7 @@ class ComingSoonScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '$title is being built.',
+                      l10n('$title is being built.', 'جارٍ العمل على ${title.tr}.'),
                       textAlign: TextAlign.center,
                       style: formaText(
                         16,

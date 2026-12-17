@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -67,7 +68,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       if (widget.session.status == SessionStatus.onboarding ||
           widget.session.status == SessionStatus.authenticated) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('Email verified.')),
+          SnackBar(content: Text('Email verified.'.tr)),
         );
       }
     } on ApiException catch (e) {
@@ -87,7 +88,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       final seconds = await widget.session.resendVerification();
       if (!mounted) return;
       setState(() {
-        _notice = 'A new code is on its way. Use the newest email.';
+        _notice = 'A new code is on its way. Use the newest email.'.tr;
         _startCooldown(seconds);
       });
     } on ApiException catch (e) {
@@ -95,7 +96,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       setState(() {
         if (e.code == 'EMAIL_RESEND_COOLDOWN' && e.retryAfterSeconds != null) {
           // The countdown below says how long; a fixed number would go stale.
-          _notice = 'A code was sent a moment ago. Check your email.';
+          _notice = 'A code was sent a moment ago. Check your email.'.tr;
         } else {
           _error = e.message;
         }
@@ -113,18 +114,18 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Log out?'),
+          title: Text('Log out?'.tr),
           content: Text(
-            '$unsynced unsaved change(s) on this phone will be deleted.',
+            l10n('$unsynced unsaved change(s) on this phone will be deleted.', 'سيتم حذف $unsynced من التغييرات غير المحفوظة على هذا الهاتف.'),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancel'),
+              child: Text('Cancel'.tr),
             ),
             TextButton(
               onPressed: () => Navigator.pop(c, true),
-              child: const Text('Log out'),
+              child: Text('Log out'.tr),
             ),
           ],
         ),
@@ -136,7 +137,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
   /// Long waits (the hourly cap) are unreadable in seconds.
   String get _wait =>
-      _cooldown < 120 ? '${_cooldown}s' : '${(_cooldown / 60).ceil()} min';
+      _cooldown < 120 ? l10n('${_cooldown}s', '${_cooldown} ث') : l10n('${(_cooldown / 60).ceil()} min', '${(_cooldown / 60).ceil()} د');
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +156,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             ),
             const SizedBox(height: 40),
             Text(
-              'Verify your email',
+              'Verify your email'.tr,
               style: formaText(
                 34,
                 FontWeight.w800,
@@ -165,9 +166,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Enter the 6 digit code sent to '
+              l10n('Enter the 6 digit code sent to '
               '${widget.session.user?.email ?? 'your email'}. '
-              'No code, or an old one? Send a new one.',
+              'No code, or an old one? Send a new one.', 'أدخل الرمز المكوّن من 6 أرقام المُرسل إلى ${widget.session.user?.email ?? 'بريدك الإلكتروني'}. لم يصلك رمز أو انتهت صلاحيته؟ أرسل رمزًا جديدًا.'),
               style: formaText(16, FontWeight.w400, AppColors.textMuted),
             ),
             if (_notice != null) ...[
@@ -212,17 +213,17 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 onPressed: canResend ? _resend : null,
                 child: Text(
                   _resending
-                      ? 'Sending...'
+                      ? 'Sending...'.tr
                       : _cooldown > 0
-                      ? 'Send a new code in $_wait'
-                      : 'Send a new code',
+                      ? l10n('Send a new code in $_wait', 'أرسل رمزًا جديدًا خلال $_wait')
+                      : 'Send a new code'.tr,
                 ),
               ),
             ),
             Center(
               child: TextButton(
                 onPressed: _verifying ? null : _logout,
-                child: const Text('Log out'),
+                child: Text('Log out'.tr),
               ),
             ),
           ],

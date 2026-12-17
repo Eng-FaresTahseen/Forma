@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -12,10 +13,10 @@ class GoogleAuth {
 
   Future<String?> idToken() async {
     if (serverClientId.isEmpty) {
-      throw const ApiException(
+      throw ApiException(
         'Google sign-in is not set up in this build. Run the app with '
         '--dart-define=GOOGLE_SERVER_CLIENT_ID=<your web client id> '
-        '(see lib/docs/GOOGLE_SIGN_IN_SETUP.md).',
+        '(see lib/docs/GOOGLE_SIGN_IN_SETUP.md).'.tr,
       );
     }
 
@@ -26,16 +27,16 @@ class GoogleAuth {
         _initialized = true;
       }
       if (!signIn.supportsAuthenticate()) {
-        throw const ApiException(
-          'Google sign-in is not available on this device. Use email and password.',
+        throw ApiException(
+          'Google sign-in is not available on this device. Use email and password.'.tr,
         );
       }
 
       final account = await signIn.authenticate();
       final token = account.authentication.idToken;
       if (token == null || token.isEmpty) {
-        throw const ApiException(
-          'Google did not give a sign-in token. Please try again.',
+        throw ApiException(
+          'Google did not give a sign-in token. Please try again.'.tr,
         );
       }
       return token;
@@ -51,14 +52,14 @@ class GoogleAuth {
           return null;
         case GoogleSignInExceptionCode.clientConfigurationError:
         case GoogleSignInExceptionCode.providerConfigurationError:
-          throw const ApiException(
+          throw ApiException(
             'Google sign-in is not configured correctly for this app. Check the '
             'package name and SHA-1 in Google Cloud (see '
-            'lib/docs/GOOGLE_SIGN_IN_SETUP.md).',
+            'lib/docs/GOOGLE_SIGN_IN_SETUP.md).'.tr,
           );
         default:
-          throw const ApiException(
-            'Google sign-in failed. Check your internet connection and try again.',
+          throw ApiException(
+            'Google sign-in failed. Check your internet connection and try again.'.tr,
           );
       }
     }

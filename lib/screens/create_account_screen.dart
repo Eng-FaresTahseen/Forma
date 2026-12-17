@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -86,7 +87,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               ),
               const SizedBox(height: 40),
               Text(
-                'Create your account',
+                'Create your account'.tr,
                 style: formaText(
                   36,
                   FontWeight.w800,
@@ -96,7 +97,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Takes less than a minute.',
+                'Takes less than a minute.'.tr,
                 style: formaText(16, FontWeight.w400, AppColors.textMuted),
               ),
               const SizedBox(height: 32),
@@ -148,7 +149,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'By continuing you agree to the Terms and Privacy Policy.',
+                'By continuing you agree to the Terms and Privacy Policy.'.tr,
                 style: formaText(
                   13,
                   FontWeight.w400,
@@ -191,7 +192,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                   onTap: widget.onGoToLogin,
                   child: RichText(
                     text: TextSpan(
-                      text: 'Already a member? ',
+                      text: 'Already a member? '.tr,
                       style: formaText(
                         15,
                         FontWeight.w400,
@@ -199,7 +200,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                       ),
                       children: [
                         TextSpan(
-                          text: 'Log in',
+                          text: 'Log in'.tr,
                           style: formaText(
                             15,
                             FontWeight.w800,

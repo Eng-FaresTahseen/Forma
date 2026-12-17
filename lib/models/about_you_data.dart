@@ -1,3 +1,5 @@
+import '../core/l10n/app_locale.dart';
+
 /// Onboarding answers (typed, validated by the About-you screen).
 enum Gender { male, female }
 
@@ -6,8 +8,10 @@ enum ExperienceLevel {
   intermediate('Intermediate'),
   advanced('Advanced');
 
-  final String label;
-  const ExperienceLevel(this.label);
+  final String _label;
+  const ExperienceLevel(this._label);
+
+  String get label => _label.tr;
 }
 
 enum EquipmentAccess {
@@ -15,8 +19,10 @@ enum EquipmentAccess {
   dumbbells('Dumbbells'),
   bodyWeight('Bodyweight'); // API: BODY_WEIGHT
 
-  final String label;
-  const EquipmentAccess(this.label);
+  final String _label;
+  const EquipmentAccess(this._label);
+
+  String get label => _label.tr;
 }
 
 /// Values are typed (not strings) so they can go straight into the profile

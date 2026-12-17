@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/utils/json_utils.dart';
 
 /// A "crew": a small private group of friends.
@@ -20,7 +21,7 @@ class Crew {
 
   factory Crew.fromJson(Map<String, dynamic> j) => Crew(
     id: asString(j['id']),
-    name: asString(j['name'], 'My crew'),
+    name: asString(j['name'], 'My crew'.tr),
     joinCode: asString(j['joinCode']),
     memberCount: asInt(j['memberCount']),
     isOwner: asBool(j['isOwner']),

@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -56,7 +57,7 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
       initialDate: _birth ?? DateTime(now.year - 24, 1, 1),
       firstDate: DateTime(now.year - 100, 1, 1),
       lastDate: DateTime(now.year - 14, now.month, now.day),
-      helpText: 'Date of birth',
+      helpText: 'Date of birth'.tr,
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -72,8 +73,8 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
     setState(() {
       final a = _birth == null ? null : ageOn(_birth!);
       _dobErr = a == null
-          ? 'Choose your date of birth'
-          : (a < 14 || a > 100 ? 'Age must be between 14 and 100' : null);
+          ? 'Choose your date of birth'.tr
+          : (a < 14 || a > 100 ? 'Age must be between 14 and 100'.tr : null);
       _heightErr = Validators.numInRange(_height.text, 'height', 100, 250);
       _weightErr = Validators.numInRange(_weight.text, 'weight', 30, 300);
       _daysErr = Validators.intInRange(_days.text, 'days', 1, 7);
@@ -118,7 +119,7 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'About you',
+                    'About you'.tr,
                     style: formaText(
                       36,
                       FontWeight.w800,
@@ -128,7 +129,7 @@ class _AboutYouScreenState extends State<AboutYouScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Used to estimate your calories and macros.',
+                    'Used to estimate your calories and macros.'.tr,
                     style: formaText(16, FontWeight.w400, AppColors.textMuted),
                   ),
                   const SizedBox(height: 20),

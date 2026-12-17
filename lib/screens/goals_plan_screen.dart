@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
@@ -103,7 +104,7 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
     if (text.isNotEmpty) {
       kg = double.tryParse(text);
       if (kg == null || kg < 20 || kg > 500) {
-        setState(() => _targetError = 'Enter a weight between 20 and 500 kg');
+        setState(() => _targetError = 'Enter a weight between 20 and 500 kg'.tr);
         return;
       }
     }
@@ -118,8 +119,8 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
       setState(() {
         _savingTarget = false;
         _notice = kg == null
-            ? 'Target weight cleared.'
-            : 'Target weight saved.';
+            ? 'Target weight cleared.'.tr
+            : 'Target weight saved.'.tr;
       });
     } on ApiException catch (e) {
       if (mounted) {
@@ -135,20 +136,20 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Recalculate your plan?'),
-        content: const Text(
+        title: Text('Recalculate your plan?'.tr),
+        content: Text(
           'Your daily targets and your weekly workout plan will be rebuilt '
           'from these answers. Exercises you added or changed yourself will '
-          'be replaced. Your workout history and meals are kept.',
+          'be replaced. Your workout history and meals are kept.'.tr,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Recalculate'),
+            child: Text('Recalculate'.tr),
           ),
         ],
       ),
@@ -165,7 +166,7 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
       if (!mounted) return;
       setState(() {
         _recalculating = false;
-        _notice = 'Your plan and daily targets were updated.';
+        _notice = 'Your plan and daily targets were updated.'.tr;
       });
     } on ApiException catch (e) {
       if (mounted) {
@@ -195,7 +196,7 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
               Expanded(
                 child: Center(
                   child: Text(
-                    'Goals and plan',
+                    'Goals and plan'.tr,
                     style: formaText(
                       20,
                       FontWeight.w800,
@@ -230,14 +231,14 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
           FormaPanel(
             child: g.calories == 0
                 ? Text(
-                    'Targets appear once your profile has loaded.',
+                    'Targets appear once your profile has loaded.'.tr,
                     style: formaText(15, FontWeight.w400, AppColors.textMuted),
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${g.calories} kcal',
+                        l10n('${g.calories} kcal', '${g.calories} سعرة'),
                         style: formaText(
                           30,
                           FontWeight.w800,
@@ -246,8 +247,8 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Protein ${g.proteinG.round()} g · Carbs ${g.carbsG.round()} g · '
-                        'Fat ${g.fatG.round()} g · Water ${g.waterL.toStringAsFixed(1)} L',
+                        l10n('Protein ${g.proteinG.round()} g · Carbs ${g.carbsG.round()} g · '
+                        'Fat ${g.fatG.round()} g · Water ${g.waterL.toStringAsFixed(1)} L', 'بروتين ${g.proteinG.round()} جم · كربوهيدرات ${g.carbsG.round()} جم · دهون ${g.fatG.round()} جم · ماء ${g.waterL.toStringAsFixed(1)} لتر'),
                         style: formaText(
                           14,
                           FontWeight.w500,
@@ -257,7 +258,7 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Calculated from your age, height, weight, activity and goal.',
+                        'Calculated from your age, height, weight, activity and goal.'.tr,
                         style: formaText(
                           13,
                           FontWeight.w400,
@@ -282,7 +283,7 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Current weight: ${_kg(p.weightKg)} kg',
+                    l10n('Current weight: ${_kg(p.weightKg)} kg', 'الوزن الحالي: ${_kg(p.weightKg)} كجم'),
                     style: formaText(15, FontWeight.w500, AppColors.textMuted),
                   ),
                   const SizedBox(height: 12),
@@ -363,8 +364,8 @@ class _GoalsPlanScreenState extends State<GoalsPlanScreen> {
             Center(
               child: Text(
                 _changed
-                    ? 'This replaces your current workout plan.'
-                    : 'Change something above to recalculate.',
+                    ? 'This replaces your current workout plan.'.tr
+                    : 'Change something above to recalculate.'.tr,
                 style: formaText(13, FontWeight.w400, AppColors.textMuted),
               ),
             ),

@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/sync/sync_engine.dart';
@@ -73,7 +74,7 @@ class _SyncScreenState extends State<SyncScreen> {
                   Expanded(
                     child: Center(
                       child: Text(
-                        'Sync',
+                        'Sync'.tr,
                         style: formaText(
                           20,
                           FontWeight.w800,
@@ -97,7 +98,7 @@ class _SyncScreenState extends State<SyncScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            busy ? 'Syncing...' : status.title,
+                            busy ? 'Syncing...'.tr : status.title,
                             style: formaText(
                               18,
                               FontWeight.w800,
@@ -167,7 +168,7 @@ class _SyncScreenState extends State<SyncScreen> {
                 'meals, water and plan edits work offline. Changes are sent '
                 'to your account automatically, and every 20 seconds while '
                 'something is waiting. Do not log out while changes are '
-                'waiting: they would be lost.',
+                'waiting: they would be lost.'.tr,
                 style: formaText(
                   13,
                   FontWeight.w400,
@@ -184,11 +185,11 @@ class _SyncScreenState extends State<SyncScreen> {
 
   /// "Not yet" until the first sync of this session, else "just now", "5 min ago".
   String _lastSync(DateTime? at) {
-    if (at == null) return 'Not yet';
+    if (at == null) return 'Not yet'.tr;
     final d = DateTime.now().difference(at);
-    if (d.inSeconds < 60) return 'Just now';
-    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-    if (d.inHours < 24) return '${d.inHours} h ago';
-    return '${d.inDays} d ago';
+    if (d.inSeconds < 60) return 'Just now'.tr;
+    if (d.inMinutes < 60) return l10n('${d.inMinutes} min ago', 'منذ ${d.inMinutes} دقيقة');
+    if (d.inHours < 24) return l10n('${d.inHours} h ago', 'منذ ${d.inHours} ساعة');
+    return l10n('${d.inDays} d ago', 'منذ ${d.inDays} يوم');
   }
 }

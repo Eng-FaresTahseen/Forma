@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -63,7 +64,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ),
             const SizedBox(height: 40),
             Text(
-              'Forgot password?',
+              'Forgot password?'.tr,
               style: formaText(
                 34,
                 FontWeight.w800,
@@ -73,7 +74,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Enter the email of your account and we will send you a 6 digit code.',
+              'Enter the email of your account and we will send you a 6 digit code.'.tr,
               style: formaText(16, FontWeight.w400, AppColors.textMuted),
             ),
             const SizedBox(height: 32),

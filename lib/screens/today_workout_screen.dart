@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 
@@ -56,14 +57,14 @@ class TodayWorkoutScreen extends StatelessWidget {
                   onTap: onBack ?? () => Navigator.maybePop(context),
                 ),
                 Text(
-                  dayTitle,
+                  dayTitle.tr,
                   style: formaText(16, FontWeight.w400, AppColors.textMuted),
                 ),
               ],
             ),
             const SizedBox(height: 22),
             Text(
-              "TODAY'S WORKOUT",
+              "TODAY'S WORKOUT".tr,
               style: formaText(
                 13,
                 FontWeight.w700,
@@ -73,7 +74,7 @@ class TodayWorkoutScreen extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              heading,
+              heading.tr,
               style: formaText(
                 36,
                 FontWeight.w800,
@@ -127,7 +128,7 @@ class _StatCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            label,
+            label.tr,
             style: formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1.2),
           ),
           const SizedBox(height: 8),
@@ -189,7 +190,7 @@ class _ExerciseRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      exercise.muscle,
+                      exercise.muscle.tr,
                       style: formaText(
                         15,
                         FontWeight.w400,

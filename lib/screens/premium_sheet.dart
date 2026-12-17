@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/config/plan_labels.dart';
@@ -67,7 +68,7 @@ class _PremiumSheetState extends State<_PremiumSheet> {
       if (mounted) {
         setState(() {
           _working = false;
-          _error = 'Could not start Premium. Please try again.';
+          _error = 'Could not start Premium. Please try again.'.tr;
         });
       }
     }
@@ -133,26 +134,26 @@ class _PremiumSheetState extends State<_PremiumSheet> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Forma Premium',
+                'Forma Premium'.tr,
                 style: formaText(26, FontWeight.w800, AppColors.textPrimary),
               ),
               const SizedBox(height: 6),
               Text(
-                'Snap your meal. Let the AI count the calories.',
+                'Snap your meal. Let the AI count the calories.'.tr,
                 style: formaText(15, FontWeight.w400, AppColors.textMuted),
               ),
               const SizedBox(height: 18),
-              const _Benefit(
+              _Benefit(
                 icon: Icons.photo_camera_rounded,
-                text: 'Add food from a photo: calories and macros estimated',
+                text: 'Add food from a photo: calories and macros estimated'.tr,
               ),
-              const _Benefit(
+              _Benefit(
                 icon: Icons.chat_bubble_rounded,
-                text: 'Send meal photos to Shafeq',
+                text: 'Send meal photos to Shafeq'.tr,
               ),
-              const _Benefit(
+              _Benefit(
                 icon: Icons.bolt_rounded,
-                text: 'A bigger daily AI allowance',
+                text: 'A bigger daily AI allowance'.tr,
               ),
               const SizedBox(height: 14),
               if (selfServe)
@@ -167,7 +168,7 @@ class _PremiumSheetState extends State<_PremiumSheet> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Text(
-                        'per month',
+                        'per month'.tr,
                         style: formaText(
                           15,
                           FontWeight.w500,
@@ -179,8 +180,8 @@ class _PremiumSheetState extends State<_PremiumSheet> {
                 )
               else
                 Text(
-                  'Redeem a ${PlanLabels.paid} code, or send a request and '
-                  'our team will review it.',
+                  l10n('Redeem a ${PlanLabels.paid} code, or send a request and '
+                  'our team will review it.', 'فعّل رمز ${PlanLabels.paid}، أو أرسل طلبًا وسيراجعه فريقنا.'),
                   style: formaText(
                     14,
                     FontWeight.w400,
@@ -200,12 +201,12 @@ class _PremiumSheetState extends State<_PremiumSheet> {
                 ),
                 const SizedBox(height: 10),
                 FormaSecondaryButton(
-                  label: 'Request ${PlanLabels.paid}',
+                  label: l10n('Request ${PlanLabels.paid}', 'اطلب ${PlanLabels.paid}'),
                   onTap: _working ? null : _request,
                 ),
               ] else
                 FormaPrimaryButton(
-                  label: 'Subscribe · ${info.monthlyLabel}',
+                  label: l10n('Subscribe · ${info.monthlyLabel}', 'اشترك · ${info.monthlyLabel}'),
                   loading: _working,
                   onTap: _working || !selfServe ? null : _subscribe,
                 ),
@@ -218,7 +219,7 @@ class _PremiumSheetState extends State<_PremiumSheet> {
               if (selfServe)
                 Center(
                   child: Text(
-                    'Cancel any time.',
+                    'Cancel any time.'.tr,
                     style: formaText(12, FontWeight.w400, AppColors.textMuted),
                   ),
                 ),

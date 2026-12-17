@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'json_utils.dart';
 
 /// Reminder preferences, kept on the phone (Notifications screen).
@@ -99,8 +100,8 @@ ReminderNudge? hydrationNudge({
   final add = behind >= 750 ? 500 : 250;
   return ReminderNudge(
     kind: ReminderKind.hydration,
-    message: 'You are about $behindMl ml behind on water. Have a glass now.',
-    actionLabel: '+$add ml',
+    message: l10n('You are about $behindMl ml behind on water. Have a glass now.', 'ينقصك حوالي $behindMl مل من الماء. اشرب كوبًا الآن.'),
+    actionLabel: l10n('+$add ml', '+$add مل'),
     addMl: add,
   );
 }
@@ -119,8 +120,8 @@ ReminderNudge? workoutNudge({
   return ReminderNudge(
     kind: ReminderKind.workout,
     message:
-        'Your $title is planned for today. There is still time to fit it in.',
-    actionLabel: 'Start',
+        l10n('Your $title is planned for today. There is still time to fit it in.', 'تمرين $title مخطط لهذا اليوم. ما زال لديك وقت لإدراجه.'),
+    actionLabel: 'Start'.tr,
   );
 }
 

@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -89,7 +90,7 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
   Future<void> _save() async {
     final text = _key.text.trim();
     if (text.isEmpty) {
-      setState(() => _fieldError = 'Paste your Gemini key first');
+      setState(() => _fieldError = 'Paste your Gemini key first'.tr);
       return;
     }
     setState(() {
@@ -104,7 +105,7 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
       setState(() {
         _status = s;
         _busy = false;
-        _notice = 'Your key is saved. The app\'s daily limit no longer applies to you.';
+        _notice = 'Your key is saved. The app\'s daily limit no longer applies to you.'.tr;
       });
     } on ApiException catch (e) {
       if (mounted) {
@@ -120,19 +121,19 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Remove your key?'),
-        content: const Text(
+        title: Text('Remove your key?'.tr),
+        content: Text(
           'Shafeq and meal estimates will use the shared key again, with '
-          'the daily limit. Your key is deleted from our server.',
+          'the daily limit. Your key is deleted from our server.'.tr,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Remove'),
+            child: Text('Remove'.tr),
           ),
         ],
       ),
@@ -149,7 +150,7 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
       setState(() {
         _status = s;
         _busy = false;
-        _notice = 'Your key was removed. You are using the shared key again.';
+        _notice = 'Your key was removed. You are using the shared key again.'.tr;
       });
     } on ApiException catch (e) {
       if (mounted) {
@@ -177,7 +178,7 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
               Expanded(
                 child: Center(
                   child: Text(
-                    'AI key',
+                    'AI key'.tr,
                     style: formaText(
                       20,
                       FontWeight.w800,
@@ -212,8 +213,8 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
                 children: [
                   Text(
                     s.hasOwnKey
-                        ? 'You are using your own key (ends in ${s.hint.replaceAll('.', '')})'
-                        : 'You are using the shared key',
+                        ? l10n('You are using your own key (ends in ${s.hint.replaceAll('.', '')})', 'أنت تستخدم مفتاحك الخاص (ينتهي بـ ${s.hint.replaceAll('.', '')})')
+                        : 'You are using the shared key'.tr,
                     style: formaText(
                       17,
                       FontWeight.w800,
@@ -226,10 +227,10 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
                         ? 'The app\'s daily AI limit does not apply to you. '
                               'Google\'s own limits on your key do. If Google says '
                               'your key is out of quota, Shafeq tells you how '
-                              'long to wait.'
+                              'long to wait.'.tr
                         : 'Everyone on the shared key has a daily AI allowance. '
                               'If you want no daily limit from the app, add your own '
-                              'free Gemini key. It is optional.',
+                              'free Gemini key. It is optional.'.tr,
                     style: formaText(
                       14,
                       FontWeight.w400,
@@ -256,7 +257,7 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
                     Text(
                       '1. Open Google AI Studio in a browser.\n'
                       '2. Sign in with a Google account and create an API key.\n'
-                      '3. Copy it and paste it below.',
+                      '3. Copy it and paste it below.'.tr,
                       style: formaText(
                         14,
                         FontWeight.w400,
@@ -272,7 +273,7 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
                         );
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Link copied')),
+                          SnackBar(content: Text('Link copied'.tr)),
                         );
                       },
                       child: Row(
@@ -340,7 +341,7 @@ class _AiKeyScreenState extends State<AiKeyScreen> {
                     Text(
                       'Your key is sent securely to our server, checked with '
                       'Google and stored encrypted. It is never shown again '
-                      'and never kept on this phone.',
+                      'and never kept on this phone.'.tr,
                       style: formaText(
                         12,
                         FontWeight.w400,

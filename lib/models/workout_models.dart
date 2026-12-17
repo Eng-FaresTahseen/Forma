@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:math' as math;
 
 import '../core/utils/day_codec.dart';
@@ -39,8 +40,10 @@ enum MuscleGroup {
   calves('Calves'),
   core('Core');
 
-  final String label;
-  const MuscleGroup(this.label);
+  final String _label;
+  const MuscleGroup(this._label);
+
+  String get label => _label.tr;
 
   MovementPattern get pattern => switch (this) {
     MuscleGroup.chest ||
@@ -62,8 +65,10 @@ enum Equipment {
   cable('Cable'),
   bodyweight('Bodyweight');
 
-  final String label;
-  const Equipment(this.label);
+  final String _label;
+  const Equipment(this._label);
+
+  String get label => _label.tr;
 }
 
 /// An exercise from the library (what the backend calls an Exercise).
@@ -153,21 +158,21 @@ class PlannedExercise {
 
   /// "4 x 8" when every set has the same reps, otherwise "4 sets".
   String get setsLabel {
-    if (sets.isEmpty) return 'No sets';
+    if (sets.isEmpty) return 'No sets'.tr;
     final r = sets.first.reps;
     return sets.every((s) => s.reps == r)
         ? '${sets.length} x $r'
-        : '${sets.length} sets';
+        : l10n('${sets.length} sets', '${sets.length} مجموعات');
   }
 
   double get topWeight =>
       sets.fold<double>(0, (m, s) => math.max(m, s.weightKg));
 
   String get weightLabel {
-    if (topWeight > 0) return '${formatKg(topWeight)} kg';
+    if (topWeight > 0) return l10n('${formatKg(topWeight)} kg', '${formatKg(topWeight)} كجم');
     return exercise.equipment == Equipment.bodyweight
-        ? 'Bodyweight'
-        : 'Add weight';
+        ? 'Bodyweight'.tr
+        : 'Add weight'.tr;
   }
 }
 
@@ -267,17 +272,17 @@ class WorkoutPlan {
   String dayTitle(int day) {
     final p = patternSetsOn(day);
     final total = p.values.fold(0, (a, b) => a + b);
-    if (total == 0) return 'Rest day';
+    if (total == 0) return 'Rest day'.tr;
     double share(MovementPattern k) => (p[k] ?? 0) / total;
-    if (share(MovementPattern.legs) >= 0.6) return 'Leg Day';
-    if (share(MovementPattern.push) >= 0.6) return 'Push Day';
-    if (share(MovementPattern.pull) >= 0.6) return 'Pull Day';
+    if (share(MovementPattern.legs) >= 0.6) return 'Leg Day'.tr;
+    if (share(MovementPattern.push) >= 0.6) return 'Push Day'.tr;
+    if (share(MovementPattern.pull) >= 0.6) return 'Pull Day'.tr;
     final legs = p[MovementPattern.legs] ?? 0;
     final upper =
         (p[MovementPattern.push] ?? 0) + (p[MovementPattern.pull] ?? 0);
-    if (legs == 0 && upper > 0) return 'Upper Body';
-    if (legs > 0 && upper > 0) return 'Full Body';
-    return 'Workout';
+    if (legs == 0 && upper > 0) return 'Upper Body'.tr;
+    if (legs > 0 && upper > 0) return 'Full Body'.tr;
+    return 'Workout'.tr;
   }
 
   /// Muscles trained that day, most sets first.
@@ -559,7 +564,7 @@ class ExerciseAlternative {
     return ExerciseAlternative(
       ExerciseDef.fromJson(j),
       asString(j['note']),
-      pct == null ? '' : '${asInt(pct)}% match',
+      pct == null ? '' : l10n('${asInt(pct)}% match', '${asInt(pct)}% تطابق'),
     );
   }
 }

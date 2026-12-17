@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -72,7 +73,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   Widget build(BuildContext context) {
     final info = widget.controller.info!;
     return AlertDialog(
-      title: Text(widget.mandatory ? 'Update required' : 'Update available'),
+      title: Text(widget.mandatory ? 'Update required'.tr : 'Update available'.tr),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -80,8 +81,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           children: [
             Text(
               widget.mandatory
-                  ? 'This version of Forma is no longer supported. Please update to keep syncing your workouts and meals.'
-                  : 'A newer version of Forma is ready.',
+                  ? 'This version of Forma is no longer supported. Please update to keep syncing your workouts and meals.'.tr
+                  : 'A newer version of Forma is ready.'.tr,
               style: formaText(
                 15,
                 FontWeight.w400,
@@ -92,14 +93,14 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             const SizedBox(height: 12),
             Text(
               _installed == null
-                  ? 'New version: ${info.latestVersion}'
-                  : 'You have $_installed · New version: ${info.latestVersion}',
+                  ? l10n('New version: ${info.latestVersion}', 'الإصدار الجديد: ${info.latestVersion}')
+                  : l10n('You have $_installed · New version: ${info.latestVersion}', 'لديك $_installed · الإصدار الجديد: ${info.latestVersion}'),
               style: formaText(13, FontWeight.w600, AppColors.textMuted),
             ),
             if (info.notes.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
-                'What is new',
+                'What is new'.tr,
                 style: formaText(13, FontWeight.w800, AppColors.primary),
               ),
               const SizedBox(height: 4),
@@ -124,7 +125,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         if (!widget.mandatory)
           TextButton(
             onPressed: _working ? null : () => Navigator.of(context).pop(),
-            child: const Text('Later'),
+            child: Text('Later'.tr),
           ),
         TextButton(
           onPressed: _working ? null : _download,
@@ -138,7 +139,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   ),
                 )
               : Text(
-                  widget.mandatory ? 'Update now' : 'Update',
+                  widget.mandatory ? 'Update now'.tr : 'Update'.tr,
                   style: const TextStyle(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w800,

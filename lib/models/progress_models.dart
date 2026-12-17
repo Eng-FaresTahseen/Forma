@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/utils/json_utils.dart';
 
 /// Data the Progress screen analyses. Plain Dart so it can be filled from the
@@ -6,10 +7,10 @@ enum GoalType { buildMuscle, loseFat, getStronger, stayActive }
 
 extension GoalTypeLabel on GoalType {
   String get label => switch (this) {
-    GoalType.buildMuscle => 'Build muscle',
-    GoalType.loseFat => 'Lose fat',
-    GoalType.getStronger => 'Get stronger',
-    GoalType.stayActive => 'Stay active',
+    GoalType.buildMuscle => 'Build muscle'.tr,
+    GoalType.loseFat => 'Lose fat'.tr,
+    GoalType.getStronger => 'Get stronger'.tr,
+    GoalType.stayActive => 'Stay active'.tr,
   };
 }
 

@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_config.dart';
 import '../core/network/api_exception.dart';
@@ -14,14 +15,14 @@ class AiKeyRepository {
   final ApiClient _api;
 
   Future<AiKeyStatus> status() async => AiKeyStatus.fromJson(
-    asObject(await _api.get(ApiConfig.url('ai-key')).onlineOnly('AI key')),
+    asObject(await _api.get(ApiConfig.url('ai-key')).onlineOnly('AI key'.tr)),
   );
 
   Future<AiKeyStatus> save(String apiKey) async => AiKeyStatus.fromJson(
     asObject(
       await _api
           .post(ApiConfig.url('ai-key'), body: {'apiKey': apiKey.trim()})
-          .onlineOnly('Saving your AI key'),
+          .onlineOnly('Saving your AI key'.tr),
     ),
   );
 
@@ -29,7 +30,7 @@ class AiKeyRepository {
     asObject(
       await _api
           .delete(ApiConfig.url('ai-key'))
-          .onlineOnly('Removing your AI key'),
+          .onlineOnly('Removing your AI key'.tr),
     ),
   );
 }

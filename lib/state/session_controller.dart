@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -38,9 +39,9 @@ class SessionController extends ChangeNotifier {
   final AppDatabase _database;
   final Future<bool> Function() _hasStoredSession;
 
-  static const _needInternet =
+  static String get _needInternet =>
       'Signing in needs an internet connection. After the first sign in, '
-      'Forma works offline.';
+      'Forma works offline.'.tr;
 
   SessionStatus _status = SessionStatus.unknown;
   UserModel? _user;
@@ -88,10 +89,10 @@ class SessionController extends ChangeNotifier {
         defaultTargetPlatform == TargetPlatform.linux;
     final hint = noSqlite
         ? ' Forma keeps its data in SQLite (sqflite), which works on Android, '
-              'iOS and macOS only. Run it on an emulator or a phone.'
+              'iOS and macOS only. Run it on an emulator or a phone.'.tr
         : '';
     return kReleaseMode
-        ? 'Forma could not start. Please try again.'
+        ? 'Forma could not start. Please try again.'.tr
         : 'Forma could not start: $e.$hint';
   }
 
@@ -217,8 +218,8 @@ class SessionController extends ChangeNotifier {
       if (current == null || current.id != u.id || fresh.id != u.id) return;
       if (!fresh.emailVerified) {
         throw refused ??
-            const ApiException(
-              'Your email is not confirmed yet. Please try again.',
+            ApiException(
+              'Your email is not confirmed yet. Please try again.'.tr,
             );
       }
       await _enter(
@@ -277,7 +278,7 @@ class SessionController extends ChangeNotifier {
       if (e.code == 'GOOGLE_ACCOUNT_CONFLICT' || e.statusCode == 409) {
         throw ApiException(
           'This email already has a Forma account, so Google was not linked '
-          'to it. Log in with your email and password instead.',
+          'to it. Log in with your email and password instead.'.tr,
           statusCode: e.statusCode,
           code: e.code,
         );

@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/network/api_exception.dart';
 import '../models/admin_models.dart';
 import 'mock_backend_store.dart';
@@ -55,14 +56,14 @@ class MockProRequestRepository implements ProRequestRepository {
     await _store.lag();
     final current = _store.myRequest;
     if (current != null && current.isPending) {
-      throw const ApiException(
-        'You already have a request waiting.',
+      throw ApiException(
+        'You already have a request waiting.'.tr,
         statusCode: 409,
       );
     }
     final r = ProRequest(
       id: _store.nextId('R'),
-      userName: 'You',
+      userName: 'You'.tr,
       userEmail: MockBackendStore.myEmail,
       note: note.trim(),
       status: ProRequestStatus.pending,
@@ -78,11 +79,11 @@ class MockProRequestRepository implements ProRequestRepository {
     await _store.lag();
     final r = _store.myRequest;
     if (r == null || r.id != id) {
-      throw const ApiException('We could not find that.', statusCode: 404);
+      throw ApiException('We could not find that.'.tr, statusCode: 404);
     }
     if (!r.isPending) {
-      throw const ApiException(
-        'That request was already handled.',
+      throw ApiException(
+        'That request was already handled.'.tr,
         statusCode: 409,
       );
     }
@@ -101,8 +102,8 @@ class MockProRequestRepository implements ProRequestRepository {
   Future<RedeemResult> redeem(String code) async {
     await _store.lag();
     if (code.trim().toUpperCase() != 'DEMO') {
-      throw const ApiException(
-        'This code is not valid. Please check it and try again.',
+      throw ApiException(
+        'This code is not valid. Please check it and try again.'.tr,
         statusCode: 400,
       );
     }

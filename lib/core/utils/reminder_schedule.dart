@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'reminders.dart';
 
 /// One system notification the phone should deliver on a repeating schedule.
@@ -73,8 +74,8 @@ List<PlannedNotification> planNotifications({
           kind: ReminderKind.hydration,
           firstAt: at,
           weekly: false,
-          title: 'Time for some water',
-          body: 'Have a glass of water and log it in Forma.',
+          title: 'Time for some water'.tr,
+          body: 'Have a glass of water and log it in Forma.'.tr,
         ),
       );
     }
@@ -101,8 +102,8 @@ List<PlannedNotification> planNotifications({
           kind: ReminderKind.workout,
           firstAt: at,
           weekly: true,
-          title: 'Workout time',
-          body: 'Your workout is planned for today. There is still time to fit it in.',
+          title: 'Workout time'.tr,
+          body: 'Your workout is planned for today. There is still time to fit it in.'.tr,
         ),
       );
     }

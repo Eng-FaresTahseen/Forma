@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/config/feature_flags.dart';
 import '../core/network/api_config.dart';
 import '../core/network/api_exception.dart';
@@ -36,7 +37,6 @@ import '../state/workout_plan_controller.dart';
 import 'admin_dashboard_screen.dart';
 import 'ai_key_screen.dart';
 import 'coach_screen.dart';
-import 'coming_soon_screen.dart';
 import 'faq_screen.dart';
 import 'goals_plan_screen.dart';
 import 'groups_screen.dart';
@@ -245,7 +245,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (e == null || !mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Could not save your change. $e')));
+    ).showSnackBar(SnackBar(content: Text(l10n('Could not save your change. $e', 'تعذّر حفظ تغييرك. $e'))));
   }
 
   void _toast(String message) {
@@ -283,8 +283,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (ctx) => TodayWorkoutScreen(
           dayTitle: plan.dayTitle(day),
-          heading: muscles.join(' and '),
-          time: '${plan.minutesOn(day)} min',
+          heading: muscles.join(l10n(' and ', ' و')),
+          time: l10n('${plan.minutesOn(day)} min', '${plan.minutesOn(day)} دقيقة'),
           sets: '${plan.setsOn(day)}',
           exercises: [
             for (final e in items)
@@ -375,7 +375,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ];
     }
     if (alts.isEmpty) {
-      _toast('No alternatives found for ${current.name}.');
+      _toast(l10n('No alternatives found for ${current.name}.', 'لم يتم العثور على بدائل لـ ${current.name}.'));
       return null;
     }
     if (!ctx.mounted) return null;
@@ -414,7 +414,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           userName: _user.firstName,
           workoutName: title,
           time: clock(r.durationSeconds),
-          volume: '${thousands(r.volumeKg.round())} kg',
+          volume: l10n('${thousands(r.volumeKg.round())} kg', '${thousands(r.volumeKg.round())} كجم'),
           sets: '${r.sets}',
           newPrs: '${r.newPrs.length}',
           onShareToGroup: () {
@@ -439,19 +439,19 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Switch back to Free?'),
-        content: const Text(
+        title: Text('Switch back to Free?'.tr),
+        content: Text(
           'You will lose meal photos in Add food and with Shafeq. '
-          'You can upgrade again at any time.',
+          'You can upgrade again at any time.'.tr,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Keep Premium'),
+            child: Text('Keep Premium'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Switch to Free'),
+            child: Text('Switch to Free'.tr),
           ),
         ],
       ),
@@ -459,7 +459,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (ok != true || !mounted) return;
     try {
       await _subscription.cancel();
-      _toast('You are on the Free plan.');
+      _toast('You are on the Free plan.'.tr);
     } on ApiException catch (e) {
       _toast(e.message);
     }
@@ -493,8 +493,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     } else if (status == UpdateStatus.upToDate) {
       _toast(
         _updates.info == null
-            ? 'No update information is available right now.'
-            : 'You have the latest version.',
+            ? 'No update information is available right now.'.tr
+            : 'You have the latest version.'.tr,
       );
     } else {
       await _showUpdateIfNeeded();
@@ -595,20 +595,20 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// has (no AI call, no allowance used).
   List<CoachShortcut> _coachShortcuts() => [
     CoachShortcut(
-      label: 'My workout plan',
-      intro: 'Here is your current workout plan.',
+      label: 'My workout plan'.tr,
+      intro: 'Here is your current workout plan.'.tr,
       emptyText:
-          'You do not have a workout plan yet. Open Workouts to create one.',
+          'You do not have a workout plan yet. Open Workouts to create one.'.tr,
       build: () {
         final r = AiWorkoutPlanReply.fromPlan(_plan.plan);
         return r.isEmpty ? null : r;
       },
     ),
     CoachShortcut(
-      label: 'My daily targets',
-      intro: 'These are your daily calorie and macro targets.',
+      label: 'My daily targets'.tr,
+      intro: 'These are your daily calorie and macro targets.'.tr,
       emptyText:
-          'Your daily targets are not set yet. Finish your goal setup first.',
+          'Your daily targets are not set yet. Finish your goal setup first.'.tr,
       build: () {
         final r = AiNutritionPlanReply.fromGoal(_nutrition.day.goal);
         return r.isEmpty ? null : r;
@@ -647,7 +647,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           onSuggestDinner: () {
             _backToTab(FormaBottomNav.coachIndex);
             _coach.send(
-              'Suggest a dinner that fits my remaining macros today.',
+              'Suggest a dinner that fits my remaining macros today.'.tr,
             );
           },
         ),
@@ -727,13 +727,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   ) async {
     final p = _profile;
     if (p == null) {
-      throw const ApiException('Your profile has not loaded yet. Try again.');
+      throw ApiException('Your profile has not loaded yet. Try again.'.tr);
     }
     _plan.flushPendingEdits();
     if (await _scope.sync.pendingCount() > 0) {
-      throw const ApiException(
+      throw ApiException(
         'Some changes are not synced yet. Connect to the internet, tap '
-        '"Sync now" in More, then try again.',
+        '"Sync now" in More, then try again.'.tr,
       );
     }
     await _s.profile.completeOnboarding(
@@ -761,23 +761,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void _onReminderAction(ReminderNudge n) {
     if (n.kind == ReminderKind.hydration) {
       _nutrition.addWater(n.addMl);
-      _toast('Added ${n.addMl} ml of water');
+      _toast(l10n('Added ${n.addMl} ml of water', 'تمت إضافة ${n.addMl} مل من الماء'));
     } else {
       _openWorkout();
     }
-  }
-
-  /// A real page instead of a SnackBar for features that are not built yet.
-  void _comingSoon(String title, IconData icon) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (ctx) => ComingSoonScreen(
-          title: title,
-          icon: icon,
-          onBack: () => Navigator.of(ctx).pop(),
-        ),
-      ),
-    );
   }
 
   /// More > All changes saved: opens the sync details page.
@@ -799,16 +786,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     try {
       await _scope.sync.flush();
       if (await _scope.sync.pendingCount() > 0) {
-        return 'Could not reach the server. Your changes are safe on this phone.';
+        return 'Could not reach the server. Your changes are safe on this phone.'.tr;
       }
       await Future.wait([
         _plan.refreshFromServer(),
         _nutrition.refreshFromServer(),
         _progress.refreshFromServer(),
       ]);
-      return 'Everything is up to date.';
+      return 'Everything is up to date.'.tr;
     } catch (_) {
-      return 'Sync did not finish. Your changes are safe on this phone.';
+      return 'Sync did not finish. Your changes are safe on this phone.'.tr;
     }
   }
 
@@ -818,22 +805,22 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Log out?'),
+        title: Text('Log out?'.tr),
         content: Text(
           unsynced > 0
-              ? '$unsynced change${unsynced == 1 ? '' : 's'} made offline '
+              ? l10n('$unsynced change${unsynced == 1 ? '' : 's'} made offline '
                     'have not been sent yet and will be LOST if you log out. '
-                    'Connect to the internet first to keep them.'
-              : 'You will need to log in again.',
+                    'Connect to the internet first to keep them.', 'لديك $unsynced من التغييرات التي أُجريت دون اتصال ولم تُرسل بعد، وستُفقد إذا سجّلت الخروج. اتصل بالإنترنت أولًا للاحتفاظ بها.')
+              : 'You will need to log in again.'.tr,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Log out'),
+            child: Text('Log out'.tr),
           ),
         ],
       ),
@@ -849,7 +836,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   String _homeWorkoutTitle() {
     final plan = _plan.plan;
     final day = DateTime.now().weekday;
-    if (!plan.isTrainingDay(day)) return 'Rest day';
+    if (!plan.isTrainingDay(day)) return 'Rest day'.tr;
     return plan.topMuscles(day, n: 2).map((m) => m.label).join(' & ');
   }
 
@@ -964,7 +951,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onGoalsAndPlan: _openGoalsPlan,
         onNotifications: _openNotifications,
         onUnitsAndLanguage: () =>
-            _comingSoon('Units and language', Icons.language_rounded),
+            showLanguageSheet(context),
         onLogOut: _logOut,
         planName: _subscription.info.planName,
         onOpenPlans: _openPlans,

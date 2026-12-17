@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
@@ -143,7 +144,7 @@ class _SignUpPageState extends State<_SignUpPage> {
           _loading = false;
           // 409 = that email already has an account
           _error = e.statusCode == 409
-              ? 'This email already has an account. Try logging in.'
+              ? 'This email already has an account. Try logging in.'.tr
               : (e.fieldErrors.values.isNotEmpty
                     ? e.fieldErrors.values.first
                     : e.message);
@@ -279,8 +280,8 @@ class _ResetPasswordPageState extends State<_ResetPasswordPage> {
       nav.pop();
       nav.pop();
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Password changed. Log in with your new password.'),
+        SnackBar(
+          content: Text('Password changed. Log in with your new password.'.tr),
         ),
       );
     } on ApiException catch (e) {
@@ -308,7 +309,7 @@ class _ResetPasswordPageState extends State<_ResetPasswordPage> {
       setState(() {
         _timing = timing;
         _resending = false;
-        _notice = 'We sent a new code. Use the newest email.';
+        _notice = 'We sent a new code. Use the newest email.'.tr;
       });
       _screenKey.currentState?.restartCooldown(timing.resendAfterSeconds);
     } on ApiException catch (e) {

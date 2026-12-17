@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -42,10 +43,10 @@ class CoachRepository {
             // The AI can take a while (queue + provider).
             receiveTimeout: const Duration(seconds: 60),
           )
-          .onlineOnly('Shafeq'),
+          .onlineOnly('Shafeq'.tr),
     );
     return CoachReply(
-      asString(j['reply'], 'Sorry, I have no answer right now.'),
+      asString(j['reply'], 'Sorry, I have no answer right now.'.tr),
       structured: _structured(asString(j['type']), asObject(j['data'])),
       usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
     );
@@ -132,7 +133,7 @@ Future<FoodAnalysisResult> analyzeFoodPhoto(
           body: form,
           receiveTimeout: const Duration(seconds: 60),
         )
-        .onlineOnly('Photo analysis'),
+        .onlineOnly('Photo analysis'.tr),
   );
   return FoodAnalysisResult(
     asString(j['reply']),

@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -101,7 +102,7 @@ class CoachController extends ChangeNotifier {
       for (final m in _messages)
         if (!m.isError) m,
       ChatMessage(
-        text.isEmpty ? 'Photo of my meal' : text,
+        text.isEmpty ? 'Photo of my meal'.tr : text,
         isUser: true,
         photo: photo,
       ),
@@ -147,7 +148,7 @@ class CoachController extends ChangeNotifier {
     } catch (_) {
       _fail(
         text,
-        'Sorry, something went wrong. Please try again.',
+        'Sorry, something went wrong. Please try again.'.tr,
         photo: photo,
       );
     }

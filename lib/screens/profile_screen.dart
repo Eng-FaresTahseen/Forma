@@ -1,3 +1,5 @@
+import '../core/l10n/app_locale.dart';
+import '../core/config/plan_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -68,7 +70,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Expanded(
                 child: Center(
                   child: Text(
-                    'Profile',
+                    'Profile'.tr,
                     style: formaText(
                       20,
                       FontWeight.w800,
@@ -133,7 +135,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Expanded(
                 child: FormaStatTile(
                   label: 'Streak',
-                  value: '${widget.streakDays} days',
+                  value: l10n('${widget.streakDays} days', '${widget.streakDays} أيام'),
                 ),
               ),
               const SizedBox(width: 12),
@@ -154,18 +156,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 const FormaSectionLabel('Account'),
                 const SizedBox(height: 14),
-                _InfoRow(label: 'Email', value: u.email),
+                _InfoRow(label: 'Email'.tr, value: u.email),
                 const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
                       child: _InfoRow(
-                        label: 'Plan',
+                        label: 'Plan'.tr,
                         value: widget.subscription.premium
                             ? (widget.subscription.canSubscribe
-                                  ? 'Premium · ${widget.subscription.monthlyLabel}'
-                                  : 'Premium')
-                            : 'Free',
+                                  ? l10n('Premium · ${widget.subscription.monthlyLabel}', '${PlanLabels.paid} · ${widget.subscription.monthlyLabel}')
+                                  : 'Premium'.tr)
+                            : 'Free'.tr,
                         valueColor: widget.subscription.premium
                             ? AppColors.primary
                             : AppColors.textPrimary,
@@ -176,7 +178,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       TextButton(
                         onPressed: widget.onUpgrade,
                         child: Text(
-                          'Upgrade',
+                          'Upgrade'.tr,
                           style: formaText(
                             15,
                             FontWeight.w800,
@@ -187,13 +189,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                _InfoRow(label: 'Member since', value: u.memberSince),
+                _InfoRow(label: 'Member since'.tr, value: u.memberSince),
                 const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
                       child: _InfoRow(
-                        label: 'Your ID (share with friends)',
+                        label: 'Your ID (share with friends)'.tr,
                         value: u.publicId,
                         valueColor: AppColors.primary,
                       ),

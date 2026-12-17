@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/utils/json_utils.dart';
 
 /// UI-side mirror of the backend `User` entity
@@ -88,19 +89,19 @@ class UserModel {
 
   /// "Sep 2026"
   String get memberSince {
-    const m = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
+    final m = [
+      'Jan'.tr,
+      'Feb'.tr,
+      'Mar'.tr,
+      'Apr'.tr,
+      'May'.tr,
+      'Jun'.tr,
+      'Jul'.tr,
+      'Aug'.tr,
+      'Sep'.tr,
+      'Oct'.tr,
+      'Nov'.tr,
+      'Dec'.tr,
     ];
     return '${m[createdAt.month - 1]} ${createdAt.year}';
   }

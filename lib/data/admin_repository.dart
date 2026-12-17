@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/network/api_exception.dart';
 import '../models/admin_models.dart';
 import '../models/support_models.dart';
@@ -99,7 +100,7 @@ class MockAdminRepository implements AdminRepository {
   int _ticketIndex(String id) {
     final i = _store.tickets.indexWhere((t) => t.id == id);
     if (i < 0) {
-      throw const ApiException('We could not find that.', statusCode: 404);
+      throw ApiException('We could not find that.'.tr, statusCode: 404);
     }
     return i;
   }
@@ -116,7 +117,7 @@ class MockAdminRepository implements AdminRepository {
     final i = _ticketIndex(ticketId);
     final t = _store.tickets[i];
     if (t.isClosed) {
-      throw const ApiException('This conversation is closed.', statusCode: 409);
+      throw ApiException('This conversation is closed.'.tr, statusCode: 409);
     }
     final now = DateTime.now();
     final m = SupportMessage(
@@ -161,7 +162,7 @@ class MockAdminRepository implements AdminRepository {
     await _store.lag();
     final i = _store.proRequests.indexWhere((r) => r.id == id);
     if (i < 0) {
-      throw const ApiException('We could not find that.', statusCode: 404);
+      throw ApiException('We could not find that.'.tr, statusCode: 404);
     }
     final r = _store.proRequests[i];
     final ok = switch (to) {
@@ -172,8 +173,8 @@ class MockAdminRepository implements AdminRepository {
       ProRequestStatus.expired => false,
     };
     if (!ok) {
-      throw const ApiException(
-        'That request was already handled.',
+      throw ApiException(
+        'That request was already handled.'.tr,
         statusCode: 409,
       );
     }

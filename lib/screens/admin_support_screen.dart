@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -57,7 +58,7 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
         listenable: _c,
         builder: (context, _) => Column(
           children: [
-            FormaSubHeader(title: 'Support inbox', onBack: widget.onBack),
+            FormaSubHeader(title: 'Support inbox'.tr, onBack: widget.onBack),
             FormaPreviewBanner(visible: _c.isMock),
             SizedBox(
               height: 52,
@@ -82,13 +83,13 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
               child: FormaMaxWidth(
                 child: FormaLoadStateView<List<SupportTicket>>(
                   state: _c.tickets,
-                  featureName: 'Admin tools',
+                  featureName: 'Admin tools'.tr,
                   onRetry: () => _c.loadTickets(keepFilter: true),
                   isEmpty: (l) => l.isEmpty,
-                  emptyBuilder: () => const FormaEmptyState(
+                  emptyBuilder: () => FormaEmptyState(
                     icon: Icons.inbox_rounded,
-                    title: 'Nothing in this list',
-                    message: 'No conversations match this filter.',
+                    title: 'Nothing in this list'.tr,
+                    message: 'No conversations match this filter.'.tr,
                   ),
                   builder: (context, list) => RefreshIndicator(
                     color: AppColors.primary,

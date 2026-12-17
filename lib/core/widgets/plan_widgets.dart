@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/subscription_models.dart';
@@ -29,7 +30,7 @@ class PlanBadge extends StatelessWidget {
             const SizedBox(width: 4),
           ],
           Text(
-            premium ? 'PREMIUM' : 'FREE',
+            premium ? 'PREMIUM' : 'FREE'.tr,
             style: formaText(11, FontWeight.w800, color, ls: 1),
           ),
         ],
@@ -82,9 +83,9 @@ class PlanPanel extends StatelessWidget {
           Text(
             premium
                 ? 'Meal photos in Add food and with Shafeq, and a bigger '
-                      'daily AI allowance.'
+                      'daily AI allowance.'.tr
                 : 'Upgrade to estimate calories from a photo of your meal, '
-                      'in Add food and with Shafeq.',
+                      'in Add food and with Shafeq.'.tr,
             style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.35),
           ),
           if (premium) ...[
@@ -100,7 +101,7 @@ class PlanPanel extends StatelessWidget {
               GestureDetector(
                 onTap: onCancel,
                 child: Text(
-                  'Switch back to Free',
+                  'Switch back to Free'.tr,
                   style: formaText(14, FontWeight.w800, AppColors.textMuted),
                 ),
               ),
@@ -109,7 +110,7 @@ class PlanPanel extends StatelessWidget {
             const SizedBox(height: 14),
             FormaPrimaryButton(
               label: info.canSubscribe
-                  ? 'Go Premium · ${info.monthlyLabel}'
+                  ? l10n('Go Premium · ${info.monthlyLabel}', 'اشترك في Premium · ${info.monthlyLabel}')
                   : 'Get Premium',
               onTap: onUpgrade,
             ),

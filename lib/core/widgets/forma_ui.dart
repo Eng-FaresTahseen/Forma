@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
+import '../l10n/app_locale.dart';import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -174,7 +175,7 @@ class FormaPrimaryButton extends StatelessWidget {
                       ),
                     )
                   : Text(
-                      label,
+                      label.tr,
                       style: formaText(
                         17,
                         FontWeight.w800,
@@ -210,7 +211,7 @@ class FormaSecondaryButton extends StatelessWidget {
           width: double.infinity,
           child: Center(
             child: Text(
-              label,
+              label.tr,
               style: formaText(15, FontWeight.w700, AppColors.textPrimary),
             ),
           ),
@@ -304,7 +305,7 @@ class FormaBottomNav extends StatelessWidget {
                       Icon(_items[i].$1, color: color, size: 28),
                     const SizedBox(height: 4),
                     Text(
-                      _items[i].$2,
+                      _items[i].$2.tr,
                       style: formaText(
                         12,
                         selected ? FontWeight.w800 : FontWeight.w500,
@@ -474,7 +475,7 @@ class _FormaTextFieldState extends State<FormaTextField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          widget.label,
+          widget.label.tr,
           style: formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2),
         ),
         const SizedBox(height: 10),
@@ -487,7 +488,7 @@ class _FormaTextFieldState extends State<FormaTextField> {
               ? Duration.zero
               : const Duration(milliseconds: 160),
           height: 56,
-          padding: const EdgeInsets.only(left: 20, right: 8),
+          padding: const EdgeInsetsDirectional.only(start: 20, end: 8),
           decoration: BoxDecoration(
             gradient: AppTheme.panelGradient,
             borderRadius: BorderRadius.circular(20),
@@ -508,6 +509,12 @@ class _FormaTextFieldState extends State<FormaTextField> {
                   enabled: widget.enabled,
                   keyboardType: widget.keyboardType,
                   obscureText: _hidden,
+                  // Emails and passwords are always typed left to right.
+                  textDirection:
+                      widget.obscureText ||
+                          widget.keyboardType == TextInputType.emailAddress
+                      ? TextDirection.ltr
+                      : null,
                   textInputAction: widget.textInputAction,
                   onChanged: widget.onChanged,
                   onSubmitted: widget.onSubmitted,
@@ -518,7 +525,7 @@ class _FormaTextFieldState extends State<FormaTextField> {
                   autocorrect: !widget.obscureText,
                   style: formaText(17, FontWeight.w500, AppColors.textPrimary),
                   decoration: InputDecoration(
-                    hintText: widget.hint,
+                    hintText: widget.hint.tr,
                     hintStyle: formaText(
                       17,
                       FontWeight.w400,
@@ -547,9 +554,9 @@ class _FormaTextFieldState extends State<FormaTextField> {
         if (hasError) ...[
           const SizedBox(height: 6),
           Padding(
-            padding: const EdgeInsets.only(left: 6),
+            padding: const EdgeInsetsDirectional.only(start: 6),
             child: Text(
-              widget.errorText!,
+              widget.errorText!.tr,
               style: formaText(13, FontWeight.w600, AppColors.danger),
             ),
           ),
@@ -575,7 +582,7 @@ class FormaErrorBanner extends StatelessWidget {
         border: Border.all(color: AppColors.danger),
       ),
       child: Text(
-        message,
+        message.tr,
         style: formaText(14, FontWeight.w600, AppColors.danger),
       ),
     );
@@ -606,7 +613,9 @@ class FormaStepHeader extends StatelessWidget {
             ),
             const Spacer(),
             Text(
-              'Step $step of $totalSteps',
+              AppLocale.isArabic
+                  ? 'الخطوة $step من $totalSteps'
+                  : 'Step $step of $totalSteps',
               style: formaText(16, FontWeight.w400, AppColors.textMuted),
             ),
           ],
@@ -617,7 +626,7 @@ class FormaStepHeader extends StatelessWidget {
             return Expanded(
               child: Container(
                 height: 6,
-                margin: EdgeInsets.only(left: i == 0 ? 0 : 10),
+                margin: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 10),
                 decoration: BoxDecoration(
                   color: i < step ? AppColors.primary : AppColors.track,
                   borderRadius: BorderRadius.circular(3),
@@ -645,7 +654,7 @@ class FormaPageTitle extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        text,
+        text.tr,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: formaText(
@@ -659,7 +668,7 @@ class FormaPageTitle extends StatelessWidget {
       if (subtitle != null) ...[
         const SizedBox(height: 4),
         Text(
-          subtitle!,
+          subtitle!.tr,
           style: formaText(16, FontWeight.w400, AppColors.textMuted),
         ),
       ],
@@ -679,7 +688,7 @@ class FormaSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    text.toUpperCase(),
+    text.tr.toUpperCase(),
     style: formaText(13, FontWeight.w700, color, ls: 1.2),
   );
 }
@@ -707,7 +716,7 @@ class FormaPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Text(
-      label,
+      label.tr,
       style: formaText(
         dense ? 15 : 16,
         FontWeight.w800,
@@ -762,16 +771,16 @@ class FormaStatTile extends StatelessWidget {
           const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Text(
-              value,
+              value.tr,
               style: formaText(30, FontWeight.w800, valueColor),
             ),
           ),
           if (caption != null) ...[
             const SizedBox(height: 2),
             Text(
-              caption!,
+              caption!.tr,
               style: formaText(15, FontWeight.w400, AppColors.textMuted),
             ),
           ],
@@ -819,7 +828,7 @@ class FormaMenuTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title,
+                      title.tr,
                       style: formaText(
                         18,
                         FontWeight.w800,
@@ -829,7 +838,7 @@ class FormaMenuTile extends StatelessWidget {
                     if (subtitle != null) ...[
                       const SizedBox(height: 2),
                       Text(
-                        subtitle!,
+                        subtitle!.tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: formaText(
@@ -884,7 +893,7 @@ class FormaLoading extends StatelessWidget {
         if (label != null) ...[
           const SizedBox(height: 14),
           Text(
-            label!,
+            label!.tr,
             style: formaText(15, FontWeight.w400, AppColors.textMuted),
           ),
         ],
@@ -918,7 +927,7 @@ class FormaRetryBanner extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                message,
+                message.tr,
                 style: formaText(15, FontWeight.w500, AppColors.textPrimary),
               ),
             ),
@@ -967,7 +976,7 @@ class FormaStepper extends StatelessWidget {
     return Column(
       children: [
         Text(
-          label,
+          label.tr,
           style: formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1),
         ),
         const SizedBox(height: 8),
@@ -984,7 +993,7 @@ class FormaStepper extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    value,
+                    value.tr,
                     style: formaText(
                       26,
                       FontWeight.w800,

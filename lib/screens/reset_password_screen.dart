@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -77,8 +78,8 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   String get _lifetime {
     final s = widget.expiresInSeconds;
-    if (s % 60 != 0) return '$s seconds';
-    return s == 60 ? '1 minute' : '${s ~/ 60} minutes';
+    if (s % 60 != 0) return l10n('$s seconds', '$s ثانية');
+    return s == 60 ? '1 minute'.tr : l10n('${s ~/ 60} minutes', '${s ~/ 60} دقيقة');
   }
 
   void _startCooldown([int? seconds]) {
@@ -131,7 +132,7 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
             ),
             const SizedBox(height: 40),
             Text(
-              'Check your email',
+              'Check your email'.tr,
               style: formaText(
                 34,
                 FontWeight.w800,
@@ -141,8 +142,8 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'If ${widget.email} has a Forma account, we sent it a 6 digit '
-              'code. It works for $_lifetime.',
+              l10n('If ${widget.email} has a Forma account, we sent it a 6 digit '
+              'code. It works for $_lifetime.', 'إذا كان لـ ${widget.email} حساب في Forma فقد أرسلنا إليه رمزًا من 6 أرقام. صالح لمدة $_lifetime.'),
               style: formaText(16, FontWeight.w400, AppColors.textMuted),
             ),
             if (widget.noticeMessage != null) ...[
@@ -217,10 +218,10 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     widget.isResending
-                        ? 'Sending...'
+                        ? 'Sending...'.tr
                         : _cooldown > 0
-                        ? 'Send a new code in ${_cooldown}s'
-                        : 'Send a new code',
+                        ? l10n('Send a new code in ${_cooldown}s', 'أرسل رمزًا جديدًا خلال ${_cooldown} ث')
+                        : 'Send a new code'.tr,
                     style: formaText(
                       15,
                       FontWeight.w700,

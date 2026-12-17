@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -128,15 +129,15 @@ class WorkoutPlanController extends ChangeNotifier {
       debugPrint('[plan] refresh failed: $e\n$st');
       _failIfNotReady(
         'Something went wrong while loading your plan. '
-        'Please try again.',
+        'Please try again.'.tr,
       );
     }
     notifyListeners();
   }
 
-  static const _waitingMessage =
+  static String get _waitingMessage =>
       'Your changes are waiting to be sent. '
-      'Connect to the internet and try again.';
+      'Connect to the internet and try again.'.tr;
 
   /// Nothing to show yet: turn "loading" into an error with a Retry button.
   void _failIfNotReady(String message) {

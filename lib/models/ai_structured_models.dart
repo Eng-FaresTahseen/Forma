@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/utils/json_utils.dart';
 import 'nutrition_models.dart';
 import 'workout_models.dart';
@@ -67,7 +68,7 @@ class AiWorkoutPlanReply extends AiStructuredReply {
             name: asString(e['name']),
             setsLabel: sets > 0 && reps.isNotEmpty
                 ? '$sets x $reps'
-                : (reps.isNotEmpty ? reps : (sets > 0 ? '$sets sets' : '')),
+                : (reps.isNotEmpty ? reps : (sets > 0 ? l10n('$sets sets', '$sets مجموعات') : '')),
             note: asString(e['notes']),
           ),
         );
@@ -81,7 +82,7 @@ class AiWorkoutPlanReply extends AiStructuredReply {
       );
     }
     return AiWorkoutPlanReply(
-      title: asString(j['title'], 'Workout plan'),
+      title: asString(j['title'], 'Workout plan'.tr),
       days: days,
     );
   }
@@ -98,7 +99,7 @@ class AiWorkoutPlanReply extends AiStructuredReply {
       days.add(
         AiWorkoutDay(
           label: weekdayName(d),
-          focus: plan.topMuscles(d, n: 2).map((m) => m.label).join(' and '),
+          focus: plan.topMuscles(d, n: 2).map((m) => m.label).join(l10n(' and ', ' و')),
           exercises: [
             for (final e in items)
               AiWorkoutExercise(
@@ -161,7 +162,7 @@ class AiNutritionPlanReply extends AiStructuredReply {
       );
     }
     return AiNutritionPlanReply(
-      title: asString(j['title'], 'Nutrition plan'),
+      title: asString(j['title'], 'Nutrition plan'.tr),
       proteinG: asDouble(j['proteinGrams']),
       carbsG: asDouble(j['carbsGrams']),
       fatG: asDouble(j['fatGrams']),
@@ -213,7 +214,7 @@ class AiFoodAnalysisReply extends AiStructuredReply {
     final totals = asObject(j['totals']);
     final c = asString(j['confidence'], 'medium').toLowerCase();
     return AiFoodAnalysisReply(
-      name: asString(j['summary'], 'Meal'),
+      name: asString(j['summary'], 'Meal'.tr),
       proteinG: asDouble(totals['proteinG']),
       carbsG: asDouble(totals['carbsG']),
       fatG: asDouble(totals['fatG']),

@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -137,12 +138,12 @@ class _CoachScreenState extends State<CoachScreen> {
   String _resetText(AiUsage u) {
     final t = u.resetsAt;
 
-    if (t == null) return 'tomorrow';
+    if (t == null) return 'tomorrow'.tr;
 
     final hh = t.hour.toString().padLeft(2, '0');
     final mm = t.minute.toString().padLeft(2, '0');
 
-    return 'at $hh:$mm';
+    return l10n('at $hh:$mm', 'عند $hh:$mm');
   }
 
   void _send([String? preset, String? responseType]) {
@@ -182,19 +183,19 @@ class _CoachScreenState extends State<CoachScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Clear this chat?'),
-        content: const Text(
+        title: Text('Clear this chat?'.tr),
+        content: Text(
           'The conversation will be removed from this phone. Your workouts '
-          'and meals are not affected.',
+          'and meals are not affected.'.tr,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Clear'),
+            child: Text('Clear'.tr),
           ),
         ],
       ),
@@ -235,7 +236,7 @@ class _CoachScreenState extends State<CoachScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Shafeq',
+                            'Shafeq'.tr,
                             style: formaText(
                               20,
                               FontWeight.w800,
@@ -244,8 +245,8 @@ class _CoachScreenState extends State<CoachScreen> {
                           ),
                           Text(
                             c.available
-                                ? 'Forma fitness coach'
-                                : 'Not available right now',
+                                ? 'Forma fitness coach'.tr
+                                : 'Not available right now'.tr,
                             style: formaText(
                               14,
                               FontWeight.w400,
@@ -259,10 +260,10 @@ class _CoachScreenState extends State<CoachScreen> {
                               onTap: widget.onOpenPlans,
                               child: Text(
                                 c.usage!.usingOwnKey
-                                    ? 'Using your own Gemini key'
+                                    ? 'Using your own Gemini key'.tr
                                     : c.blocked
-                                    ? 'Daily AI limit reached. Resets ${_resetText(c.usage!)}'
-                                    : 'Daily AI allowance: ${c.usage!.percentLeft}% left',
+                                    ? l10n('Daily AI limit reached. Resets ${_resetText(c.usage!)}', 'تم بلوغ حد الذكاء الاصطناعي اليومي. يتجدد ${_resetText(c.usage!)}')
+                                    : l10n('Daily AI allowance: ${c.usage!.percentLeft}% left', 'رصيد الذكاء الاصطناعي اليومي: متبقٍ ${c.usage!.percentLeft}%'),
                                 style: formaText(
                                   12,
                                   FontWeight.w500,
@@ -278,7 +279,7 @@ class _CoachScreenState extends State<CoachScreen> {
                             GestureDetector(
                               onTap: widget.onOpenPlans,
                               child: Text(
-                                'Upgrade for a bigger allowance',
+                                'Upgrade for a bigger allowance'.tr,
                                 style: formaText(
                                   12,
                                   FontWeight.w800,
@@ -290,7 +291,7 @@ class _CoachScreenState extends State<CoachScreen> {
                             GestureDetector(
                               onTap: widget.onOpenAiKey,
                               child: Text(
-                                'Use your own key to keep going',
+                                'Use your own key to keep going'.tr,
                                 style: formaText(
                                   12,
                                   FontWeight.w800,
@@ -305,7 +306,7 @@ class _CoachScreenState extends State<CoachScreen> {
                         widget.onOpenFaq != null ||
                         widget.onOpenSupport != null)
                       PopupMenuButton<String>(
-                        tooltip: 'Plans, help and support',
+                        tooltip: 'Plans, help and support'.tr,
                         icon: const Icon(
                           Icons.help_outline_rounded,
                           color: AppColors.textMuted,
@@ -323,24 +324,24 @@ class _CoachScreenState extends State<CoachScreen> {
                         },
                         itemBuilder: (_) => [
                           if (widget.onOpenPlans != null)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'plans',
-                              child: Text('Plans and usage'),
+                              child: Text('Plans and usage'.tr),
                             ),
                           if (widget.onOpenFaq != null)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'faq',
-                              child: Text('Help & FAQ'),
+                              child: Text('Help & FAQ'.tr),
                             ),
                           if (widget.onOpenSupport != null)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'support',
-                              child: Text('Contact support'),
+                              child: Text('Contact support'.tr),
                             ),
                         ],
                       ),
                     IconButton(
-                      tooltip: 'Clear chat',
+                      tooltip: 'Clear chat'.tr,
                       onPressed: msgs.length > 1 && !c.waiting
                           ? _confirmClear
                           : null,
@@ -360,8 +361,8 @@ class _CoachScreenState extends State<CoachScreen> {
                   itemCount: msgs.length + (c.waiting ? 1 : 0),
                   itemBuilder: (context, i) {
                     if (i == msgs.length) {
-                      return const FormaChatBubble(
-                        text: 'Shafeq is typing...',
+                      return FormaChatBubble(
+                        text: 'Shafeq is typing...'.tr,
                         isUser: false,
                         maxWidth: 200,
                       );
@@ -424,20 +425,20 @@ class _CoachScreenState extends State<CoachScreen> {
                           size: 16,
                           color: AppColors.primary,
                         ),
-                        label: Text(p.$1),
+                        label: Text(p.$1.tr),
                         onPressed: c.waiting || c.blocked
                             ? null
-                            : () => _send(p.$2, p.$3),
+                            : () => _send(p.$2.tr, p.$3),
                       );
                     }
 
                     final q = _quickPrompts[pi - _planPrompts.length];
 
                     return ActionChip(
-                      label: Text(q.$1),
+                      label: Text(q.$1.tr),
                       onPressed: c.waiting || c.blocked
                           ? null
-                          : () => _send(q.$2),
+                          : () => _send(q.$2.tr),
                     );
                   },
                 ),
@@ -505,8 +506,8 @@ class _CoachScreenState extends State<CoachScreen> {
                       if (widget.onRequirePremium != null)
                         IconButton(
                           tooltip: widget.isPremium
-                              ? 'Add a photo of your meal'
-                              : 'Meal photos are a Premium feature',
+                              ? 'Add a photo of your meal'.tr
+                              : 'Meal photos are a Premium feature'.tr,
                           onPressed: c.waiting || c.blocked ? null : _pickPhoto,
                           icon: Stack(
                             clipBehavior: Clip.none,
@@ -543,8 +544,8 @@ class _CoachScreenState extends State<CoachScreen> {
                           onSubmitted: (_) => _send(),
                           decoration: InputDecoration(
                             hintText: _photo != null
-                                ? 'Add a note (optional)...'
-                                : 'Ask Shafeq...',
+                                ? 'Add a note (optional)...'.tr
+                                : 'Ask Shafeq...'.tr,
                             hintStyle: formaText(
                               16,
                               FontWeight.w400,
@@ -580,7 +581,7 @@ class _CoachScreenState extends State<CoachScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  'AI tips are general guidance, not medical advice.',
+                  'AI tips are general guidance, not medical advice.'.tr,
                   style: formaText(12, FontWeight.w400, AppColors.textMuted),
                 ),
               ),

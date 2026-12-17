@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_locale.dart';
 import 'app_colors.dart';
 
 /// App-wide theme. Plug it in with `theme: AppTheme.dark` in MaterialApp.
@@ -26,6 +27,9 @@ class AppTheme {
     colors: [AppColors.highlightTop, AppColors.highlightBottom],
   );
 
+  /// Manrope has no Arabic letters, so Arabic uses Cairo (Latin + Arabic).
+  static String get fontFamily => AppLocale.isArabic ? 'Cairo' : 'Manrope';
+
   // ── ThemeData ─────────────────────────────────────────────────
   static ThemeData get dark {
     final scheme = ColorScheme.dark(
@@ -45,11 +49,11 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      fontFamily: 'Manrope',
+      fontFamily: fontFamily,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       textTheme: base.textTheme.apply(
-        fontFamily: 'Manrope',
+        fontFamily: fontFamily,
         bodyColor: AppColors.textPrimary,
         displayColor: AppColors.textPrimary,
       ),
@@ -75,8 +79,8 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           shape: const StadiumBorder(),
-          textStyle: const TextStyle(
-            fontFamily: 'Manrope',
+          textStyle: TextStyle(
+            fontFamily: fontFamily,
             fontWeight: FontWeight.w800,
           ),
         ),

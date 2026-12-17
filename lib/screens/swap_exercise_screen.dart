@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -49,14 +50,14 @@ class _SwapExerciseScreenState extends State<SwapExerciseScreen> {
                   onTap: widget.onBack ?? () => Navigator.maybePop(context),
                 ),
                 Text(
-                  'Swap exercise',
+                  'Swap exercise'.tr,
                   style: formaText(16, FontWeight.w400, AppColors.textMuted),
                 ),
               ],
             ),
             const SizedBox(height: 26),
             Text(
-              'Replace ${widget.replacing}',
+              l10n('Replace ${widget.replacing}', 'استبدال ${widget.replacing}'),
               style: formaText(
                 36,
                 FontWeight.w800,
@@ -66,7 +67,7 @@ class _SwapExerciseScreenState extends State<SwapExerciseScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Same muscle group, different equipment.',
+              'Same muscle group, different equipment.'.tr,
               style: formaText(17, FontWeight.w400, AppColors.textMuted),
             ),
             const SizedBox(height: 18),
@@ -104,7 +105,7 @@ class _SwapExerciseScreenState extends State<SwapExerciseScreen> {
             ),
             const SizedBox(height: 16),
             FormaPrimaryButton(
-              label: 'Use ${chosen.name}',
+              label: l10n('Use ${chosen.name}', 'استخدم ${chosen.name}'),
               onTap: () => widget.onConfirm?.call(chosen),
             ),
           ],

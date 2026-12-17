@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -62,7 +63,7 @@ class PlanReadyScreen extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      'Step 3 of 3',
+                      'Step 3 of 3'.tr,
                       style: formaText(
                         16,
                         FontWeight.w400,
@@ -96,7 +97,7 @@ class PlanReadyScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Your plan is ready',
+                    'Your plan is ready'.tr,
                     style: formaText(
                       36,
                       FontWeight.w800,
@@ -106,7 +107,7 @@ class PlanReadyScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Built from your goal and stats. You can adjust it anytime.',
+                    'Built from your goal and stats. You can adjust it anytime.'.tr,
                     style: formaText(
                       16,
                       FontWeight.w400,
@@ -123,7 +124,7 @@ class PlanReadyScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'DAILY TARGET',
+                          'DAILY TARGET'.tr,
                           style: formaText(
                             13,
                             FontWeight.w700,
@@ -147,7 +148,7 @@ class PlanReadyScreen extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'kcal',
+                              'kcal'.tr,
                               style: formaText(
                                 16,
                                 FontWeight.w800,
@@ -177,7 +178,7 @@ class PlanReadyScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'TRAINING',
+                          'TRAINING'.tr,
                           style: formaText(
                             13,
                             FontWeight.w700,
@@ -187,7 +188,7 @@ class PlanReadyScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          trainingTitle,
+                          trainingTitle.tr,
                           style: formaText(
                             20,
                             FontWeight.w800,
@@ -197,7 +198,7 @@ class PlanReadyScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          trainingSubtitle,
+                          trainingSubtitle.tr,
                           style: formaText(
                             16,
                             FontWeight.w400,
@@ -218,7 +219,7 @@ class PlanReadyScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Train with friends',
+                                'Train with friends'.tr,
                                 style: formaText(
                                   20,
                                   FontWeight.w800,
@@ -227,7 +228,7 @@ class PlanReadyScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Join or create a group',
+                                'Join or create a group'.tr,
                                 style: formaText(
                                   16,
                                   FontWeight.w400,
@@ -249,7 +250,7 @@ class PlanReadyScreen extends StatelessWidget {
                                 vertical: 17,
                               ),
                               child: Text(
-                                'Optional',
+                                'Optional'.tr,
                                 style: formaText(
                                   16,
                                   FontWeight.w800,
@@ -289,12 +290,12 @@ class _MacroColumn extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          macro.label,
+          macro.label.tr,
           style: formaText(16, FontWeight.w400, AppColors.textMuted),
         ),
         const SizedBox(height: 2),
         Text(
-          '${macro.grams} g',
+          l10n('${macro.grams} g', '${macro.grams} جم'),
           style: formaText(19, FontWeight.w800, AppColors.textPrimary),
         ),
         const SizedBox(height: 8),

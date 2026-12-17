@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -132,7 +133,7 @@ class SyncEngine extends ChangeNotifier {
     } on Object catch (e) {
       // A bug in a handler. Retry a few times, then drop so the queue cannot
       // stay blocked forever.
-      _lastError = 'Unexpected error while syncing';
+      _lastError = 'Unexpected error while syncing'.tr;
       await _outbox.recordFailure(op.id, '$e');
       if (op.attempts + 1 >= _maxUnknownAttempts) {
         await _outbox.remove(op.id);

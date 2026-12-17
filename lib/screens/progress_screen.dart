@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/progress_insights.dart';
@@ -94,7 +95,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            'Weight',
+                            'Weight'.tr,
                             style: formaText(
                               15,
                               FontWeight.w800,
@@ -203,7 +204,7 @@ class _InsightsPanel extends StatelessWidget {
               const ShafeqAvatar(size: 26),
               const SizedBox(width: 8),
               Text(
-                'Shafeq\'s insights',
+                'Shafeq\'s insights'.tr,
                 style: formaText(19, FontWeight.w800, AppColors.primary),
               ),
             ],
@@ -211,7 +212,7 @@ class _InsightsPanel extends StatelessWidget {
           const SizedBox(height: 14),
           if (insights.isEmpty)
             Text(
-              'Log a few workouts, meals and weigh-ins to unlock insights.',
+              'Log a few workouts, meals and weigh-ins to unlock insights.'.tr,
               style: formaText(
                 16,
                 FontWeight.w400,
@@ -231,7 +232,7 @@ class _InsightsPanel extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Ask Shafeq about this',
+                    'Ask Shafeq about this'.tr,
                     style: formaText(15, FontWeight.w800, AppColors.primary),
                   ),
                   const SizedBox(width: 6),
@@ -274,13 +275,16 @@ class _WeightPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Body weight',
+                  'Body weight'.tr,
                   style: formaText(20, FontWeight.w800, AppColors.textPrimary),
                 ),
               ),
               if (entries.length >= 2)
                 Text(
+                  l10n(
                   '$sign${change.toStringAsFixed(1)} kg',
+                  '$sign${change.toStringAsFixed(1)} كجم',
+                ),
                   style: formaText(18, FontWeight.w800, AppColors.primary),
                 ),
             ],
@@ -301,7 +305,7 @@ class _WeightPanel extends StatelessWidget {
             )
           else
             Text(
-              'Add a few weigh-ins to see your trend.',
+              'Add a few weigh-ins to see your trend.'.tr,
               style: formaText(16, FontWeight.w400, AppColors.textMuted),
             ),
           const SizedBox(height: 14),
@@ -309,14 +313,14 @@ class _WeightPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                has ? '${fmt1(entries.last.kg)} kg' : '-',
+                has ? l10n('${fmt1(entries.last.kg)} kg', '${fmt1(entries.last.kg)} كجم') : '-',
                 style: formaText(34, FontWeight.w800, AppColors.textPrimary),
               ),
               const Spacer(),
               if (slopePerWeek != null)
                 Text(
                   '${slopePerWeek! >= 0 ? '+' : ''}'
-                  '${slopePerWeek!.toStringAsFixed(2)} kg / week',
+                  '${slopePerWeek!.toStringAsFixed(2)} ${'kg / week'.tr}',
                   style: formaText(15, FontWeight.w600, AppColors.textMuted),
                 ),
             ],
@@ -451,7 +455,7 @@ class _ConsistencyPanel extends StatelessWidget {
                     const FormaSectionLabel('This week'),
                     const SizedBox(height: 4),
                     Text(
-                      'Sessions done',
+                      'Sessions done'.tr,
                       style: formaText(
                         20,
                         FontWeight.w800,
@@ -461,8 +465,8 @@ class _ConsistencyPanel extends StatelessWidget {
                     if (change != null) ...[
                       const SizedBox(height: 4),
                       Text(
-                        'Volume ${change >= 0 ? '+' : ''}'
-                        '${change.round()}% vs last week',
+                        '${'Volume'.tr} ${change >= 0 ? '+' : ''}'
+                        '${change.round()}% ${'vs last week'.tr}',
                         style: formaText(
                           15,
                           FontWeight.w700,
@@ -612,12 +616,12 @@ class _LiftPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${fmt1(values.last)} kg',
+                  l10n('${fmt1(values.last)} kg', '${fmt1(values.last)} كجم'),
                   style: formaText(30, FontWeight.w800, AppColors.primary),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Est. 1RM · ${delta >= 0 ? '+' : ''}${fmt1(delta)} kg',
+                  '${'Est. 1RM'.tr} · ${delta >= 0 ? '+' : ''}${fmt1(delta)} ${'kg'.tr}',
                   style: formaText(14, FontWeight.w400, AppColors.textMuted),
                 ),
               ],
@@ -701,7 +705,7 @@ class _AdherencePanel extends StatelessWidget {
             children: [
               Expanded(
                 child: _TargetColumn(
-                  label: 'Calories',
+                  label: 'Calories'.tr,
                   value: '${cal.round()}',
                   fill: ratio(cal, data.caloriesTarget),
                 ),
@@ -709,16 +713,16 @@ class _AdherencePanel extends StatelessWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: _TargetColumn(
-                  label: 'Protein',
-                  value: '${pro.round()} g',
+                  label: 'Protein'.tr,
+                  value: l10n('${pro.round()} g', '${pro.round()} جم'),
                   fill: ratio(pro, data.proteinTarget),
                 ),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: _TargetColumn(
-                  label: 'Water',
-                  value: '${fmt1(wat)} L',
+                  label: 'Water'.tr,
+                  value: l10n('${fmt1(wat)} L', '${fmt1(wat)} لتر'),
                   fill: ratio(wat, data.waterGoalL),
                 ),
               ),
@@ -749,7 +753,7 @@ class _TargetColumn extends StatelessWidget {
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: Text(
             value,
             style: formaText(20, FontWeight.w800, AppColors.textPrimary),
@@ -798,7 +802,7 @@ class _WeightSheetState extends State<_WeightSheet> {
     if (_busy) return;
     final kg = double.tryParse(_c.text.trim().replaceAll(',', '.'));
     if (kg == null || kg < 20 || kg > 400) {
-      return setState(() => _error = 'Enter a weight between 20 and 400 kg');
+      return setState(() => _error = 'Enter a weight between 20 and 400 kg'.tr);
     }
     setState(() {
       _busy = true;
@@ -848,12 +852,12 @@ class _WeightSheetState extends State<_WeightSheet> {
               ),
               const SizedBox(height: 18),
               Text(
-                'Log your weight',
+                'Log your weight'.tr,
                 style: formaText(24, FontWeight.w800, AppColors.textPrimary),
               ),
               const SizedBox(height: 6),
               Text(
-                'Weigh yourself in the morning for the cleanest trend.',
+                'Weigh yourself in the morning for the cleanest trend.'.tr,
                 style: formaText(15, FontWeight.w400, AppColors.textMuted),
               ),
               const SizedBox(height: 18),

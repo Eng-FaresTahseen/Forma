@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/auth/google_auth.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
@@ -74,7 +75,7 @@ class AuthRepository {
           body: {'email': email.trim()},
           auth: false,
         )
-        .onlineOnly('Resetting your password');
+        .onlineOnly('Resetting your password'.tr);
     return PasswordResetTiming.fromResponse(body);
   }
 
@@ -86,7 +87,7 @@ class AuthRepository {
           body: {'email': email.trim(), 'code': code.trim()},
           auth: false,
         )
-        .onlineOnly('Verifying your email');
+        .onlineOnly('Verifying your email'.tr);
   }
 
   /// Returns the server's resend cooldown in seconds.
@@ -97,7 +98,7 @@ class AuthRepository {
           body: {'email': email.trim()},
           auth: false,
         )
-        .onlineOnly('Sending a new code');
+        .onlineOnly('Sending a new code'.tr);
     final s = body is Map ? body['resendCooldownSeconds'] : null;
     return s is num && s >= 0 ? s.toInt() : 60;
   }
@@ -118,7 +119,7 @@ class AuthRepository {
           },
           auth: false,
         )
-        .onlineOnly('Resetting your password');
+        .onlineOnly('Resetting your password'.tr);
   }
 
   Future<UserModel> _authenticate(
@@ -134,7 +135,7 @@ class AuthRepository {
       // A 401/403 from login itself means wrong email or password.
       if (part == 'login' && (e.statusCode == 401 || e.statusCode == 403)) {
         throw ApiException(
-          'Incorrect email or password.',
+          'Incorrect email or password.'.tr,
           statusCode: e.statusCode,
         );
       }

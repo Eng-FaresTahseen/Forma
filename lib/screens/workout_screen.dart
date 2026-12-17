@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
+import '../core/l10n/app_locale.dart';import 'package:flutter/services.dart';
 
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
@@ -149,12 +150,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       await showDialog<void>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Nothing logged yet'),
-          content: const Text('Log at least one set to finish the workout.'),
+          title: Text('Nothing logged yet'.tr),
+          content: Text('Log at least one set to finish the workout.'.tr),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(c),
-              child: const Text('OK'),
+              child: Text('OK'.tr),
             ),
           ],
         ),
@@ -179,16 +180,19 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final leave = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Leave this workout?'),
-        content: Text('You logged $_doneSets sets. They will be lost.'),
+        title: Text('Leave this workout?'.tr),
+        content: Text(l10n(
+          'You logged $_doneSets sets. They will be lost.',
+          'سجلت $_doneSets من المجموعات، وستفقدها.',
+        )),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Keep going'),
+            child: Text('Keep going'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Leave'),
+            child: Text('Leave'.tr),
           ),
         ],
       ),
@@ -215,7 +219,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       return FormaScaffold(
         body: Center(
           child: Text(
-            'No exercises today',
+            'No exercises today'.tr,
             style: formaText(18, FontWeight.w600, AppColors.textMuted),
           ),
         ),
@@ -226,8 +230,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final now = k == -1 ? null : _cur.sets[k];
     final allDone = _work.every((w) => w.complete);
     final label = now != null
-        ? 'Log set ${k + 1}'
-        : (allDone ? 'Finish workout' : 'Next exercise');
+        ? l10n('Log set ${k + 1}', 'سجّل المجموعة ${k + 1}')
+        : (allDone ? 'Finish workout'.tr : 'Next exercise'.tr);
 
     return PopScope(
       canPop: false,
@@ -247,7 +251,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 Expanded(
                   child: Center(
                     child: Text(
-                      'Exercise ${_i + 1} of ${_work.length} · ${_clock(_elapsed)}',
+                      l10n(
+                        'Exercise ${_i + 1} of ${_work.length} · ${_clock(_elapsed)}',
+                        'التمرين ${_i + 1} من ${_work.length} · ${_clock(_elapsed)}',
+                      ),
                       style: formaText(
                         15,
                         FontWeight.w500,
@@ -271,7 +278,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 22),
                         child: Center(
                           child: Text(
-                            'Finish',
+                            'Finish'.tr,
                             style: formaText(
                               16,
                               FontWeight.w800,
@@ -338,7 +345,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 child: Column(
                   children: [
                     Text(
-                      'REST',
+                      'REST'.tr,
                       style: formaText(
                         13,
                         FontWeight.w700,
@@ -391,7 +398,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     ),
                     Expanded(
                       child: FormaStepper(
-                        label: 'REPS',
+                        label: 'REPS'.tr,
                         value: '${now.reps}',
                         onMinus: now.reps <= 1 ? null : () => _adjust(reps: -1),
                         onPlus: () => _adjust(reps: 1),
@@ -422,7 +429,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         size: 20,
                       ),
                       label: Text(
-                        'Add set',
+                        'Add set'.tr,
                         style: formaText(
                           15,
                           FontWeight.w700,
@@ -477,18 +484,18 @@ class _SetRow extends StatelessWidget {
       final s = formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1.2);
       return Row(
         children: [
-          Expanded(flex: 2, child: Text('SET', style: s)),
+          Expanded(flex: 2, child: Text('SET'.tr, style: s)),
           Expanded(
             flex: 4,
-            child: Text('WEIGHT', textAlign: TextAlign.center, style: s),
+            child: Text('WEIGHT'.tr, textAlign: TextAlign.center, style: s),
           ),
           Expanded(
             flex: 3,
-            child: Text('REPS', textAlign: TextAlign.center, style: s),
+            child: Text('REPS'.tr, textAlign: TextAlign.center, style: s),
           ),
           Expanded(
             flex: 3,
-            child: Text('STATUS', textAlign: TextAlign.right, style: s),
+            child: Text('STATUS'.tr, textAlign: TextAlign.end, style: s),
           ),
         ],
       );
@@ -514,7 +521,7 @@ class _SetRow extends StatelessWidget {
         Expanded(
           flex: 4,
           child: Text(
-            '${formatKg(e.kg)} kg',
+            l10n('${formatKg(e.kg)} kg', '${formatKg(e.kg)} كجم'),
             textAlign: TextAlign.center,
             style: style,
           ),
@@ -526,8 +533,8 @@ class _SetRow extends StatelessWidget {
         Expanded(
           flex: 3,
           child: Text(
-            e.done ? 'Done' : (isNow ? 'Now' : 'Next'),
-            textAlign: TextAlign.right,
+            e.done ? 'Done'.tr : (isNow ? 'Now'.tr : 'Next'.tr),
+            textAlign: TextAlign.end,
             style: e.done
                 ? formaText(17, FontWeight.w600, AppColors.primary)
                 : formaText(16, FontWeight.w400, AppColors.textMuted),

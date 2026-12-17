@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -155,10 +156,10 @@ class NotificationService {
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           water ? 'forma_hydration' : 'forma_workout',
-          water ? 'Hydration reminders' : 'Workout reminders',
+          water ? 'Hydration reminders'.tr : 'Workout reminders'.tr,
           channelDescription: water
-              ? 'Reminds you to drink water during the day'
-              : 'Reminds you about your planned workout',
+              ? 'Reminds you to drink water during the day'.tr
+              : 'Reminds you about your planned workout'.tr,
         ),
         iOS: const DarwinNotificationDetails(),
       ),
