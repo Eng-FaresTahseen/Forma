@@ -1,3 +1,5 @@
+import '../core/l10n/app_locale.dart';
+
 /// Support conversations between a user and the administration.
 ///
 /// UI models. There is no `fromJson` on purpose: the Http repositories
@@ -18,16 +20,17 @@ enum SupportCategory {
   bugReport('BUG_REPORT', 'Bug'),
   other('OTHER', 'Other');
 
-  const SupportCategory(this.apiName, this.label);
+  const SupportCategory(this.apiName, this._label);
   final String apiName;
-  final String label;
+  final String _label;
+  String get label => _label.tr;
 }
 
 extension TicketStatusText on TicketStatus {
   String get label => switch (this) {
-    TicketStatus.open => 'Open',
-    TicketStatus.answered => 'Answered',
-    TicketStatus.closed => 'Closed',
+    TicketStatus.open => 'Open'.tr,
+    TicketStatus.answered => 'Answered'.tr,
+    TicketStatus.closed => 'Closed'.tr,
   };
 }
 

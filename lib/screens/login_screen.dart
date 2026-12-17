@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/validators.dart';
 import '../core/widgets/forma_ui.dart';
@@ -79,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 40),
               Text(
-                'Welcome back',
+                'Welcome back'.tr,
                 style: formaText(
                   36,
                   FontWeight.w800,
@@ -89,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Log in to continue your streak.',
+                'Log in to continue your streak.'.tr,
                 style: formaText(16, FontWeight.w400, AppColors.textMuted),
               ),
               const SizedBox(height: 32),
@@ -127,13 +128,13 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 12),
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: GestureDetector(
                   onTap: widget.onForgotPassword,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Text(
-                      'Forgot password?',
+                      'Forgot password?'.tr,
                       style: formaText(
                         15,
                         FontWeight.w600,
@@ -156,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      'or',
+                      'or'.tr,
                       style: formaText(
                         14,
                         FontWeight.w400,
@@ -178,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   onTap: widget.onGoToSignup,
                   child: RichText(
                     text: TextSpan(
-                      text: 'New to Forma? ',
+                      text: 'New to Forma? '.tr,
                       style: formaText(
                         15,
                         FontWeight.w400,
@@ -186,7 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       children: [
                         TextSpan(
-                          text: 'Create account',
+                          text: 'Create account'.tr,
                           style: formaText(
                             15,
                             FontWeight.w800,

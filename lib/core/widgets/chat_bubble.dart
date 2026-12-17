@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -110,7 +111,7 @@ class FormaChatBubble extends StatelessWidget {
                   Icon(Icons.image_rounded, size: 16, color: textColor),
                   const SizedBox(width: 6),
                   Text(
-                    'Photo',
+                    'Photo'.tr,
                     style: formaText(13, FontWeight.w700, textColor),
                   ),
                 ],
@@ -147,7 +148,7 @@ class FormaChatBubble extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Safety check applied',
+                    'Safety check applied'.tr,
                     style: formaText(12, FontWeight.w600, AppColors.warning),
                   ),
                 ],
@@ -156,7 +157,7 @@ class FormaChatBubble extends StatelessWidget {
             if (failed) ...[
               const SizedBox(height: 8),
               Text(
-                'Not sent',
+                'Not sent'.tr,
                 style: formaText(12, FontWeight.w700, AppColors.danger),
               ),
             ],
@@ -165,7 +166,7 @@ class FormaChatBubble extends StatelessWidget {
               GestureDetector(
                 onTap: onRetry,
                 child: Text(
-                  'Try again',
+                  'Try again'.tr,
                   style: formaText(
                     14,
                     FontWeight.w800,

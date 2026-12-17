@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -43,13 +44,13 @@ class GroupsScreen extends StatelessWidget {
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) => _InputSheet(
-      title: 'Create a crew',
-      subtitle: 'Pick a name. You get a code to share with friends.',
-      label: 'CREW NAME',
-      hint: 'e.g. Iron Squad',
-      button: 'Create crew',
+      title: 'Create a crew'.tr,
+      subtitle: 'Pick a name. You get a code to share with friends.'.tr,
+      label: 'CREW NAME'.tr,
+      hint: 'e.g. Iron Squad'.tr,
+      button: 'Create crew'.tr,
       capitalization: TextCapitalization.words,
-      validate: (v) => v.trim().length < 2 ? 'Enter a crew name' : null,
+      validate: (v) => v.trim().length < 2 ? 'Enter a crew name'.tr : null,
       onSubmit: controller.create,
     ),
   );
@@ -59,13 +60,13 @@ class GroupsScreen extends StatelessWidget {
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) => _InputSheet(
-      title: 'Join a crew',
-      subtitle: 'Enter the code your friend shared.',
-      label: 'CREW CODE',
-      hint: 'e.g. K7Q2-9XMA',
-      button: 'Join crew',
+      title: 'Join a crew'.tr,
+      subtitle: 'Enter the code your friend shared.'.tr,
+      label: 'CREW CODE'.tr,
+      hint: 'e.g. K7Q2-9XMA'.tr,
+      button: 'Join crew'.tr,
       capitalization: TextCapitalization.characters,
-      validate: (v) => v.trim().length < 4 ? 'Enter the crew code' : null,
+      validate: (v) => v.trim().length < 4 ? 'Enter the crew code'.tr : null,
       onSubmit: controller.join,
     ),
   );
@@ -80,16 +81,16 @@ class GroupsScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Leave ${crew.name}?'),
-        content: const Text('You will disappear from its leaderboard.'),
+        title: Text(l10n('Leave ${crew.name}?', 'مغادرة ${crew.name}؟')),
+        content: Text('You will disappear from its leaderboard.'.tr),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Stay'),
+            child: Text('Stay'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Leave'),
+            child: Text('Leave'.tr),
           ),
         ],
       ),
@@ -125,7 +126,7 @@ class GroupsScreen extends StatelessWidget {
             Expanded(
               child: Center(
                 child: Text(
-                  'Gym Crew',
+                  'Gym Crew'.tr,
                   style: formaText(20, FontWeight.w800, AppColors.textPrimary),
                 ),
               ),
@@ -144,7 +145,7 @@ class GroupsScreen extends StatelessWidget {
           FormaPageTitle(
             crew.name,
             subtitle:
-                '${crew.memberCount} ${crew.memberCount == 1 ? 'member' : 'members'}',
+                l10n('${crew.memberCount} ${crew.memberCount == 1 ? 'member' : 'members'}', '${crew.memberCount} ${crew.memberCount == 1 ? 'عضو' : 'أعضاء'}'),
           ),
           const SizedBox(height: 16),
         ],
@@ -186,9 +187,9 @@ class GroupsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (board == null || board.entries.isEmpty)
-            const FormaPanel(
+            FormaPanel(
               child: Text(
-                'No points yet. Finish a workout to get on the board.',
+                'No points yet. Finish a workout to get on the board.'.tr,
                 style: TextStyle(color: AppColors.textMuted, fontSize: 16),
               ),
             )
@@ -259,12 +260,12 @@ class _EmptyState extends StatelessWidget {
           const Icon(Icons.groups_rounded, color: AppColors.primary, size: 40),
           const SizedBox(height: 12),
           Text(
-            'You are not in a crew yet',
+            'You are not in a crew yet'.tr,
             style: formaText(22, FontWeight.w800, AppColors.textPrimary),
           ),
           const SizedBox(height: 6),
           Text(
-            'Create a crew and share its code, or join a friend with theirs. Every finished workout earns points.',
+            'Create a crew and share its code, or join a friend with theirs. Every finished workout earns points.'.tr,
             style: formaText(15, FontWeight.w400, AppColors.textMuted, h: 1.4),
           ),
           const SizedBox(height: 18),
@@ -292,7 +293,7 @@ class _InviteButton extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: Text(
-            'Invite',
+            'Invite'.tr,
             style: formaText(15, FontWeight.w800, AppColors.onPrimary),
           ),
         ),
@@ -367,7 +368,7 @@ class _PodiumSlot extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            you ? 'You' : entry.name,
+            you ? 'You'.tr : entry.name,
             style: formaText(
               you ? 20 : 17,
               FontWeight.w700,
@@ -456,14 +457,14 @@ class _RankRow extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Text(
-              you ? 'You' : entry.name,
+              you ? 'You'.tr : entry.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: formaText(18, FontWeight.w700, fg),
             ),
           ),
           Text(
-            '${_fmt(entry.points)} pts',
+            l10n('${_fmt(entry.points)} pts', '${_fmt(entry.points)} نقطة'),
             style: formaText(18, FontWeight.w800, fg),
           ),
         ],
@@ -635,12 +636,12 @@ class _InviteSheet extends StatelessWidget {
     return _SheetFrame(
       children: [
         Text(
-          'Invite to ${crew.name}',
+          l10n('Invite to ${crew.name}', 'ادعُ إلى ${crew.name}'),
           style: formaText(24, FontWeight.w800, AppColors.textPrimary),
         ),
         const SizedBox(height: 6),
         Text(
-          'Friends enter this code in Gym Crew > Join with a code.',
+          'Friends enter this code in Gym Crew > Join with a code.'.tr,
           style: formaText(15, FontWeight.w400, AppColors.textMuted),
         ),
         const SizedBox(height: 18),
@@ -671,7 +672,7 @@ class _InviteSheet extends StatelessWidget {
                   Navigator.of(context).pop();
                   ScaffoldMessenger.of(
                     context,
-                  ).showSnackBar(const SnackBar(content: Text('Code copied')));
+                  ).showSnackBar(SnackBar(content: Text('Code copied'.tr)));
                 },
               ),
             ],

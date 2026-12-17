@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
@@ -65,24 +66,24 @@ class _SupportScreenState extends State<SupportScreen> {
           final available = !_c.tickets.unavailable;
           return Column(
             children: [
-              FormaSubHeader(title: 'Contact support', onBack: widget.onBack),
+              FormaSubHeader(title: 'Contact support'.tr, onBack: widget.onBack),
               FormaPreviewBanner(visible: _c.isMock),
               Expanded(
                 child: FormaMaxWidth(
                   child: FormaLoadStateView<List<SupportTicket>>(
                     state: _c.tickets,
-                    featureName: 'Support chat',
+                    featureName: 'Support chat'.tr,
                     onRetry: _c.load,
                     isEmpty: (l) => l.isEmpty,
                     emptyBuilder: () => FormaEmptyState(
                       icon: Icons.forum_outlined,
-                      title: 'No conversations yet',
-                      message: 'Questions, problems or ideas: write to the Forma team and the replies will appear here.',
-                      actionLabel: 'New request',
+                      title: 'No conversations yet'.tr,
+                      message: 'Questions, problems or ideas: write to the Forma team and the replies will appear here.'.tr,
+                      actionLabel: 'New request'.tr,
                       onAction: _newRequest,
                       secondaryLabel: widget.onOpenFaq == null
                           ? null
-                          : 'Read the FAQ first',
+                          : 'Read the FAQ first'.tr,
                       onSecondary: widget.onOpenFaq,
                     ),
                     builder: (context, list) => RefreshIndicator(
@@ -241,14 +242,14 @@ class _NewTicketSheetState extends State<_NewTicketSheet> {
     final message = _message.text.trim();
     setState(() {
       _subjectError = subject.length < 3
-          ? 'Give your request a short title'
+          ? 'Give your request a short title'.tr
           : subject.length > 120
-          ? 'Keep the title under 120 characters'
+          ? 'Keep the title under 120 characters'.tr
           : null;
       _messageError = message.length < 5
-          ? 'Tell us a little more'
+          ? 'Tell us a little more'.tr
           : message.length > 4000
-          ? 'Please shorten your message (4000 characters at most)'
+          ? 'Please shorten your message (4000 characters at most)'.tr
           : null;
       _error = null;
     });
@@ -268,7 +269,7 @@ class _NewTicketSheetState extends State<_NewTicketSheet> {
           _working = false;
           _error = friendlyError(
             e,
-            fallback: 'Could not send your request. Please try again.',
+            fallback: 'Could not send your request. Please try again.'.tr,
           );
         });
       }
@@ -282,12 +283,12 @@ class _NewTicketSheetState extends State<_NewTicketSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'New request',
+            'New request'.tr,
             style: formaText(24, FontWeight.w800, AppColors.textPrimary),
           ),
           const SizedBox(height: 6),
           Text(
-            'We usually reply here in the app.',
+            'We usually reply here in the app.'.tr,
             style: formaText(14, FontWeight.w400, AppColors.textMuted),
           ),
           const SizedBox(height: 16),
@@ -320,7 +321,7 @@ class _NewTicketSheetState extends State<_NewTicketSheet> {
           const SizedBox(height: 14),
           FormaMultilineField(
             label: 'MESSAGE',
-            hint: 'What happened? What did you expect?',
+            hint: 'What happened? What did you expect?'.tr,
             controller: _message,
             errorText: _messageError,
             enabled: !_working,

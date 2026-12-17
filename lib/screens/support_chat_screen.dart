@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -68,16 +69,16 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Close this conversation?'),
-        content: const Text('The user will not be able to reply any more.'),
+        title: Text('Close this conversation?'.tr),
+        content: Text('The user will not be able to reply any more.'.tr),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Close'),
+            child: Text('Close'.tr),
           ),
         ],
       ),
@@ -89,8 +90,8 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       SnackBar(
         content: Text(
           closed
-              ? 'Conversation closed.'
-              : (_t.error ?? 'Could not close it. Please try again.'),
+              ? 'Conversation closed.'.tr
+              : (_t.error ?? 'Could not close it. Please try again.'.tr),
         ),
       ),
     );
@@ -114,7 +115,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                 onBack: widget.onBack,
                 trailing: _t.canClose
                     ? IconButton(
-                        tooltip: 'Close conversation',
+                        tooltip: 'Close conversation'.tr,
                         onPressed: _t.closing ? null : _confirmClose,
                         icon: const Icon(
                           Icons.check_circle_outline_rounded,
@@ -146,10 +147,10 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                 ),
               Expanded(
                 child: msgs.isEmpty
-                    ? const FormaEmptyState(
+                    ? FormaEmptyState(
                         icon: Icons.chat_bubble_outline_rounded,
-                        title: 'No messages yet',
-                        message: 'Write the first message below.',
+                        title: 'No messages yet'.tr,
+                        message: 'Write the first message below.'.tr,
                       )
                     : RefreshIndicator(
                         color: AppColors.primary,
@@ -172,12 +173,12 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                               sender: mine
                                   ? null
                                   : (m.fromAdmin
-                                        ? 'Forma support'
+                                        ? 'Forma support'.tr
                                         : (ticket.userName.isEmpty
-                                              ? 'User'
+                                              ? 'User'.tr
                                               : ticket.userName)),
                               caption: m.pending
-                                  ? 'Sending...'
+                                  ? 'Sending...'.tr
                                   : formatWhen(m.sentAt),
                               onRetry: m.failed ? () => _t.retry(m.id) : null,
                             );
@@ -200,7 +201,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            _t.isAdminView ? 'This conversation is closed.' : 'This conversation is closed. Start a new one if you still need help.',
+                            _t.isAdminView ? 'This conversation is closed.'.tr : 'This conversation is closed. Start a new one if you still need help.'.tr,
                             style: formaText(
                               14,
                               FontWeight.w500,
@@ -243,8 +244,8 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                             ),
                             decoration: InputDecoration(
                               hintText: _t.isAdminView
-                                  ? 'Reply to the user...'
-                                  : 'Write a message...',
+                                  ? 'Reply to the user...'.tr
+                                  : 'Write a message...'.tr,
                               hintStyle: formaText(
                                 16,
                                 FontWeight.w400,

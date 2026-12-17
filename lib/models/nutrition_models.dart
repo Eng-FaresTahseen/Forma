@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/utils/json_utils.dart';
 
 /// Calories are NOT stored in the database. Both the goal and the daily log
@@ -178,7 +179,7 @@ class MealEstimate {
   factory MealEstimate.fromJson(Map<String, dynamic> j) {
     final c = asString(j['confidence'], 'medium').toLowerCase();
     return MealEstimate(
-      name: asString(j['name'], 'Meal'),
+      name: asString(j['name'], 'Meal'.tr),
       proteinG: asDouble(j['proteinG']),
       carbsG: asDouble(j['carbsG']),
       fatG: asDouble(j['fatG']),

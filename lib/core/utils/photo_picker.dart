@@ -1,3 +1,5 @@
+import '../l10n/app_locale.dart';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -47,10 +49,10 @@ Future<MealPhoto?> pickMealPhoto(BuildContext context) async {
     return MealPhoto(bytes);
   } catch (_) {
     messenger?.showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
           'Could not open the camera or gallery. '
-          'Check that Forma may use it in your phone settings.',
+          'Check that Forma may use it in your phone settings.'.tr,
         ),
       ),
     );
@@ -88,7 +90,7 @@ class _SourceSheet extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              'Add a photo of your meal',
+              'Add a photo of your meal'.tr,
               style: formaText(20, FontWeight.w800, AppColors.textPrimary),
             ),
             const SizedBox(height: 14),

@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -45,49 +46,59 @@ class CoachRepository {
             // The AI can take a while (queue + provider).
             receiveTimeout: const Duration(seconds: 60),
           )
-          .onlineOnly('Shafeq'),
+          .onlineOnly('Shafeq'.tr),
     );
-    final rawBlocks = asObjects(j['blocks']);
-    if (rawBlocks.isNotEmpty) {
-      final messages = <String>[];
-      final structured = <AiStructuredReply>[];
-      for (final block in rawBlocks) {
-        final type = asString(block['type']).toUpperCase();
-        if (type == 'MESSAGE') {
-          final value = asString(block['text']).trim();
-          if (value.isNotEmpty) messages.add(value);
-        } else {
-          final reply = _structured(type, asObject(block['data']));
-          if (reply != null) structured.add(reply);
-        }
+  final rawBlocks = asObjects(j['blocks']);
+
+  if (rawBlocks.isNotEmpty) {
+    final messages = <String>[];
+    final structured = <AiStructuredReply>[];
+
+    for (final block in rawBlocks) {
+      final type = asString(block['type']).toUpperCase();
+
+      if (type == 'MESSAGE') {
+        final value = asString(block['text']).trim();
+        if (value.isNotEmpty) messages.add(value);
+      } else {
+        final reply = _structured(type, asObject(block['data']));
+        if (reply != null) structured.add(reply);
       }
-      final visibleText = messages.join('\n\n').trim();
-      final fallback = asString(j['reply'], visibleText);
-      return CoachReply(
-        visibleText.isNotEmpty
-            ? visibleText
-            : (structured.isNotEmpty ? 'Your plan is ready.' : fallback),
-        flagged: asBool(j['flagged']),
-        structured: structured.isEmpty ? null : structured.first,
-        structuredBlocks: structured,
-        historyText: fallback,
-        usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
-      );
     }
-    final legacyStructured = _structured(
-      asString(j['type']),
-      asObject(j['data']),
-    );
+
+    final visibleText = messages.join('\n\n').trim();
+    final fallback = asString(j['reply'], visibleText);
+
     return CoachReply(
-      asString(j['reply'], 'Sorry, I have no answer right now.'),
+      visibleText.isNotEmpty
+          ? visibleText
+          : (structured.isNotEmpty ? 'Your plan is ready.'.tr : fallback),
       flagged: asBool(j['flagged']),
-      structured: legacyStructured,
-      structuredBlocks: legacyStructured == null
-          ? const []
-          : [legacyStructured],
-      historyText: asString(j['reply']),
+      structured: structured.isEmpty ? null : structured.first,
+      structuredBlocks: structured,
+      historyText: fallback,
       usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
     );
+  }
+
+  final legacyStructured = _structured(
+    asString(j['type']),
+    asObject(j['data']),
+  );
+
+  return CoachReply(
+    asString(
+      j['reply'],
+      'Sorry, I have no answer right now.'.tr,
+    ),
+    flagged: asBool(j['flagged']),
+    structured: legacyStructured,
+    structuredBlocks: legacyStructured == null
+        ? const []
+        : [legacyStructured],
+    historyText: asString(j['reply']),
+    usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
+  );
   }
 
   /// Pro: a meal photo -> structured calories and macros. Saves nothing.
@@ -192,7 +203,7 @@ Future<FoodAnalysisResult> analyzeFoodPhoto(
           body: form,
           receiveTimeout: const Duration(seconds: 60),
         )
-        .onlineOnly('Photo analysis'),
+        .onlineOnly('Photo analysis'.tr),
   );
   return FoodAnalysisResult(
     asString(j['reply']),

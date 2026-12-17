@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -47,7 +48,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
     final picked = await Navigator.of(context).push<List<ExerciseDef>>(
       MaterialPageRoute(
         builder: (_) => ExercisePickerScreen(
-          dayLabel: kDayFull[_day - 1],
+          dayLabel: kDayFull[_day - 1].tr,
           alreadyIn: _c.plan
               .exercisesOn(_day)
               .map((e) => e.exercise.id)
@@ -95,7 +96,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                     Expanded(
                       child: Center(
                         child: Text(
-                          'Edit plan',
+                          'Edit plan'.tr,
                           style: formaText(
                             20,
                             FontWeight.w800,
@@ -122,8 +123,8 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                       FormaPill(
                         dense: true,
                         label: plan.isTrainingDay(d)
-                            ? '${kDayShort[d - 1]} · ${plan.exercisesOn(d).length}'
-                            : kDayShort[d - 1],
+                            ? '${kDayShort[d - 1].tr} · ${plan.exercisesOn(d).length}'
+                            : kDayShort[d - 1].tr,
                         selected: d == _day,
                         onTap: () => setState(() => _day = d),
                       ),
@@ -141,7 +142,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          FormaSectionLabel(kDayFull[_day - 1]),
+                          FormaSectionLabel(kDayFull[_day - 1].tr),
                           const SizedBox(height: 2),
                           Text(
                             plan.dayTitle(_day),
@@ -157,7 +158,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                     ),
                     if (items.isNotEmpty)
                       Text(
-                        '${plan.setsOn(_day)} sets · ~${plan.minutesOn(_day)} min',
+                        l10n('${plan.setsOn(_day)} sets · ~${plan.minutesOn(_day)} min', '${plan.setsOn(_day)} مجموعة · ~${plan.minutesOn(_day)} د'),
                         style: formaText(
                           15,
                           FontWeight.w500,
@@ -171,7 +172,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
 
               Expanded(
                 child: items.isEmpty
-                    ? _RestDay(dayName: kDayFull[_day - 1])
+                    ? _RestDay(dayName: kDayFull[_day - 1].tr)
                     : ReorderableListView.builder(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                         buildDefaultDragHandles: false,
@@ -231,13 +232,13 @@ class _RestDay extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'Rest day',
+                'Rest day'.tr,
                 style: formaText(22, FontWeight.w800, AppColors.textPrimary),
               ),
               const SizedBox(height: 4),
               Text(
-                'Nothing planned on $dayName. Add an exercise to turn it '
-                'into a training day.',
+                l10n('Nothing planned on $dayName. Add an exercise to turn it '
+                'into a training day.', 'لا شيء مخطط يوم ${dayName.tr}. أضف تمرينًا ليصبح يوم تمرين.'),
                 textAlign: TextAlign.center,
                 style: formaText(
                   15,
@@ -538,7 +539,7 @@ class ExerciseEditorSheet extends StatelessWidget {
                         FormaPill(
                           dense: true,
                           unselected: AppColors.surfaceHigh,
-                          label: kDayShort[d - 1],
+                          label: kDayShort[d - 1].tr,
                           selected: d == e.day,
                           onTap: () {
                             controller.moveToDay(e.id, d);
@@ -555,7 +556,7 @@ class ExerciseEditorSheet extends StatelessWidget {
                   child: TextButton(
                     onPressed: () => controller.remove(e.id),
                     child: Text(
-                      'Remove from plan',
+                      'Remove from plan'.tr,
                       style: formaText(16, FontWeight.w800, AppColors.danger),
                     ),
                   ),

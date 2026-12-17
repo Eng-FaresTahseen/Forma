@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/validators.dart';
@@ -115,15 +116,16 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 ],
                 if (_notSet) ...[
                   Text(
-                    'You signed up with Google, so there is no password to '
-                    'change. Set one with a code sent to your email.',
+                    ('You signed up with Google, so there is no password to '
+                            'change. Set one with a code sent to your email.')
+                        .tr,
                     style: formaText(14, FontWeight.w400, AppColors.textMuted),
                   ),
                   TextButton(
                     onPressed: () =>
                         Navigator.of(context)
                             .push(signedInPasswordResetRoute(widget.session)),
-                    child: const Text('Forgot password'),
+                    child: Text('Forgot password'.tr),
                   ),
                   const SizedBox(height: 16),
                 ],

@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/progress_models.dart';
@@ -88,15 +89,15 @@ class ProgressInsights {
       final current = entries.last.kg;
       final pct = slope / current * 100; // % body weight per week
       final rate =
-          '${slope >= 0 ? '+' : ''}${slope.toStringAsFixed(2)} kg/week';
+          l10n('${slope >= 0 ? '+' : ''}${slope.toStringAsFixed(2)} kg/week', '${slope >= 0 ? '+' : ''}${slope.toStringAsFixed(2)} كجم/أسبوع');
       String? eta;
       final target = d.targetWeightKg;
       if (target != null && slope != 0 && (target - current) / slope > 0) {
         final weeks = ((target - current) / slope).ceil();
         if (weeks <= 52) {
           eta =
-              ' At this pace you reach ${fmt1(target)} kg in about '
-              '$weeks ${weeks == 1 ? 'week' : 'weeks'}.';
+              l10n(' At this pace you reach ${fmt1(target)} kg in about '
+              '$weeks ${weeks == 1 ? 'week' : 'weeks'}.', ' بهذا المعدل ستصل إلى ${fmt1(target)} كجم خلال حوالي $weeks ${weeks == 1 ? 'أسبوع' : 'أسابيع'}.');
         }
       }
       switch (d.goal) {
@@ -105,9 +106,9 @@ class ProgressInsights {
             out.add(
               Insight(
                 Icons.trending_up_rounded,
-                'Gaining fast',
-                '$rate. Gaining much faster than ~0.5 kg/week tends to add '
-                    'extra fat. A small calorie trim may help.',
+                'Gaining fast'.tr,
+                l10n('$rate. Gaining much faster than ~0.5 kg/week tends to add '
+                    'extra fat. A small calorie trim may help.', '$rate. زيادة الوزن بأسرع كثيرًا من 0.5 كجم/أسبوع تضيف عادةً دهونًا زائدة. قد يفيد تقليل بسيط في السعرات.'),
                 InsightTone.watch,
               ),
             );
@@ -115,8 +116,8 @@ class ProgressInsights {
             out.add(
               Insight(
                 Icons.trending_up_rounded,
-                'Steady gain',
-                '$rate is a steady pace for building muscle.${eta ?? ''}',
+                'Steady gain'.tr,
+                l10n('$rate is a steady pace for building muscle.${eta ?? ''}', '$rate معدل ثابت لبناء العضلات.${eta ?? ''}'),
                 InsightTone.good,
               ),
             );
@@ -124,9 +125,9 @@ class ProgressInsights {
             out.add(
               Insight(
                 Icons.trending_flat_rounded,
-                'Weight is flat',
+                'Weight is flat'.tr,
                 'Your weight is not moving. To build muscle you may need a '
-                    'few more calories.',
+                    'few more calories.'.tr,
                 InsightTone.info,
               ),
             );
@@ -136,9 +137,9 @@ class ProgressInsights {
             out.add(
               Insight(
                 Icons.trending_down_rounded,
-                'Losing quickly',
-                '$rate is more than 1% of your body weight per week. Make '
-                    'sure you are eating enough to keep your strength.',
+                'Losing quickly'.tr,
+                l10n('$rate is more than 1% of your body weight per week. Make '
+                    'sure you are eating enough to keep your strength.', '$rate أكثر من 1% من وزن جسمك أسبوعيًا. تأكد أنك تأكل ما يكفي للحفاظ على قوتك.'),
                 InsightTone.watch,
               ),
             );
@@ -146,8 +147,8 @@ class ProgressInsights {
             out.add(
               Insight(
                 Icons.trending_down_rounded,
-                'On track',
-                '$rate is a sustainable pace.${eta ?? ''}',
+                'On track'.tr,
+                l10n('$rate is a sustainable pace.${eta ?? ''}', '$rate معدل يمكن الاستمرار عليه.${eta ?? ''}'),
                 InsightTone.good,
               ),
             );
@@ -155,9 +156,9 @@ class ProgressInsights {
             out.add(
               Insight(
                 Icons.trending_flat_rounded,
-                'Weight is flat',
+                'Weight is flat'.tr,
                 'No real change yet. A small deficit or a bit more activity '
-                    'would get things moving.',
+                    'would get things moving.'.tr,
                 InsightTone.info,
               ),
             );
@@ -168,8 +169,8 @@ class ProgressInsights {
             out.add(
               Insight(
                 Icons.balance_rounded,
-                'Weight is stable',
-                '$rate. Your weight is holding steady.',
+                'Weight is stable'.tr,
+                l10n('$rate. Your weight is holding steady.', '$rate. وزنك ثابت.'),
                 InsightTone.good,
               ),
             );
@@ -177,8 +178,8 @@ class ProgressInsights {
             out.add(
               Insight(
                 Icons.show_chart_rounded,
-                'Weight is shifting',
-                '$rate over this period.',
+                'Weight is shifting'.tr,
+                l10n('$rate over this period.', '$rate خلال هذه الفترة.'),
                 InsightTone.info,
               ),
             );
@@ -193,8 +194,8 @@ class ProgressInsights {
         out.add(
           Insight(
             Icons.check_circle_outline_rounded,
-            'Week complete',
-            'You finished all ${d.plannedSessions} planned sessions.',
+            'Week complete'.tr,
+            l10n('You finished all ${d.plannedSessions} planned sessions.', 'أنهيت كل الجلسات المخطط لها (${d.plannedSessions}).'),
             InsightTone.good,
           ),
         );
@@ -202,8 +203,8 @@ class ProgressInsights {
         out.add(
           Insight(
             Icons.event_busy_rounded,
-            'No sessions yet',
-            '${d.plannedSessions} planned this week. Start with the next one.',
+            'No sessions yet'.tr,
+            l10n('${d.plannedSessions} planned this week. Start with the next one.', 'لديك ${d.plannedSessions} جلسات مخططة هذا الأسبوع. ابدأ بالجلسة التالية.'),
             InsightTone.watch,
           ),
         );
@@ -211,8 +212,8 @@ class ProgressInsights {
         out.add(
           Insight(
             Icons.event_available_rounded,
-            '${d.completedSessions} of ${d.plannedSessions} sessions',
-            '$left left this week.',
+            l10n('${d.completedSessions} of ${d.plannedSessions} sessions', '${d.completedSessions} من ${d.plannedSessions} جلسات'),
+            l10n('$left left this week.', 'متبقٍ $left هذا الأسبوع.'),
             InsightTone.info,
           ),
         );
@@ -228,9 +229,9 @@ class ProgressInsights {
         out.add(
           Insight(
             Icons.bolt_rounded,
-            'Volume up ${change.round()}%',
+            l10n('Volume up ${change.round()}%', 'ارتفع الحجم ${change.round()}%'),
             'You lifted more than last week. Keep sleep and protein up to '
-                'recover.',
+                'recover.'.tr,
             InsightTone.good,
           ),
         );
@@ -238,9 +239,9 @@ class ProgressInsights {
         out.add(
           Insight(
             Icons.south_east_rounded,
-            'Volume down ${change.abs().round()}%',
+            l10n('Volume down ${change.abs().round()}%', 'انخفض الحجم ${change.abs().round()}%'),
             'Lighter than last week. Fine for a deload, otherwise try to add '
-                'a set or two.',
+                'a set or two.'.tr,
             InsightTone.watch,
           ),
         );
@@ -255,9 +256,9 @@ class ProgressInsights {
         out.add(
           Insight(
             Icons.egg_alt_rounded,
-            'Protein is low',
-            'Averaging ${a.round()} g against a ${d.proteinTarget.round()} g '
-                'target. One extra protein meal a day closes most of it.',
+            'Protein is low'.tr,
+            l10n('Averaging ${a.round()} g against a ${d.proteinTarget.round()} g '
+                'target. One extra protein meal a day closes most of it.', 'المتوسط ${a.round()} جم مقابل هدف ${d.proteinTarget.round()} جم. وجبة بروتين إضافية يوميًا تسد معظم الفرق.'),
             InsightTone.watch,
           ),
         );
@@ -265,8 +266,8 @@ class ProgressInsights {
         out.add(
           Insight(
             Icons.egg_alt_rounded,
-            'Protein on target',
-            'Averaging ${a.round()} g a day this week.',
+            'Protein on target'.tr,
+            l10n('Averaging ${a.round()} g a day this week.', 'المتوسط ${a.round()} جم يوميًا هذا الأسبوع.'),
             InsightTone.good,
           ),
         );
@@ -278,8 +279,8 @@ class ProgressInsights {
         out.add(
           Insight(
             Icons.water_drop_rounded,
-            'Drink more water',
-            'Averaging ${fmt1(a)} L against a ${fmt1(d.waterGoalL)} L goal.',
+            'Drink more water'.tr,
+            l10n('Averaging ${fmt1(a)} L against a ${fmt1(d.waterGoalL)} L goal.', 'المتوسط ${fmt1(a)} لتر مقابل هدف ${fmt1(d.waterGoalL)} لتر.'),
             InsightTone.watch,
           ),
         );
@@ -299,8 +300,8 @@ class ProgressInsights {
         out.add(
           Insight(
             Icons.emoji_events_outlined,
-            'New best: ${lift.name}',
-            'Estimated 1RM ${fmt1(last)} kg, up ${fmt1(last - bestBefore)} kg.',
+            l10n('New best: ${lift.name}', 'رقم قياسي جديد: ${lift.name}'),
+            l10n('Estimated 1RM ${fmt1(last)} kg, up ${fmt1(last - bestBefore)} kg.', 'أقصى وزن تقديري لمرة واحدة ${fmt1(last)} كجم، بزيادة ${fmt1(last - bestBefore)} كجم.'),
             InsightTone.good,
           ),
         );
@@ -312,9 +313,9 @@ class ProgressInsights {
           out.add(
             Insight(
               Icons.horizontal_rule_rounded,
-              '${lift.name} has stalled',
+              l10n('${lift.name} has stalled', 'تباطأ تقدم ${lift.name}'),
               'No change over 4 sessions. Try one extra rep, a small weight '
-                  'jump, or a short deload.',
+                  'jump, or a short deload.'.tr,
               InsightTone.watch,
             ),
           );

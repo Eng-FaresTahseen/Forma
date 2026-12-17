@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/network/api_exception.dart';
 import '../models/support_models.dart';
 import 'mock_backend_store.dart';
@@ -64,7 +65,7 @@ class MockSupportRepository implements SupportRepository {
     return _store.tickets.firstWhere(
       (t) => t.id == id && _mine(t),
       orElse: () =>
-          throw const ApiException('We could not find that.', statusCode: 404),
+          throw ApiException('We could not find that.'.tr, statusCode: 404),
     );
   }
 
@@ -102,11 +103,11 @@ class MockSupportRepository implements SupportRepository {
     await _store.lag();
     final i = _store.tickets.indexWhere((t) => t.id == ticketId && _mine(t));
     if (i < 0) {
-      throw const ApiException('We could not find that.', statusCode: 404);
+      throw ApiException('We could not find that.'.tr, statusCode: 404);
     }
     final t = _store.tickets[i];
     if (t.isClosed) {
-      throw const ApiException('This conversation is closed.', statusCode: 409);
+      throw ApiException('This conversation is closed.'.tr, statusCode: 409);
     }
     final now = DateTime.now();
     final m = SupportMessage(

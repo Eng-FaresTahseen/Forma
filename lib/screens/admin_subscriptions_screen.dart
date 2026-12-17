@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
@@ -52,7 +53,7 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
       await job();
       _say(done);
     } catch (e) {
-      _say(friendlyError(e, fallback: 'That did not work. Please try again.'));
+      _say(friendlyError(e, fallback: 'That did not work. Please try again.'.tr));
     }
   }
 
@@ -65,7 +66,7 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Approve ${PlanLabels.paid}',
+              l10n('Approve ${PlanLabels.paid}', 'الموافقة على ${PlanLabels.paid}'),
               style: formaText(22, FontWeight.w800, AppColors.textPrimary),
             ),
             const SizedBox(height: 4),
@@ -76,7 +77,7 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
             const SizedBox(height: 16),
             for (final m in const [1, 3, 12]) ...[
               FormaSecondaryButton(
-                label: m == 1 ? 'For 1 month' : 'For $m months',
+                label: m == 1 ? 'For 1 month' : l10n('For $m months', 'لمدة $m ${m <= 10 ? 'أشهر' : 'شهرًا'}'),
                 onTap: () => Navigator.of(context).pop(m),
               ),
               const SizedBox(height: 10),
@@ -86,7 +87,7 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
       ),
     );
     if (months == null) return;
-    await _run(() => _c.approve(r, months: months), 'Approved.');
+    await _run(() => _c.approve(r, months: months), 'Approved.'.tr);
   }
 
   Future<void> _confirm(
@@ -104,7 +105,7 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
@@ -123,7 +124,7 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
         listenable: _c,
         builder: (context, _) => Column(
           children: [
-            FormaSubHeader(title: 'Subscriptions', onBack: widget.onBack),
+            FormaSubHeader(title: 'Subscriptions'.tr, onBack: widget.onBack),
             FormaPreviewBanner(visible: _c.isMock),
             SizedBox(
               height: 52,
@@ -148,13 +149,13 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
               child: FormaMaxWidth(
                 child: FormaLoadStateView<List<ProRequest>>(
                   state: _c.requests,
-                  featureName: 'Admin tools',
+                  featureName: 'Admin tools'.tr,
                   onRetry: () => _c.loadRequests(keepFilter: true),
                   isEmpty: (l) => l.isEmpty,
-                  emptyBuilder: () => const FormaEmptyState(
+                  emptyBuilder: () => FormaEmptyState(
                     icon: Icons.workspace_premium_outlined,
-                    title: 'Nothing in this list',
-                    message: 'No requests match this filter.',
+                    title: 'Nothing in this list'.tr,
+                    message: 'No requests match this filter.'.tr,
                   ),
                   builder: (context, list) => RefreshIndicator(
                     color: AppColors.primary,
@@ -173,18 +174,18 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
                           busy: busy,
                           onApprove: () => _approve(r),
                           onReject: () => _confirm(
-                            'Reject this request?',
-                            '${r.userName} will see that it was not approved.',
-                            'Reject',
+                            'Reject this request?'.tr,
+                            l10n('${r.userName} will see that it was not approved.', 'سيرى ${r.userName} أن الطلب لم تتم الموافقة عليه.'),
+                            'Reject'.tr,
                             () => _c.reject(r),
-                            'Rejected.',
+                            'Rejected.'.tr,
                           ),
                           onRevoke: () => _confirm(
-                            'End this subscription?',
-                            '${r.userName} goes back to the ${PlanLabels.free} plan.',
-                            'End it',
+                            'End this subscription?'.tr,
+                            l10n('${r.userName} goes back to the ${PlanLabels.free} plan.', 'يعود ${r.userName} إلى الباقة المجانية.'),
+                            'End it'.tr,
                             () => _c.revoke(r),
-                            'Subscription ended.',
+                            'Subscription ended.'.tr,
                           ),
                         );
                       },
@@ -264,8 +265,8 @@ class _RequestTile extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             r.isActive && r.expiresAt != null
-                ? 'Active until ${formatDate(r.expiresAt!)}'
-                : 'Requested ${formatWhen(r.requestedAt)}',
+                ? l10n('Active until ${formatDate(r.expiresAt!)}', 'نشط حتى ${formatDate(r.expiresAt!)}')
+                : l10n('Requested ${formatWhen(r.requestedAt)}', 'طُلب ${formatWhen(r.requestedAt)}'),
             style: formaText(12, FontWeight.w500, AppColors.textMuted),
           ),
           if (r.isPending || r.isActive) ...[

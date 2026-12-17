@@ -1,5 +1,6 @@
-import '../core/config/plan_labels.dart';
+import '../core/l10n/app_locale.dart';
 import '../core/utils/json_utils.dart';
+import '../core/config/plan_labels.dart';
 
 /// The effective subscription returned by GET /api/subscription.
 /// The backend's canonical plan codes are FREE, PRO and MAX. PREMIUM is
@@ -150,15 +151,15 @@ class SubscriptionInfo {
   bool get isFree => planCode == 'FREE';
   bool get isPaid => isPro || isMax;
 
-  /// Legacy key retained for any old code using planKey.
-  String get planKey => planCode.toLowerCase();
+String get planKey => premium ? 'premium' : 'free';
 
-  String get planName => switch (planCode) {
-    'PRO' => PlanLabels.paid,
-    'MAX' => PlanLabels.max,
-    _ => PlanLabels.free,
-  };
+  /// "Premium" / "Free"
+  String get planName => premium ? 'Premium' : 'Free'.tr;
 
+  /// Price in Egyptian pounds
   String get priceLabel => '$priceEgp EGP';
-  String get monthlyLabel => '$priceLabel / month';
+
+  /// Empty when the user cannot subscribe directly.
+  String get monthlyLabel =>
+      canSubscribe ? l10n('$priceLabel / month', '$priceLabel / شهر') : '';
 }

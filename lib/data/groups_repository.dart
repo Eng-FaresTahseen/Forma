@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_config.dart';
 import '../core/network/api_exception.dart';
@@ -16,7 +17,7 @@ class GroupsRepository {
 
   Future<List<Crew>> mine() async => [
     for (final j in asObjects(
-      await _api.get(ApiConfig.url('groups', 'mine')).onlineOnly('Gym Crew'),
+      await _api.get(ApiConfig.url('groups', 'mine')).onlineOnly('Gym Crew'.tr),
     ))
       Crew.fromJson(j),
   ];
@@ -25,7 +26,7 @@ class GroupsRepository {
     asObject(
       await _api
           .post(ApiConfig.url('groups'), body: {'name': name.trim()})
-          .onlineOnly('Gym Crew'),
+          .onlineOnly('Gym Crew'.tr),
     ),
   );
 
@@ -36,12 +37,12 @@ class GroupsRepository {
             ApiConfig.url('groups', 'join'),
             body: {'joinCode': code.trim().toUpperCase()},
           )
-          .onlineOnly('Gym Crew'),
+          .onlineOnly('Gym Crew'.tr),
     ),
   );
 
   Future<void> leave(String id) =>
-      _api.post(ApiConfig.url('groups', '$id/leave')).onlineOnly('Gym Crew');
+      _api.post(ApiConfig.url('groups', '$id/leave')).onlineOnly('Gym Crew'.tr);
 
   Future<Leaderboard> leaderboard(String id, String range) async =>
       Leaderboard.fromJson(
@@ -51,7 +52,7 @@ class GroupsRepository {
                 ApiConfig.url('groups', '$id/leaderboard'),
                 query: {'range': range},
               )
-              .onlineOnly('Gym Crew'),
+              .onlineOnly('Gym Crew'.tr),
         ),
         range,
       );

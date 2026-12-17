@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -25,16 +26,16 @@ class GoalScreen extends StatefulWidget {
 class _GoalScreenState extends State<GoalScreen> {
   int _selected = 0;
 
-  final List<GoalData> _goals = const [
+  List<GoalData> get _goals => [
     GoalData(
-      'Build muscle',
-      'Hypertrophy focused plan',
+      'Build muscle'.tr,
+      'Hypertrophy focused plan'.tr,
       'B',
       GoalType.buildMuscle,
     ),
-    GoalData('Lose fat', 'Calorie deficit and cardio', 'L', GoalType.loseFat),
-    GoalData('Get stronger', 'Heavy compound lifts', 'G', GoalType.getStronger),
-    GoalData('Stay active', 'Balanced routine', 'S', GoalType.stayActive),
+    GoalData('Lose fat'.tr, 'Calorie deficit and cardio'.tr, 'L', GoalType.loseFat),
+    GoalData('Get stronger'.tr, 'Heavy compound lifts'.tr, 'G', GoalType.getStronger),
+    GoalData('Stay active'.tr, 'Balanced routine'.tr, 'S', GoalType.stayActive),
   ];
 
   @override
@@ -53,7 +54,7 @@ class _GoalScreenState extends State<GoalScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'What is your main goal?',
+                    'What is your main goal?'.tr,
                     style: formaText(
                       36,
                       FontWeight.w800,
@@ -63,7 +64,7 @@ class _GoalScreenState extends State<GoalScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'We will tailor your plan and calories to it.',
+                    'We will tailor your plan and calories to it.'.tr,
                     style: formaText(16, FontWeight.w400, AppColors.textMuted),
                   ),
                   const SizedBox(height: 24),

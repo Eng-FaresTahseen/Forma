@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/network/api_exception.dart';
@@ -62,7 +63,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Something went wrong. Please try again.';
+        _error = 'Something went wrong. Please try again.'.tr;
       });
     }
   }
@@ -71,18 +72,18 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     final out = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-          'You can log in again and finish setting up later.',
+        title: Text('Sign out?'.tr),
+        content: Text(
+          'You can log in again and finish setting up later.'.tr,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Stay'),
+            child: Text('Stay'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Sign out'),
+            child: Text('Sign out'.tr),
           ),
         ],
       ),
@@ -113,16 +114,16 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     return PlanReadyScreen(
       calories: g.calories,
       macros: [
-        PlanMacro('Protein', g.proteinG.round(), fill(g.proteinG, 4)),
-        PlanMacro('Carbs', g.carbsG.round(), fill(g.carbsG, 4)),
-        PlanMacro('Fat', g.fatG.round(), fill(g.fatG, 9)),
+        PlanMacro('Protein'.tr, g.proteinG.round(), fill(g.proteinG, 4)),
+        PlanMacro('Carbs'.tr, g.carbsG.round(), fill(g.carbsG, 4)),
+        PlanMacro('Fat'.tr, g.fatG.round(), fill(g.fatG, 9)),
       ],
       trainingTitle: days.isEmpty
-          ? 'Your plan is empty. Add exercises in Workouts.'
-          : '${days.length} days a week, ${r.plan.name}',
+          ? 'Your plan is empty. Add exercises in Workouts.'.tr
+          : l10n('${days.length} days a week, ${r.plan.name}', '${days.length} أيام في الأسبوع، ${r.plan.name}'),
       trainingSubtitle: minutes == 0
           ? ''
-          : 'About $minutes minutes per session',
+          : l10n('About $minutes minutes per session', 'حوالي $minutes دقيقة لكل جلسة'),
       onBack: _back,
       onGoToDashboard: widget.session.finishOnboarding,
     );

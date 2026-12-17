@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -81,7 +82,7 @@ class _FaqScreenState extends State<FaqScreen> {
     return FormaScaffold(
       body: Column(
         children: [
-          FormaSubHeader(title: 'Help & FAQ', onBack: widget.onBack),
+          FormaSubHeader(title: 'Help & FAQ'.tr, onBack: widget.onBack),
           Expanded(
             child: FormaMaxWidth(
               child: ListView(
@@ -102,13 +103,13 @@ class _FaqScreenState extends State<FaqScreen> {
                       height: 320,
                       child: FormaEmptyState(
                         icon: Icons.search_off_rounded,
-                        title: 'No matching answers',
+                        title: 'No matching answers'.tr,
                         message: widget.onContactSupport == null
-                            ? 'Try different words.'
-                            : 'Try different words, or ask our team.',
+                            ? 'Try different words.'.tr
+                            : 'Try different words, or ask our team.'.tr,
                         actionLabel: widget.onContactSupport == null
                             ? null
-                            : 'Contact support',
+                            : 'Contact support'.tr,
                         onAction: widget.onContactSupport,
                       ),
                     )

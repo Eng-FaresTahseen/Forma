@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import '../models/app_update_models.dart';
 
 /// Asks the Spring Boot server which app version is current.
@@ -51,17 +52,17 @@ class MockAppUpdateRepository implements AppUpdateRepository {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     switch (_scenario) {
       case 'optional':
-        return const AppUpdateInfo(
+        return AppUpdateInfo(
           latestVersion: '99.0.0',
           notes:
-              'Preview release: nicer workout cards and faster photo analysis.',
+              'Preview release: nicer workout cards and faster photo analysis.'.tr,
           downloadUrl: '/mock/forma-latest.apk',
         );
       case 'mandatory':
-        return const AppUpdateInfo(
+        return AppUpdateInfo(
           latestVersion: '99.0.0',
           minSupportedVersion: '99.0.0',
-          notes: 'Preview release: this version is required to keep syncing.',
+          notes: 'Preview release: this version is required to keep syncing.'.tr,
           downloadUrl: '/mock/forma-latest.apk',
         );
       default:

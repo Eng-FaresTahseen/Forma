@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../core/l10n/app_locale.dart';
 
 import 'package:flutter/material.dart';
 
@@ -174,7 +175,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
     if (photo == null && (askText == null || text.length < 3)) {
       setState(
         () =>
-            _error = 'Describe the meal first, for example "2 eggs and toast".',
+            _error = 'Describe the meal first, for example "2 eggs and toast".'.tr,
       );
       return;
     }
@@ -239,7 +240,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
       if (mounted) {
         setState(() {
           _estimating = false;
-          _error = 'Could not estimate that meal. Enter the grams yourself.';
+          _error = 'Could not estimate that meal. Enter the grams yourself.'.tr;
         });
       }
     } finally {
@@ -258,11 +259,11 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
     final f = _food;
     final big = f.proteinG > 1000 || f.carbsG > 2000 || f.fatG > 1000;
     if (f.kcal <= 0) {
-      setState(() => _error = 'Enter at least one of protein, carbs or fat');
+      setState(() => _error = 'Enter at least one of protein, carbs or fat'.tr);
       return;
     }
     if (big) {
-      setState(() => _error = 'Those amounts look too large. Check the grams.');
+      setState(() => _error = 'Those amounts look too large. Check the grams.'.tr);
       return;
     }
     setState(() {
@@ -314,18 +315,18 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Add food',
+                  'Add food'.tr,
                   style: formaText(24, FontWeight.w800, AppColors.textPrimary),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Enter the grams. Calories are calculated for you.',
+                  'Enter the grams. Calories are calculated for you.'.tr,
                   style: formaText(15, FontWeight.w400, AppColors.textMuted),
                 ),
                 const SizedBox(height: 18),
                 if (widget.onEstimate != null) ...[
                   Text(
-                    'DESCRIBE YOUR MEAL (OPTIONAL)',
+                    'DESCRIBE YOUR MEAL (OPTIONAL)'.tr,
                     style: formaText(
                       12,
                       FontWeight.w700,
@@ -360,7 +361,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                               AppColors.textPrimary,
                             ),
                             decoration: InputDecoration(
-                              hintText: '2 eggs, 2 slices of toast, a banana',
+                              hintText: '2 eggs, 2 slices of toast, a banana'.tr,
                               hintStyle: formaText(
                                 16,
                                 FontWeight.w400,
@@ -373,7 +374,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                         ),
                         if (_canPhoto)
                           IconButton(
-                            tooltip: 'Add a photo of your meal',
+                            tooltip: 'Add a photo of your meal'.tr,
                             onPressed: _estimating || _saving
                                 ? null
                                 : _pickPhoto,
@@ -420,8 +421,8 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                     label: _estimating
                         ? 'Estimating...'
                         : (_photo != null
-                              ? 'Estimate from photo'
-                              : 'Estimate with AI'),
+                              ? 'Estimate from photo'.tr
+                              : 'Estimate with AI'.tr),
                     onTap: _estimating || _saving ? null : _runEstimate,
                   ),
                   if (_estimate != null) ...[
@@ -435,7 +436,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                   children: [
                     Expanded(
                       child: _SheetField(
-                        label: 'PROTEIN (G)',
+                        label: 'PROTEIN (G)'.tr,
                         hint: '40',
                         controller: _protein,
                         onChanged: () => setState(() {}),
@@ -444,7 +445,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _SheetField(
-                        label: 'CARBS (G)',
+                        label: 'CARBS (G)'.tr,
                         hint: '60',
                         controller: _carbs,
                         onChanged: () => setState(() {}),
@@ -453,7 +454,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _SheetField(
-                        label: 'FAT (G)',
+                        label: 'FAT (G)'.tr,
                         hint: '15',
                         controller: _fat,
                         onChanged: () => setState(() {}),
@@ -471,7 +472,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Adds',
+                          'Adds'.tr,
                           style: formaText(
                             15,
                             FontWeight.w500,
@@ -480,7 +481,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                         ),
                       ),
                       Text(
-                        '${_food.kcal} kcal',
+                        l10n('${_food.kcal} kcal', '${_food.kcal} سعرة'),
                         style: formaText(
                           22,
                           FontWeight.w800,
@@ -626,9 +627,8 @@ class _EstimateNote extends StatelessWidget {
               Expanded(
                 child: Text(
                   estimate.hasFood
-                      ? '${estimate.name} · about ${estimate.kcal} kcal · '
-                            '${estimate.confidence} confidence'
-                      : 'No food could be identified in this photo',
+                      ? '${estimate.name} · حوالي ${estimate.kcal} سعرة · ثقة ${estimate.confidence.tr}'
+                      : 'No food could be identified in this photo'.tr,
                   style: formaText(14, FontWeight.w700, AppColors.textPrimary),
                 ),
               ),
@@ -644,8 +644,8 @@ class _EstimateNote extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             estimate.hasFood
-                ? 'This is an estimate. Check the grams below, then tap Add food.'
-                : 'No nutrition values were estimated. You can enter the grams manually below.',
+            ? 'This is an estimate. Check the grams below, then tap Add food.'.tr
+            : 'No nutrition values were estimated. You can enter the grams manually below.'.tr,
             style: formaText(13, FontWeight.w500, color),
           ),
         ],

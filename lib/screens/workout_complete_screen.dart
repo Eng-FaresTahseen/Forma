@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 
@@ -59,7 +60,7 @@ class WorkoutCompleteScreen extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             Text(
-              'Workout complete',
+              'Workout complete'.tr,
               style: formaText(
                 32,
                 FontWeight.w800,
@@ -69,7 +70,10 @@ class WorkoutCompleteScreen extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '$workoutName finished. Nice work, $userName.',
+              l10n(
+                '$workoutName finished. Nice work, $userName.',
+                'أنهيت ${workoutName.tr}. أحسنت يا $userName.',
+              ),
               textAlign: TextAlign.center,
               style: formaText(16, FontWeight.w400, AppColors.textMuted),
             ),
@@ -93,7 +97,7 @@ class WorkoutCompleteScreen extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _StatCard(label: 'NEW PR', value: newPrs),
+                  child: _StatCard(label: 'NEW PR'.tr, value: newPrs),
                 ),
               ],
             ),
@@ -109,7 +113,7 @@ class WorkoutCompleteScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'GYM CREW',
+                      'GYM CREW'.tr,
                       style: formaText(
                         12,
                         FontWeight.w700,
@@ -160,7 +164,7 @@ class _StatCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            label,
+            label.tr,
             style: formaText(12, FontWeight.w700, AppColors.textMuted, ls: 1.2),
           ),
           const SizedBox(height: 8),

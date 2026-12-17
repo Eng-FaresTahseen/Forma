@@ -1,4 +1,6 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:typed_data';
+import 'dart:convert';
 
 import '../core/network/api_client.dart';
 import '../core/network/api_config.dart';
@@ -73,7 +75,7 @@ class NutritionRepository {
                 ApiConfig.url('nutrition', 'estimate'),
                 body: {'description': description},
               )
-              .onlineOnly('Meal estimates'),
+              .onlineOnly('Meal estimates'.tr),
         ),
       );
 

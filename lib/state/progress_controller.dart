@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -91,15 +92,15 @@ class ProgressController extends ChangeNotifier {
       debugPrint('[progress] refresh failed: $e\n$st');
       _error =
           'Something went wrong while loading your progress. '
-          'Please try again.';
+          'Please try again.'.tr;
       if (_status != LoadStatus.ready) _status = LoadStatus.error;
     }
     notifyListeners();
   }
 
-  static const _waitingMessage =
+  static String get _waitingMessage =>
       'Your changes are waiting to be sent. '
-      'Connect to the internet and try again.';
+      'Connect to the internet and try again.'.tr;
 
   void _failIfNotReady(String message) {
     if (_status != LoadStatus.ready) {

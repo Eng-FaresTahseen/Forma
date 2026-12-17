@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -124,7 +125,7 @@ ProRequest _requestFrom(Map<String, dynamic> j) {
   }
   return ProRequest(
     id: asString(j['id']),
-    userName: asString(user['name'], 'You'),
+    userName: asString(user['name'], 'You'.tr),
     userEmail: asString(user['email']),
     note: asString(j['message']),
     status: status,
@@ -421,7 +422,7 @@ class HttpAdminRepository implements AdminRepository {
     );
     final userId = asString(asObject(req['user'])['id']);
     if (userId.isEmpty) {
-      throw const ApiException('We could not find that.', statusCode: 404);
+      throw ApiException('We could not find that.'.tr, statusCode: 404);
     }
     await _api.put(
       ApiConfig.url('admin', 'users/$userId/subscription'),
@@ -494,8 +495,8 @@ class HttpAppUpdateRepository implements AppUpdateRepository {
     final location = await _api.redirectLocation(downloadUrl);
     final uri = location == null ? null : Uri.tryParse(location);
     if (uri == null || !_isGithubHttps(uri)) {
-      throw const ApiException(
-        'The download link is not available. Please try again later.',
+      throw ApiException(
+        'The download link is not available. Please try again later.'.tr,
       );
     }
     return uri.toString();

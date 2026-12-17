@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -45,13 +46,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         listenable: _c,
         builder: (context, _) => Column(
           children: [
-            FormaSubHeader(title: 'Admin', onBack: widget.onBack),
+            FormaSubHeader(title: 'Admin'.tr, onBack: widget.onBack),
             FormaPreviewBanner(visible: _c.isMock),
             Expanded(
               child: FormaMaxWidth(
                 child: FormaLoadStateView<AdminDashboard>(
                   state: _c.dashboard,
-                  featureName: 'Admin tools',
+                  featureName: 'Admin tools'.tr,
                   onRetry: _c.loadDashboard,
                   builder: (context, d) => RefreshIndicator(
                     color: AppColors.primary,
@@ -108,7 +109,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         FormaMenuTile(
                           icon: Icons.forum_outlined,
                           title: 'Support inbox',
-                          subtitle: '${d.awaitingReply} waiting for a reply',
+                          subtitle: l10n('${d.awaitingReply} waiting for a reply', '${d.awaitingReply} بانتظار الرد'),
                           onTap: () => _push(
                             (ctx) => AdminSupportScreen(
                               controller: _c,
@@ -120,7 +121,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         FormaMenuTile(
                           icon: Icons.workspace_premium_rounded,
                           title: 'Subscriptions',
-                          subtitle: '${d.pendingRequests} pending requests',
+                          subtitle: l10n('${d.pendingRequests} pending requests', '${d.pendingRequests} طلبات معلقة'),
                           onTap: () => _push(
                             (ctx) => AdminSubscriptionsScreen(
                               controller: _c,

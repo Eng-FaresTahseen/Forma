@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/greeting.dart';
 import '../core/utils/reminders.dart';
@@ -173,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int get _remaining => math.max(0, widget.calorieGoal - _eaten);
 
   String get _greeting =>
-      Greeting.forTime(DateTime.now(), widget.user.firstName);
+    Greeting.forTime(DateTime.now(), widget.user.firstName);
 
   String _n(int v) {
     final s = v.toString();
@@ -207,7 +208,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     if (!saved || !mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Food added')));
+        .showSnackBar(SnackBar(content: Text('Food added'.tr)));
   }
 
   void _showBurned() {
@@ -225,24 +226,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (widget.insight != null) return Text(widget.insight!, style: base);
     if (widget.proteinTarget <= 0) {
       return Text(
-        'Log your first meal and I will track your protein.',
+        'Log your first meal and I will track your protein.'.tr,
         style: base,
       );
     }
     final gap = (widget.proteinTarget - _protein).round();
     if (gap <= 0) {
-      return Text('Great job! You hit your protein target today.', style: base);
+      return Text('Great job! You hit your protein target today.'.tr, style: base);
     }
     return Text.rich(
       TextSpan(
         style: base,
         children: [
-          const TextSpan(text: "You're making progress! You're still "),
+          TextSpan(text: "You're making progress! You're still ".tr),
           TextSpan(
-            text: '$gap g',
+            text: l10n('$gap g', '$gap جم'),
             style: formaText(16, FontWeight.w800, AppColors.primary, h: 1.4),
           ),
-          const TextSpan(text: ' away from your daily protein target.'),
+          TextSpan(text: ' away from your daily protein target.'.tr),
         ],
       ),
     );
@@ -285,7 +286,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           const SizedBox(height: 14),
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Text(
               _greeting,
               style: formaText(
@@ -298,7 +299,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
           const SizedBox(height: 2),
           Text(
-            'Ready to reach your goals?',
+            'Ready to reach your goals?'.tr,
             style: formaText(18, FontWeight.w400, AppColors.textMuted),
           ),
           const SizedBox(height: 20),
@@ -364,7 +365,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Calories Consumed',
+                              'Calories Consumed'.tr,
                               style: formaText(
                                 13,
                                 FontWeight.w500,
@@ -374,7 +375,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             const SizedBox(height: 2),
                             FittedBox(
                               fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
+                              alignment: AlignmentDirectional.centerStart,
                               child: Text.rich(
                                 TextSpan(
                                   children: [
@@ -387,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                       ),
                                     ),
                                     TextSpan(
-                                      text: ' / ${_n(widget.calorieGoal)} kcal',
+                                      text: l10n(' / ${_n(widget.calorieGoal)} kcal', ' / ${_n(widget.calorieGoal)} سعرة'),
                                       style: formaText(
                                         17,
                                         FontWeight.w500,
@@ -417,7 +418,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Text(
-                              '${_n(_remaining)} kcal',
+                              l10n('${_n(_remaining)} kcal', '${_n(_remaining)} سعرة'),
                               style: formaText(
                                 14,
                                 FontWeight.w800,
@@ -427,7 +428,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'remaining',
+                            'remaining'.tr,
                             style: formaText(
                               13,
                               FontWeight.w400,
@@ -461,7 +462,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             children: [
               Expanded(
                 child: Text(
-                  "Today's Nutrition",
+                  "Today's Nutrition".tr,
                   style: formaText(22, FontWeight.w800, AppColors.textPrimary),
                 ),
               ),
@@ -475,7 +476,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Expanded(
                 child: _MacroCard(
                   Icons.egg_alt_rounded,
-                  'Protein',
+                  'Protein'.tr,
                   _protein,
                   widget.proteinTarget,
                 ),
@@ -484,7 +485,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Expanded(
                 child: _MacroCard(
                   Icons.grass_rounded,
-                  'Carbs',
+                  'Carbs'.tr,
                   _carbs,
                   widget.carbsTarget,
                 ),
@@ -493,7 +494,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Expanded(
                 child: _MacroCard(
                   Icons.water_drop_rounded,
-                  'Fats',
+                  'Fats'.tr,
                   _fat,
                   widget.fatTarget,
                 ),
@@ -522,7 +523,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              "Today's Workout",
+                              "Today's Workout".tr,
                               style: formaText(
                                 16,
                                 FontWeight.w500,
@@ -553,10 +554,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 const SizedBox(width: 6),
                                 Text(
                                   widget.workoutDone
-                                      ? 'Done'
+                                      ? 'Done'.tr
                                       : (widget.exerciseCount == 0
-                                            ? 'Rest'
-                                            : 'Upcoming'),
+                                            ? 'Rest'.tr
+                                            : 'Upcoming'.tr),
                                   style: formaText(
                                     13,
                                     FontWeight.w700,
@@ -570,7 +571,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        widget.workoutTitle,
+                        widget.workoutTitle.tr,
                         style: formaText(
                           32,
                           FontWeight.w800,
@@ -589,8 +590,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           const SizedBox(width: 6),
                           Text(
                             widget.workoutMinutes == 0
-                                ? '-- min'
-                                : '${widget.workoutMinutes} min',
+                                ? l10n('-- min', '-- دقيقة')
+                                : l10n('${widget.workoutMinutes} min', '${widget.workoutMinutes} دقيقة'),
                             style: formaText(
                               15,
                               FontWeight.w500,
@@ -610,7 +611,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            '${widget.exerciseCount} Exercises',
+                            l10n(
+                              '${widget.exerciseCount} Exercises',
+                              'عدد التمارين: ${widget.exerciseCount}',
+                            ),
                             style: formaText(
                               15,
                               FontWeight.w500,
@@ -622,13 +626,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       const SizedBox(height: 18),
                       FractionallySizedBox(
                         widthFactor: 0.74,
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: _StartButton(
                           label: widget.exerciseCount == 0
-                              ? 'Plan workout'
+                              ? 'Plan workout'.tr
                               : (widget.workoutDone
-                                    ? 'Train again'
-                                    : 'Start Workout'),
+                                    ? 'Train again'.tr
+                                    : 'Start Workout'.tr),
                           onTap: widget.onStartWorkout,
                         ),
                       ),
@@ -662,9 +666,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: _InfoTile(
                   icon: Icons.water_drop_rounded,
                   iconColor: AppColors.water,
-                  label: 'Water Intake',
+                  label: 'Water Intake'.tr,
                   value:
-                      '${_l(widget.waterLiters)} / ${_l(widget.waterGoalLiters)} L',
+                      l10n('${_l(widget.waterLiters)} / ${_l(widget.waterGoalLiters)} L', '${_l(widget.waterLiters)} / ${_l(widget.waterGoalLiters)} لتر'),
                   onTap: widget.onWaterTap,
                 ),
               ),
@@ -673,8 +677,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: _InfoTile(
                   icon: Icons.local_fire_department_rounded,
                   iconColor: AppColors.primary,
-                  label: 'Calories Burned',
-                  value: '${_n(widget.burned)} kcal',
+                  label: 'Calories Burned'.tr,
+                  value: l10n('${_n(widget.burned)} kcal', '${_n(widget.burned)} سعرة'),
                   onTap: _showBurned,
                 ),
               ),
@@ -696,7 +700,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       Row(
                         children: [
                           Text(
-                            'Shafeq',
+                            'Shafeq'.tr,
                             style: formaText(
                               19,
                               FontWeight.w800,
@@ -714,7 +718,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Chat with Shafeq',
+                              'Chat with Shafeq'.tr,
                               style: formaText(
                                 15,
                                 FontWeight.w800,
@@ -770,7 +774,7 @@ class _AddFoodButton extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                'Add Food',
+                'Add Food'.tr,
                 style: formaText(15, FontWeight.w800, AppColors.onPrimary),
               ),
             ],
@@ -812,7 +816,7 @@ class _MacroCard extends StatelessWidget {
           const SizedBox(height: 10),
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Text.rich(
               TextSpan(
                 children: [
@@ -825,7 +829,7 @@ class _MacroCard extends StatelessWidget {
                     ),
                   ),
                   TextSpan(
-                    text: ' / ${target.round()} g',
+                    text: l10n(' / ${target.round()} g', ' / ${target.round()} جم'),
                     style: formaText(14, FontWeight.w500, AppColors.textMuted),
                   ),
                 ],
@@ -939,7 +943,7 @@ class _InfoTile extends StatelessWidget {
               const SizedBox(height: 10),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Text(
                   label,
                   maxLines: 1,
@@ -949,7 +953,7 @@ class _InfoTile extends StatelessWidget {
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Text(
                   value,
                   maxLines: 1,
@@ -998,7 +1002,7 @@ class _BurnedSheet extends StatelessWidget {
             ),
           ),
           Text(
-            '$value kcal',
+            l10n('$value kcal', '$value سعرة'),
             style: formaText(
               18,
               FontWeight.w800,
@@ -1042,21 +1046,21 @@ class _BurnedSheet extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  'Calories today',
+                  'Calories today'.tr,
                   style: formaText(24, FontWeight.w800, AppColors.textPrimary),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            row('Eaten', _n(eaten)),
-            row('Burned by training', _n(burned)),
+            row('Eaten'.tr, _n(eaten)),
+            row('Burned by training'.tr, _n(burned)),
             const Divider(color: AppColors.border, height: 24),
-            row('Net', _n(net), strong: true),
+            row('Net'.tr, _n(net), strong: true),
             const SizedBox(height: 6),
             Text(
               burned == 0
-                  ? 'Finish a workout and the calories you burn will show here.'
-                  : 'Net = eaten minus burned. Your daily goal already accounts for your normal activity.',
+                  ? 'Finish a workout and the calories you burn will show here.'.tr
+                  : 'Net = eaten minus burned. Your daily goal already accounts for your normal activity.'.tr,
               style: formaText(
                 14,
                 FontWeight.w400,
@@ -1117,7 +1121,7 @@ class _ReminderBanner extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Remind me later',
+            tooltip: 'Remind me later'.tr,
             onPressed: onDismiss,
             icon: const Icon(
               Icons.close_rounded,

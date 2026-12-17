@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/network/api_exception.dart';
@@ -59,7 +60,7 @@ class ProRequestController extends ChangeNotifier {
   /// Redeems a Forma Pro code. Throws an `ApiException` (the form shows it).
   /// The caller refreshes the plan afterwards.
   Future<RedeemResult> redeem(String code) async {
-    if (_submitting) throw const ApiException('Please wait a moment.');
+    if (_submitting) throw ApiException('Please wait a moment.'.tr);
     _submitting = true;
     notifyListeners();
     try {

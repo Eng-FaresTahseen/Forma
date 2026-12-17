@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/ai_structured_models.dart';
@@ -55,8 +56,8 @@ class WorkoutPlanCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             plan.isEmpty
-                ? 'No exercises yet'
-                : '${plan.days.length} training days · ${plan.exerciseCount} exercises',
+                ? 'No exercises yet'.tr
+                : l10n('${plan.days.length} training days · ${plan.exerciseCount} exercises', '${plan.days.length} أيام تدريب · ${plan.exerciseCount} تمرينًا'),
             style: formaText(13, FontWeight.w500, AppColors.textMuted),
           ),
           for (final d in plan.days) ...[
@@ -168,7 +169,7 @@ class NutritionPlanCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  'kcal / day',
+                  'kcal / day'.tr,
                   style: formaText(14, FontWeight.w500, AppColors.textMuted),
                 ),
               ),
@@ -176,17 +177,17 @@ class NutritionPlanCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _MacroBar(
-            label: 'Protein',
+            label: 'Protein'.tr,
             grams: plan.proteinG,
             share: plan.proteinG * 4 / total,
           ),
           _MacroBar(
-            label: 'Carbs',
+            label: 'Carbs'.tr,
             grams: plan.carbsG,
             share: plan.carbsG * 4 / total,
           ),
           _MacroBar(
-            label: 'Fat',
+            label: 'Fat'.tr,
             grams: plan.fatG,
             share: plan.fatG * 9 / total,
           ),
@@ -201,7 +202,7 @@ class NutritionPlanCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '${(plan.waterMl / 1000).toStringAsFixed(1)} L water',
+                  l10n('${(plan.waterMl / 1000).toStringAsFixed(1)} L water', '${(plan.waterMl / 1000).toStringAsFixed(1)} لتر ماء'),
                   style: formaText(14, FontWeight.w600, AppColors.textPrimary),
                 ),
               ],
@@ -230,7 +231,7 @@ class NutritionPlanCard extends StatelessWidget {
                     if (m.kcal != null) ...[
                       const SizedBox(width: 10),
                       Text(
-                        '${m.kcal} kcal',
+                        l10n('${m.kcal} kcal', '${m.kcal} سعرة'),
                         style: formaText(
                           13,
                           FontWeight.w500,
@@ -285,7 +286,7 @@ class _MacroBar extends StatelessWidget {
               ),
             ),
             Text(
-              '${grams.round()} g',
+              l10n('${grams.round()} g', '${grams.round()} جم'),
               style: formaText(14, FontWeight.w800, AppColors.textPrimary),
             ),
           ],
@@ -309,9 +310,9 @@ class FoodAnalysisCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final low = analysis.isLowConfidence;
     final conf = switch (analysis.confidence) {
-      'high' => 'High confidence',
-      'low' => 'Low confidence',
-      _ => 'Medium confidence',
+      'high' => 'High confidence'.tr,
+      'low' => 'Low confidence'.tr,
+      _ => 'Medium confidence'.tr,
     };
     return FormaPanel(
       child: Column(
@@ -350,54 +351,54 @@ class FoodAnalysisCard extends StatelessWidget {
               ),
             ],
           ),
-          if (analysis.hasFood) ...[
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '${analysis.kcal}',
-                  style: formaText(34, FontWeight.w800, AppColors.primary),
-                ),
-                const SizedBox(width: 6),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    'kcal',
-                    style: formaText(14, FontWeight.w500, AppColors.textMuted),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _MacroTile(label: 'PROTEIN', grams: analysis.proteinG),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _MacroTile(label: 'CARBS', grams: analysis.carbsG),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _MacroTile(label: 'FAT', grams: analysis.fatG),
-                ),
-              ],
-            ),
-          ] else ...[
-            const SizedBox(height: 10),
-            Text(
-              'No nutrition values were estimated because no food was identified in this image.',
-              style: formaText(
-                13,
-                FontWeight.w600,
-                AppColors.textMuted,
-                h: 1.35,
-              ),
-            ),
-          ],
-          if (analysis.hasFood && low) ...[
+if (analysis.hasFood) ...[
+  const SizedBox(height: 10),
+  Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Text(
+        '${analysis.kcal}',
+        style: formaText(34, FontWeight.w800, AppColors.primary),
+      ),
+      const SizedBox(width: 6),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text(
+          'kcal'.tr,
+          style: formaText(14, FontWeight.w500, AppColors.textMuted),
+        ),
+      ),
+    ],
+  ),
+  const SizedBox(height: 12),
+  Row(
+    children: [
+      Expanded(
+        child: _MacroTile(label: 'PROTEIN', grams: analysis.proteinG),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _MacroTile(label: 'CARBS', grams: analysis.carbsG),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _MacroTile(label: 'FAT', grams: analysis.fatG),
+      ),
+    ],
+  ),
+] else ...[
+  const SizedBox(height: 10),
+  Text(
+    'No nutrition values were estimated because no food was identified in this image.'.tr,
+    style: formaText(
+      13,
+      FontWeight.w600,
+      AppColors.textMuted,
+      h: 1.35,
+    ),
+  ),
+],
+if (analysis.hasFood && low) ...[
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,7 +411,7 @@ class FoodAnalysisCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'This is a rough guess. Check the amounts before adding.',
+                    'This is a rough guess. Check the amounts before adding.'.tr,
                     style: formaText(
                       13,
                       FontWeight.w600,
@@ -466,7 +467,7 @@ class _MacroTile extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            '${grams.round()} g',
+            l10n('${grams.round()} g', '${grams.round()} جم'),
             style: formaText(18, FontWeight.w800, AppColors.textPrimary),
           ),
         ),

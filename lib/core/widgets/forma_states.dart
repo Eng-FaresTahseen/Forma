@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../../state/load_state.dart';
@@ -37,7 +38,7 @@ class FormaSubHeader extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                title,
+                title.tr,
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -111,13 +112,13 @@ class FormaEmptyState extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               Text(
-                title,
+                title.tr,
                 textAlign: TextAlign.center,
                 style: formaText(20, FontWeight.w800, AppColors.textPrimary),
               ),
               const SizedBox(height: 8),
               Text(
-                message,
+                message.tr,
                 textAlign: TextAlign.center,
                 style: formaText(
                   15,
@@ -128,12 +129,12 @@ class FormaEmptyState extends StatelessWidget {
               ),
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: 22),
-                FormaPrimaryButton(label: actionLabel!, onTap: onAction),
+                FormaPrimaryButton(label: actionLabel!.tr, onTap: onAction),
               ],
               if (secondaryLabel != null && onSecondary != null) ...[
                 const SizedBox(height: 10),
                 FormaSecondaryButton(
-                  label: secondaryLabel!,
+                  label: secondaryLabel!.tr,
                   onTap: onSecondary,
                 ),
               ],
@@ -158,9 +159,9 @@ class FormaErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FormaEmptyState(
     icon: Icons.cloud_off_rounded,
-    title: 'Could not load this',
+    title: 'Could not load this'.tr,
     message: message,
-    actionLabel: 'Try again',
+    actionLabel: 'Try again'.tr,
     onAction: onRetry,
   );
 }
@@ -195,7 +196,7 @@ class FormaPreviewBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Preview data. This feature is not connected to the server yet.',
+              'Preview data. This feature is not connected to the server yet.'.tr,
               style: formaText(13, FontWeight.w600, AppColors.warning),
             ),
           ),
@@ -220,7 +221,7 @@ class FormaStatusPill extends StatelessWidget {
       border: Border.all(color: color.withValues(alpha: 0.5)),
     ),
     child: Text(
-      label.toUpperCase(),
+      label.tr.toUpperCase(),
       style: formaText(11, FontWeight.w800, color, ls: 0.8),
     ),
   );
@@ -246,7 +247,7 @@ class FormaLockedTag extends StatelessWidget {
         const Icon(Icons.lock_rounded, size: 11, color: AppColors.primary),
         const SizedBox(width: 4),
         Text(
-          label.toUpperCase(),
+          label.tr.toUpperCase(),
           style: formaText(10, FontWeight.w800, AppColors.primary, ls: 0.8),
         ),
       ],
@@ -283,17 +284,17 @@ class FormaLoadStateView<T> extends StatelessWidget {
     if (state.unavailable) {
       return FormaEmptyState(
         icon: Icons.construction_rounded,
-        title: '$featureName is coming soon',
+        title: l10n('$featureName is coming soon', '${featureName.tr} قادم قريبًا'),
         message:
             'This part of Forma is not ready on the server yet. '
-            'Please check again after the next update.',
+            'Please check again after the next update.'.tr,
       );
     }
     final data = state.data;
     if (data == null) {
       if (state.hasError) {
         return FormaErrorState(
-          message: state.error ?? 'Something went wrong. Please try again.',
+          message: state.error ?? 'Something went wrong. Please try again.'.tr,
           onRetry: onRetry,
         );
       }
@@ -301,10 +302,10 @@ class FormaLoadStateView<T> extends StatelessWidget {
     }
     if (isEmpty != null && isEmpty!(data) && !state.hasError) {
       return emptyBuilder?.call() ??
-          const FormaEmptyState(
+          FormaEmptyState(
             icon: Icons.inbox_rounded,
-            title: 'Nothing here yet',
-            message: 'When there is something to show, it will appear here.',
+            title: 'Nothing here yet'.tr,
+            message: 'When there is something to show, it will appear here.'.tr,
           );
     }
     return Column(
@@ -360,7 +361,7 @@ class FormaMultilineField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          label.tr,
           style: formaText(13, FontWeight.w700, AppColors.textMuted, ls: 1.2),
         ),
         const SizedBox(height: 10),
@@ -389,7 +390,7 @@ class FormaMultilineField extends StatelessWidget {
               h: 1.35,
             ),
             decoration: InputDecoration(
-              hintText: hint,
+              hintText: hint.tr,
               hintStyle: formaText(16, FontWeight.w400, AppColors.textMuted),
               border: InputBorder.none,
               counterStyle: formaText(12, FontWeight.w400, AppColors.textMuted),
@@ -401,7 +402,7 @@ class FormaMultilineField extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 6),
             child: Text(
-              errorText!,
+              errorText!.tr,
               style: formaText(13, FontWeight.w600, AppColors.danger),
             ),
           ),

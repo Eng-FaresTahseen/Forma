@@ -1,3 +1,4 @@
+import '../core/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -104,7 +105,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                   Expanded(
                     child: Center(
                       child: Text(
-                        'Notifications',
+                        'Notifications'.tr,
                         style: formaText(
                           20,
                           FontWeight.w800,
@@ -119,7 +120,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
               const SizedBox(height: 20),
               Text(
                 'Reminders arrive as phone notifications, even when Forma is '
-                'closed. Changes are saved automatically.',
+                'closed. Changes are saved automatically.'.tr,
                 style: formaText(
                   14,
                   FontWeight.w400,
@@ -145,8 +146,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                     _SwitchRow(
                       icon: Icons.water_drop_rounded,
                       iconColor: AppColors.water,
-                      title: 'Hydration reminders',
-                      subtitle: 'A water reminder every 2 hours',
+                      title: 'Hydration reminders'.tr,
+                      subtitle: 'A water reminder every 2 hours'.tr,
                       value: s.hydrationEnabled,
                       onChanged: (v) =>
                           _toggle(s.copyWith(hydrationEnabled: v), v),
@@ -194,7 +195,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                       Text(
                         'You get a reminder every 2 hours inside this window. '
                         'While Forma is open, Home also shows a one-tap '
-                        '+250 ml if you fall behind.',
+                        '+250 ml if you fall behind.'.tr,
                         style: formaText(
                           13,
                           FontWeight.w400,
@@ -211,8 +212,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                 child: _SwitchRow(
                   icon: Icons.fitness_center,
                   iconColor: AppColors.primary,
-                  title: 'Workout reminder',
-                  subtitle: 'At 17:00 on training days. Skipped once you have trained.',
+                  title: 'Workout reminder'.tr,
+                  subtitle: 'At 17:00 on training days. Skipped once you have trained.'.tr,
                   value: s.workoutEnabled,
                   onChanged: (v) => _toggle(s.copyWith(workoutEnabled: v), v),
                 ),
@@ -251,7 +252,7 @@ class _PermissionPanel extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Phone notifications are on',
+                'Phone notifications are on'.tr,
                 style: formaText(15, FontWeight.w700, AppColors.textPrimary),
               ),
             ),
@@ -273,7 +274,7 @@ class _PermissionPanel extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Phone notifications are off',
+                  'Phone notifications are off'.tr,
                   style: formaText(15, FontWeight.w700, AppColors.textPrimary),
                 ),
               ),
@@ -283,7 +284,7 @@ class _PermissionPanel extends StatelessWidget {
           Text(
             'Allow notifications to get reminders when Forma is closed. '
             'If the prompt does not appear, turn them on for Forma in your '
-            'phone settings.',
+            'phone settings.'.tr,
             style: formaText(13, FontWeight.w400, AppColors.textMuted, h: 1.35),
           ),
           const SizedBox(height: 12),

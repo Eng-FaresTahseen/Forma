@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/photo_picker.dart';
 import '../core/utils/text_direction_utils.dart';
@@ -18,11 +20,9 @@ class CoachScreen extends StatefulWidget {
   final ValueChanged<int>? onNavTap;
   final int navIndex;
 
-  /// Opens More > AI key (shown when the daily limit is reached).
-
   /// Tapped image icon: returns true when the user has paid access
-  /// (Pro or Max); a Free user sees the subscription popup first. Null hides the
-  /// photo button.
+  /// (Pro or Max); a Free user sees the subscription popup first.
+  /// Null hides the photo button.
   final Future<bool> Function()? onRequirePro;
 
   /// True for Pro and Max. Free users see a lock on the photo button.
@@ -59,7 +59,7 @@ class _CoachScreenState extends State<CoachScreen> {
 
   int _shown = 0;
   MealPhoto? _photo;
-  bool _composerRtl = false;
+  bool _composerRtl = AppLocale.isArabic;
 
   /// (chip label, the request, response type): the AI answers with a card.
   static const _planPrompts = [
@@ -137,12 +137,12 @@ class _CoachScreenState extends State<CoachScreen> {
   String _resetText(AiUsage u) {
     final t = u.resetsAt;
 
-    if (t == null) return 'tomorrow';
+    if (t == null) return 'tomorrow'.tr;
 
     final hh = t.hour.toString().padLeft(2, '0');
     final mm = t.minute.toString().padLeft(2, '0');
 
-    return 'at $hh:$mm';
+    return l10n('at $hh:$mm', 'عند $hh:$mm');
   }
 
   void _send([String? preset, String? responseType]) {
@@ -150,21 +150,26 @@ class _CoachScreenState extends State<CoachScreen> {
     final photo = preset == null ? _photo : null;
 
     if (text.isEmpty && photo == null) return;
+
     final c = widget.controller;
+
     if (photo != null && c.photoBlocked) return;
+
     if (photo == null) {
       final locked = switch (responseType?.toUpperCase()) {
         'WORKOUT_PLAN' => c.workoutPlanBlocked,
         'NUTRITION_PLAN' => c.nutritionPlanBlocked,
         _ => c.chatBlocked,
       };
+
       if (locked) return;
     }
 
     _text.clear();
+
     setState(() {
       _photo = null;
-      _composerRtl = false;
+      _composerRtl = AppLocale.isArabic;
     });
 
     widget.controller.send(
@@ -179,6 +184,7 @@ class _CoachScreenState extends State<CoachScreen> {
   Future<void> _pickPhoto() async {
     final gate = widget.onRequirePro;
     final c = widget.controller;
+
     if (gate == null || c.waiting) return;
 
     if (!widget.hasPaidAccess && !await gate()) return;
@@ -186,27 +192,35 @@ class _CoachScreenState extends State<CoachScreen> {
 
     await c.refreshUsage();
     final photoUsage = await c.refreshPhotoUsage();
+
     if (!mounted) return;
 
     if (!c.canAnalyzeFoodImage) {
       final message = !c.canUseFoodImage
           ? 'Meal photo analysis is not enabled for your current plan.'
           : 'Your monthly AI allowance has been used up.';
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+
       return;
     }
+
     if (photoUsage?.exhausted == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("You have used today's meal photo analyses."),
+        SnackBar(
+          content: Text("You have used today's meal photo analyses.".tr),
         ),
       );
+
       return;
     }
 
     final photo = await pickMealPhoto(context);
+
     if (photo == null || !mounted) return;
+
     setState(() => _photo = photo);
   }
 
@@ -214,19 +228,19 @@ class _CoachScreenState extends State<CoachScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Clear this chat?'),
-        content: const Text(
+        title: Text('Clear this chat?'.tr),
+        content: Text(
           'The conversation will be removed from this phone. Your workouts '
-          'and meals are not affected.',
+          'and meals are not affected.'.tr,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Clear'),
+            child: Text('Clear'.tr),
           ),
         ],
       ),
@@ -267,7 +281,7 @@ class _CoachScreenState extends State<CoachScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Shafeq',
+                            'Shafeq'.tr,
                             style: formaText(
                               20,
                               FontWeight.w800,
@@ -277,10 +291,10 @@ class _CoachScreenState extends State<CoachScreen> {
                           Text(
                             switch (c.availability) {
                               CoachAvailability.unavailable =>
-                                'Not available right now',
+                                'Not available right now'.tr,
                               CoachAvailability.unknown =>
-                                "Can't check the coach right now",
-                              _ => 'Forma fitness coach',
+                                "Can't check the coach right now".tr,
+                              _ => 'Forma fitness coach'.tr,
                             },
                             style: formaText(
                               14,
@@ -297,12 +311,18 @@ class _CoachScreenState extends State<CoachScreen> {
                               onTap: widget.onOpenPlans,
                               child: Text(
                                 !c.canUseCoach
-                                    ? 'AI chat is not enabled for your plan'
+                                    ? 'AI chat is not enabled for your plan'.tr
                                     : c.monthlyChatBlocked
-                                    ? 'Monthly AI allowance reached'
-                                    : c.dailyChatBlocked
-                                    ? 'Daily AI limit reached. Resets ${_resetText(c.usage!)}'
-                                    : 'Daily AI allowance: ${c.usage!.percentLeft}% left',
+                                        ? 'Monthly AI allowance reached'.tr
+                                        : c.dailyChatBlocked
+                                            ? l10n(
+                                                'Daily AI limit reached. Resets ${_resetText(c.usage!)}',
+                                                'تم بلوغ حد الذكاء الاصطناعي اليومي. يتجدد ${_resetText(c.usage!)}',
+                                              )
+                                            : l10n(
+                                                'Daily AI allowance: ${c.usage!.percentLeft}% left',
+                                                'رصيد الذكاء الاصطناعي اليومي: متبقٍ ${c.usage!.percentLeft}%',
+                                              ),
                                 style: formaText(
                                   12,
                                   FontWeight.w500,
@@ -318,11 +338,11 @@ class _CoachScreenState extends State<CoachScreen> {
                               child: Text(
                                 c.photoBlocked
                                     ? (!c.canUseFoodImage
-                                          ? 'Meal photos are not enabled for your plan'
-                                          : c.monthlyChatBlocked
-                                          ? 'Monthly AI allowance reached'
-                                          : 'Meal photo limit reached today')
-                                    : 'Meal photos: ${c.photoUsage!.remaining} left today',
+                                        ? 'Meal photos are not enabled for your plan'.tr
+                                        : c.monthlyChatBlocked
+                                            ? 'Monthly AI allowance reached'.tr
+                                            : 'Meal photo limit reached today'.tr)
+                                    : 'Meal photos: ${c.photoUsage!.remaining} left today'.tr,
                                 style: formaText(
                                   12,
                                   FontWeight.w500,
@@ -338,7 +358,7 @@ class _CoachScreenState extends State<CoachScreen> {
                             GestureDetector(
                               onTap: widget.onOpenPlans,
                               child: Text(
-                                'Upgrade for a bigger allowance',
+                                'Upgrade for a bigger allowance'.tr,
                                 style: formaText(
                                   12,
                                   FontWeight.w800,
@@ -353,7 +373,7 @@ class _CoachScreenState extends State<CoachScreen> {
                         widget.onOpenFaq != null ||
                         widget.onOpenSupport != null)
                       PopupMenuButton<String>(
-                        tooltip: 'Plans, help and support',
+                        tooltip: 'Plans, help and support'.tr,
                         icon: const Icon(
                           Icons.help_outline_rounded,
                           color: AppColors.textMuted,
@@ -371,24 +391,24 @@ class _CoachScreenState extends State<CoachScreen> {
                         },
                         itemBuilder: (_) => [
                           if (widget.onOpenPlans != null)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'plans',
-                              child: Text('Plans and usage'),
+                              child: Text('Plans and usage'.tr),
                             ),
                           if (widget.onOpenFaq != null)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'faq',
-                              child: Text('Help & FAQ'),
+                              child: Text('Help & FAQ'.tr),
                             ),
                           if (widget.onOpenSupport != null)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'support',
-                              child: Text('Contact support'),
+                              child: Text('Contact support'.tr),
                             ),
                         ],
                       ),
                     IconButton(
-                      tooltip: 'Clear chat',
+                      tooltip: 'Clear chat'.tr,
                       onPressed: msgs.length > 1 && !c.waiting
                           ? _confirmClear
                           : null,
@@ -408,8 +428,8 @@ class _CoachScreenState extends State<CoachScreen> {
                   itemCount: msgs.length + (c.waiting ? 1 : 0),
                   itemBuilder: (context, i) {
                     if (i == msgs.length) {
-                      return const FormaChatBubble(
-                        text: 'Shafeq is typing...',
+                      return FormaChatBubble(
+                        text: 'Shafeq is typing...'.tr,
                         isUser: false,
                         maxWidth: 200,
                       );
@@ -420,7 +440,10 @@ class _CoachScreenState extends State<CoachScreen> {
 
                     final structured = m.structuredBlocks.isNotEmpty
                         ? m.structuredBlocks
-                        : (m.structured == null ? const [] : [m.structured!]);
+                        : (m.structured == null
+                            ? const []
+                            : [m.structured!]);
+
                     return FormaChatBubble(
                       cards: [
                         for (final reply in structured)
@@ -468,32 +491,34 @@ class _CoachScreenState extends State<CoachScreen> {
                     }
 
                     final pi = i - widget.shortcuts.length;
+
                     if (pi < _planPrompts.length) {
                       final p = _planPrompts[pi];
+
                       return ActionChip(
                         avatar: const Icon(
                           Icons.auto_awesome_rounded,
                           size: 16,
                           color: AppColors.primary,
                         ),
-                        label: Text(p.$1),
+                        label: Text(p.$1.tr),
                         onPressed:
                             c.waiting ||
-                                (p.$3 == 'WORKOUT_PLAN'
-                                    ? c.workoutPlanBlocked
-                                    : c.nutritionPlanBlocked)
-                            ? null
-                            : () => _send(p.$2, p.$3),
+                                    (p.$3 == 'WORKOUT_PLAN'
+                                        ? c.workoutPlanBlocked
+                                        : c.nutritionPlanBlocked)
+                                ? null
+                                : () => _send(p.$2.tr, p.$3),
                       );
                     }
 
                     final q = _quickPrompts[pi - _planPrompts.length];
 
                     return ActionChip(
-                      label: Text(q.$1),
+                      label: Text(q.$1.tr),
                       onPressed: c.waiting || c.chatBlocked
                           ? null
-                          : () => _send(q.$2),
+                          : () => _send(q.$2.tr),
                     );
                   },
                 ),
@@ -561,8 +586,8 @@ class _CoachScreenState extends State<CoachScreen> {
                       if (widget.onRequirePro != null)
                         IconButton(
                           tooltip: widget.hasPaidAccess
-                              ? 'Add a photo of your meal'
-                              : 'Meal photos are a Pro feature',
+                              ? 'Add a photo of your meal'.tr
+                              : 'Meal photos are a Pro feature'.tr,
                           onPressed: c.waiting ? null : _pickPhoto,
                           icon: Stack(
                             clipBehavior: Clip.none,
@@ -596,7 +621,10 @@ class _CoachScreenState extends State<CoachScreen> {
                               ? TextAlign.right
                               : TextAlign.left,
                           onChanged: (value) {
-                            final rtl = containsArabic(value);
+                            final rtl = value.trim().isEmpty
+                                ? AppLocale.isArabic
+                                : containsArabic(value);
+
                             if (rtl != _composerRtl) {
                               setState(() => _composerRtl = rtl);
                             }
@@ -611,8 +639,8 @@ class _CoachScreenState extends State<CoachScreen> {
                           onSubmitted: (_) => _send(),
                           decoration: InputDecoration(
                             hintText: _photo != null
-                                ? 'Add a note (optional)...'
-                                : 'Ask Shafeq...',
+                                ? 'Add a note (optional)...'.tr
+                                : 'Ask Shafeq...'.tr,
                             hintStyle: formaText(
                               16,
                               FontWeight.w400,
@@ -628,8 +656,7 @@ class _CoachScreenState extends State<CoachScreen> {
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap:
-                              c.waiting ||
+                          onTap: c.waiting ||
                                   (_photo != null
                                       ? c.photoBlocked
                                       : c.chatBlocked)
@@ -654,8 +681,12 @@ class _CoachScreenState extends State<CoachScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  'AI tips are general guidance, not medical advice.',
-                  style: formaText(12, FontWeight.w400, AppColors.textMuted),
+                  'AI tips are general guidance, not medical advice.'.tr,
+                  style: formaText(
+                    12,
+                    FontWeight.w400,
+                    AppColors.textMuted,
+                  ),
                 ),
               ),
             ],

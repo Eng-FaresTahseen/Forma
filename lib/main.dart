@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'core/l10n/app_locale.dart';
 
 import 'core/network/api_config.dart';
 import 'core/theme/app_theme.dart';
@@ -40,14 +43,29 @@ class _FormaAppState extends State<FormaApp> {
   void initState() {
     super.initState();
     BackgroundMotion.init(_services.database);
+    AppLocale.init(_services.database);
+    AppLocale.current.addListener(_onLocaleChanged);
     _services.session.addListener(_onSessionChanged);
     _services.session.boot();
   }
 
   @override
   void dispose() {
+    AppLocale.current.removeListener(_onLocaleChanged);
     _services.session.removeListener(_onSessionChanged);
     super.dispose();
+  }
+
+  /// `tr` does not depend on a BuildContext, so mark every widget (const ones
+  /// too) for rebuild. Screens keep their state and navigation position.
+  void _onLocaleChanged() {
+    void rebuild(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(rebuild);
+    }
+
+    setState(() {});
+    (context as Element).visitChildren(rebuild);
   }
 
   /// When the session changes (login, logout, expired refresh token) the gate
@@ -68,6 +86,13 @@ class _FormaAppState extends State<FormaApp> {
       title: 'Forma',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
+      locale: AppLocale.current.value,
+      supportedLocales: AppLocale.supported,
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       navigatorKey: _navKey,
       home: _SessionGate(services: _services),
     );

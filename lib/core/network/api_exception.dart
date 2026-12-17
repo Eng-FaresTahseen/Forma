@@ -1,3 +1,4 @@
+import '../l10n/app_locale.dart';
 import 'package:dio/dio.dart';
 
 /// Every failed request becomes one of these, so screens only ever show
@@ -43,8 +44,8 @@ class ApiException implements Exception {
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.connectionError:
-        return const ApiException(
-          'Cannot reach the server. Check your connection and try again.',
+        return ApiException(
+          'Cannot reach the server. Check your connection and try again.'.tr,
           isNetwork: true,
         );
       default:
@@ -87,15 +88,15 @@ class ApiException implements Exception {
 /// The friendly sentence for an HTTP status when the server gave none (or gave
 /// something that is not meant for people).
 String fallbackMessageFor(int? code) => switch (code) {
-  400 || 422 => 'Please check the information and try again.',
-  401 => 'Please log in again.',
-  402 => 'This feature needs the paid plan.',
-  403 => 'You are not allowed to do that.',
-  404 => 'We could not find that.',
-  409 => 'That already exists.',
-  429 => 'Too many attempts. Please wait a moment.',
-  != null && >= 500 => 'The server had a problem. Please try again.',
-  _ => 'Something went wrong. Please try again.',
+  400 || 422 => 'Please check the information and try again.'.tr,
+  401 => 'Please log in again.'.tr,
+  402 => 'This feature needs the paid plan.'.tr,
+  403 => 'You are not allowed to do that.'.tr,
+  404 => 'We could not find that.'.tr,
+  409 => 'That already exists.'.tr,
+  429 => 'Too many attempts. Please wait a moment.'.tr,
+  != null && >= 500 => 'The server had a problem. Please try again.'.tr,
+  _ => 'Something went wrong. Please try again.'.tr,
 };
 
 final _technical = <RegExp>[
@@ -141,22 +142,26 @@ String friendlyError(
 }) {
   if (error is ApiException) {
     if (error.isUnauthorized) {
-      return 'Your session has expired. Please log in again.';
+      return 'Your session has expired. Please log in again.'.tr;
     }
-    return error.message;
+    if (error is FeatureUnavailableException) {
+      return l10n(error.message, 'ميزة ${error.feature.tr} غير متاحة بعد.');
+    }
+    return error.message.tr;
   }
   assert(() {
     // ignore: avoid_print
     print('[friendlyError] ${error.runtimeType}');
     return true;
   }());
-  return fallback;
+  return fallback.tr;
 }
 
 /// The feature has no server endpoint yet (see `FeatureFlags`). Screens show a
 /// calm "not available yet" state for it instead of an error with Retry.
 class FeatureUnavailableException extends ApiException {
-  const FeatureUnavailableException(String feature)
+  final String feature;
+  const FeatureUnavailableException(this.feature)
     : super('$feature is not available yet.', statusCode: 501);
 }
 
@@ -169,7 +174,7 @@ extension OnlineOnly<T> on Future<T> {
     } on ApiException catch (e) {
       if (!e.isNetwork) rethrow;
       throw ApiException(
-        '$feature needs an internet connection. Connect and try again.',
+        l10n('$feature needs an internet connection. Connect and try again.', '${feature.tr} تتطلب اتصالًا بالإنترنت. اتصل وحاول مرة أخرى.'),
         isNetwork: true,
       );
     }

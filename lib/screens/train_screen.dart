@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/plan_insights.dart';
 import '../core/widgets/forma_ui.dart';
@@ -66,7 +67,7 @@ class TrainScreen extends StatelessWidget {
                 const FormaPageTitle('Workouts'),
                 const SizedBox(height: 16),
                 FormaRetryBanner(
-                  message: controller.error ?? 'Could not load your plan.',
+                  message: controller.error ?? 'Could not load your plan.'.tr,
                   onRetry: controller.load,
                 ),
               ],
@@ -112,7 +113,7 @@ class TrainScreen extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'Edit plan',
+                              'Edit plan'.tr,
                               style: formaText(
                                 15,
                                 FontWeight.w800,
@@ -171,7 +172,7 @@ class TrainScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      FormaSectionLabel('Today · ${kDayShort[today - 1]}'),
+                      FormaSectionLabel('${'Today'.tr} · ${kDayShort[today - 1].tr}'),
                       const SizedBox(height: 8),
                       Text(
                         plan.dayTitle(today),
@@ -183,9 +184,10 @@ class TrainScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${plan.exercisesOn(today).length} exercises · '
-                        '${plan.setsOn(today)} sets · '
-                        '~${plan.minutesOn(today)} min',
+                        l10n(
+                          '${plan.exercisesOn(today).length} exercises · ${plan.setsOn(today)} sets · ~${plan.minutesOn(today)} min',
+                          'التمارين: ${plan.exercisesOn(today).length} · المجموعات: ${plan.setsOn(today)} · ~${plan.minutesOn(today)} دقيقة',
+                        ),
                         style: formaText(
                           16,
                           FontWeight.w400,
@@ -204,8 +206,8 @@ class TrainScreen extends StatelessWidget {
                       const SizedBox(height: 18),
                       FormaPrimaryButton(
                         label: completedDays.contains(today)
-                            ? 'Train again'
-                            : 'Open workout',
+                            ? 'Train again'.tr
+                            : 'Open workout'.tr,
                         onTap: onOpenWorkout,
                       ),
                     ],
@@ -231,7 +233,7 @@ class TrainScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'My plan',
+                      'My plan'.tr,
                       style: formaText(
                         22,
                         FontWeight.w800,
@@ -240,7 +242,10 @@ class TrainScreen extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${plan.trainingDays.length} days · ${plan.totalSets} sets',
+                    l10n(
+                      '${plan.trainingDays.length} days · ${plan.totalSets} sets',
+                      'الأيام: ${plan.trainingDays.length} · المجموعات: ${plan.totalSets}',
+                    ),
                     style: formaText(16, FontWeight.w400, AppColors.textMuted),
                   ),
                 ],
@@ -249,7 +254,7 @@ class TrainScreen extends StatelessWidget {
               if (plan.trainingDays.isEmpty)
                 FormaPanel(
                   child: Text(
-                    'No exercises yet. Tap Edit plan to start.',
+                    'No exercises yet. Tap Edit plan to start.'.tr,
                     style: formaText(16, FontWeight.w400, AppColors.textMuted),
                   ),
                 ),
@@ -258,7 +263,10 @@ class TrainScreen extends StatelessWidget {
                   day: d,
                   title: plan.dayTitle(d),
                   subtitle: plan.daySubtitle(d),
-                  detail: '${plan.setsOn(d)} sets · ~${plan.minutesOn(d)} min',
+                  detail: l10n(
+                    '${plan.setsOn(d)} sets · ~${plan.minutesOn(d)} min',
+                    '${plan.setsOn(d)} مجموعة\n~${plan.minutesOn(d)} دقيقة',
+                  ),
                   done: completedDays.contains(d),
                   onTap: () => onEditPlan?.call(d, false),
                 ),
@@ -295,18 +303,20 @@ class _RestCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FormaSectionLabel('Today · ${kDayShort[today - 1]}'),
+          FormaSectionLabel('${'Today'.tr} · ${kDayShort[today - 1].tr}'),
           const SizedBox(height: 8),
           Text(
-            'Rest day',
+            'Rest day'.tr,
             style: formaText(30, FontWeight.w800, AppColors.textPrimary),
           ),
           const SizedBox(height: 4),
           Text(
             next == null
-                ? 'Nothing is planned yet.'
-                : 'Next: ${plan.dayTitle(next)} on ${kDayFull[next - 1]}. '
-                      'Recovery is when muscles grow.',
+                ? 'Nothing is planned yet.'.tr
+                : l10n(
+                    'Next: ${plan.dayTitle(next)} on ${kDayFull[next - 1].tr}. Recovery is when muscles grow.',
+                    'التالي: ${plan.dayTitle(next).tr} يوم ${kDayFull[next - 1].tr}. العضلات تنمو أثناء الراحة.',
+                  ),
             style: formaText(16, FontWeight.w400, AppColors.textMuted, h: 1.35),
           ),
         ],
@@ -336,7 +346,7 @@ class _PlanCheck extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'Plan check',
+                'Plan check'.tr,
                 style: formaText(19, FontWeight.w800, AppColors.primary),
               ),
             ],
@@ -347,9 +357,9 @@ class _PlanCheck extends StatelessWidget {
             InsightRow(insight: insights[i].insight),
             if (insights[i].suggested != null && insights[i].day != null)
               Padding(
-                padding: const EdgeInsets.only(left: 52, top: 10),
+                padding: const EdgeInsetsDirectional.only(start: 52, top: 10),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Material(
                     color: AppColors.primaryGlow,
                     shape: const StadiumBorder(),
@@ -372,8 +382,10 @@ class _PlanCheck extends StatelessWidget {
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                'Add ${insights[i].suggested!.name} to '
-                                '${kDayShort[insights[i].day! - 1]}',
+                                l10n(
+                                  'Add ${insights[i].suggested!.name} to ${kDayShort[insights[i].day! - 1].tr}',
+                                  'أضف ${insights[i].suggested!.name} إلى ${kDayShort[insights[i].day! - 1].tr}',
+                                ),
                                 overflow: TextOverflow.ellipsis,
                                 style: formaText(
                                   14,
@@ -548,7 +560,7 @@ class _PlanTile extends StatelessWidget {
                         size: 26,
                       )
                     : Text(
-                        kDayShort[day - 1],
+                        kDayShort[day - 1].tr,
                         style: formaText(
                           15,
                           FontWeight.w800,
@@ -563,6 +575,8 @@ class _PlanTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: formaText(
                         20,
                         FontWeight.w800,
@@ -586,7 +600,7 @@ class _PlanTile extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 detail,
-                textAlign: TextAlign.right,
+                textAlign: TextAlign.end,
                 style: formaText(14, FontWeight.w500, AppColors.textMuted),
               ),
             ],

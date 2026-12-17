@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/network/api_exception.dart';
 import '../models/coach_models.dart';
 import '../models/nutrition_models.dart';
@@ -80,18 +81,18 @@ class NutritionScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Reset today?'),
-        content: const Text(
-          'Protein, carbs and fat for today go back to zero. Water is kept.',
+        title: Text('Reset today?'.tr),
+        content: Text(
+          'Protein, carbs and fat for today go back to zero. Water is kept.'.tr,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Reset'),
+            child: Text('Reset'.tr),
           ),
         ],
       ),
@@ -119,9 +120,9 @@ class NutritionScreen extends StatelessWidget {
     final goal = day.goal;
     final progress = goal.calories == 0 ? 0.0 : day.eatenKcal / goal.calories;
     final macros = [
-      MacroEntry('Protein', day.protein, goal.proteinG),
-      MacroEntry('Carbs', day.carbs, goal.carbsG),
-      MacroEntry('Fat', day.fat, goal.fatG),
+      MacroEntry('Protein'.tr, day.protein, goal.proteinG),
+      MacroEntry('Carbs'.tr, day.carbs, goal.carbsG),
+      MacroEntry('Fat'.tr, day.fat, goal.fatG),
     ];
     final loading =
         controller.status == LoadStatus.loading &&
@@ -143,7 +144,7 @@ class NutritionScreen extends StatelessWidget {
             Expanded(
               child: Center(
                 child: Text(
-                  'Nutrition',
+                  'Nutrition'.tr,
                   style: formaText(20, FontWeight.w800, AppColors.textPrimary),
                 ),
               ),
@@ -151,8 +152,8 @@ class NutritionScreen extends StatelessWidget {
             SizedBox(
               width: 48,
               child: Text(
-                'Today',
-                textAlign: TextAlign.right,
+                'Today'.tr,
+                textAlign: TextAlign.end,
                 style: formaText(14, FontWeight.w500, AppColors.textMuted),
               ),
             ),
@@ -166,7 +167,7 @@ class NutritionScreen extends StatelessWidget {
           )
         else if (controller.status == LoadStatus.error)
           FormaRetryBanner(
-            message: controller.error ?? 'Could not load nutrition.',
+            message: controller.error ?? 'Could not load nutrition.'.tr,
             onRetry: controller.load,
           )
         else ...[
@@ -200,7 +201,7 @@ class NutritionScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'left',
+                              'left'.tr,
                               style: formaText(
                                 14,
                                 FontWeight.w500,
@@ -237,7 +238,7 @@ class NutritionScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Eaten today',
+                        'Eaten today'.tr,
                         style: formaText(
                           20,
                           FontWeight.w800,
@@ -246,7 +247,7 @@ class NutritionScreen extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${day.eatenKcal} kcal',
+                      '${day.eatenKcal} ${'kcal'.tr}',
                       style: formaText(
                         18,
                         FontWeight.w800,
@@ -258,8 +259,11 @@ class NutritionScreen extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   day.hasFood
-                      ? '${day.protein.round()} g protein · ${day.carbs.round()} g carbs · ${day.fat.round()} g fat'
-                      : 'Nothing logged yet',
+                      ? l10n(
+                          '${day.protein.round()} g protein · ${day.carbs.round()} g carbs · ${day.fat.round()} g fat',
+                          'بروتين ${day.protein.round()} جم · كربوهيدرات ${day.carbs.round()} جم · دهون ${day.fat.round()} جم',
+                        )
+                      : 'Nothing logged yet'.tr,
                   style: formaText(14, FontWeight.w400, AppColors.textMuted),
                 ),
                 const SizedBox(height: 14),
@@ -299,7 +303,7 @@ class NutritionScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Water',
+                        'Water'.tr,
                         style: formaText(
                           20,
                           FontWeight.w800,
@@ -308,7 +312,7 @@ class NutritionScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${_fmt(day.waterL)} of ${_fmt(goal.waterL)} L',
+                        l10n('${_fmt(day.waterL)} of ${_fmt(goal.waterL)} L', '${_fmt(day.waterL)} من ${_fmt(goal.waterL)} لتر'),
                         style: formaText(
                           14,
                           FontWeight.w400,
@@ -331,7 +335,7 @@ class NutritionScreen extends StatelessWidget {
                         vertical: 14,
                       ),
                       child: Text(
-                        'Add glass',
+                        'Add glass'.tr,
                         style: formaText(
                           15,
                           FontWeight.w800,
@@ -359,7 +363,7 @@ class NutritionScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'SHAFEQ',
+                            'SHAFEQ'.tr,
                             style: formaText(
                               12,
                               FontWeight.w700,
@@ -369,7 +373,7 @@ class NutritionScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Suggest a high-protein dinner',
+                            'Suggest a high-protein dinner'.tr,
                             style: formaText(
                               17,
                               FontWeight.w800,
@@ -407,12 +411,12 @@ class _MacroRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          macro.label,
+          macro.label.tr,
           style: formaText(14, FontWeight.w500, AppColors.textMuted),
         ),
         const SizedBox(height: 2),
         Text(
-          '$cur / $tgt g',
+          '$cur / $tgt ${'g'.tr}',
           style: formaText(18, FontWeight.w800, AppColors.textPrimary),
         ),
         const SizedBox(height: 6),
