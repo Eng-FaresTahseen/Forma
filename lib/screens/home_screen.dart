@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../core/utils/greeting.dart';
 import '../core/utils/reminders.dart';
 import '../core/widgets/forma_ui.dart';
 import '../core/widgets/shafeq_avatar.dart';
@@ -111,7 +113,46 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  Timer? _greetingTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleGreetingRefresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _greetingTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the background: the period (or day) may have changed.
+    if (state == AppLifecycleState.resumed) {
+      _scheduleGreetingRefresh();
+      if (mounted) setState(() {});
+    }
+  }
+
+  /// Rebuilds when the next period starts, so the greeting changes while the
+  /// page stays open. Re-armed from the real clock each time.
+  void _scheduleGreetingRefresh() {
+    _greetingTimer?.cancel();
+    final now = DateTime.now();
+    final wait = Greeting.nextBoundary(now).difference(now) +
+        const Duration(seconds: 1);
+    _greetingTimer = Timer(wait, () {
+      if (!mounted) return;
+      setState(() {});
+      _scheduleGreetingRefresh();
+    });
+  }
+
   int get _eaten => widget.eaten;
   double get _protein => widget.protein;
   double get _carbs => widget.carbs;
@@ -119,12 +160,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int get _remaining => math.max(0, widget.calorieGoal - _eaten);
 
-  String get _greeting {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Good morning';
-    if (h < 18) return 'Good afternoon';
-    return 'Good evening';
-  }
+  String get _greeting =>
+      Greeting.forTime(DateTime.now(), widget.user.firstName);
 
   String _n(int v) {
     final s = v.toString();
@@ -233,7 +270,7 @@ class _HomeScreenState extends State<HomeScreen> {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              '$_greeting, ${widget.user.firstName}!',
+              _greeting,
               style: formaText(
                 42,
                 FontWeight.w800,
