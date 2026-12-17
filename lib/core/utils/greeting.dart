@@ -92,9 +92,11 @@ class Greeting {
     final anchor = (period == DayPeriod.night && local.hour < morningStart)
         ? DateTime(local.year, local.month, local.day - 1)
         : DateTime(local.year, local.month, local.day);
-    final dayNumber = DateTime.utc(anchor.year, anchor.month, anchor.day)
-        .difference(DateTime.utc(2020))
-        .inDays;
+    final dayNumber = DateTime.utc(
+      anchor.year,
+      anchor.month,
+      anchor.day,
+    ).difference(DateTime.utc(2020)).inDays;
     // Offset per period so consecutive periods do not share an index; walking
     // forward one day moves to the next phrase, so days differ.
     return (dayNumber + period.index * 2) % length;

@@ -141,7 +141,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                     TextSpan(text: 'Build your\n'),
                                     TextSpan(
                                       text: 'strongest self.',
-                                      style: TextStyle(color: AppColors.primary),
+                                      style: TextStyle(
+                                        color: AppColors.primary,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -245,7 +247,9 @@ class _Wordmark extends StatelessWidget {
         decoration: const BoxDecoration(
           color: AppColors.primary,
           shape: BoxShape.circle,
-          boxShadow: [BoxShadow(color: AppColors.primaryGlowStrong, blurRadius: 10)],
+          boxShadow: [
+            BoxShadow(color: AppColors.primaryGlowStrong, blurRadius: 10),
+          ],
         ),
       ),
       const SizedBox(width: 10),
@@ -370,7 +374,11 @@ class _Badge extends StatelessWidget {
       borderRadius: BorderRadius.circular(30),
       border: Border.all(color: AppColors.border),
       boxShadow: const [
-        BoxShadow(color: AppColors.shadow, blurRadius: 18, offset: Offset(0, 8)),
+        BoxShadow(
+          color: AppColors.shadow,
+          blurRadius: 18,
+          offset: Offset(0, 8),
+        ),
       ],
     ),
     child: Row(
@@ -450,7 +458,8 @@ class _LiquidPainter extends CustomPainter {
         () {
           final u = k / steps;
           final taper = math.sin(math.pi * u);
-          final y = base +
+          final y =
+              base +
               taper *
                   (amp * math.sin(u * 2 * math.pi * 1.2 + phase * dir + i) +
                       amp *

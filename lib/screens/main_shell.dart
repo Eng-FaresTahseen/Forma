@@ -434,11 +434,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     );
   }
 
-  // ── Premium ─────────────────────────────────────────────────────────
+  // ── Pro ─────────────────────────────────────────────────────────────
   /// True when the user is on a paid plan. A Free user sees the existing
   /// upgrade/request flow; true is returned only after paid access is active.
   /// Used by the image icon in Add food and in Shafeq's chat.
-  Future<bool> _requirePremium() async {
+  Future<bool> _requirePro() async {
     final allowed = await showPremiumSheet(
       context,
       _subscription,
@@ -453,7 +453,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   Future<void> _handlePhotoPremiumRequired() async {
     await _subscription.refresh();
-    await _requirePremium();
+    await _requirePro();
   }
 
   Future<bool> _refreshFoodImageAccess() async {
@@ -472,8 +472,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     return estimate;
   }
 
-  /// Premium -> Free. Asks first; the server is the source of truth.
-  Future<void> _cancelPremium() async {
+  /// Pro -> Free. Asks first; the server is the source of truth.
+  Future<void> _cancelPro() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -485,7 +485,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Keep Premium'),
+            child: const Text('Keep Pro'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
@@ -548,10 +548,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           coach: _coach,
           proRequests: _proRequests,
           onBack: () => Navigator.of(ctx).pop(),
-          onUpgrade: () => _requirePremium(),
+          onUpgrade: () => _requirePro(),
           // "Switch back to Free" needs a self-service endpoint the API does
           // not have: only offered when the server says it can.
-          onCancel: _subscription.info.canSubscribe ? _cancelPremium : null,
+          onCancel: _subscription.info.canSubscribe ? _cancelPro : null,
           onOpenCoach: () => _backToTab(FormaBottomNav.coachIndex),
           onOpenFaq: _openFaq,
           onOpenSupport: _openSupport,
@@ -650,7 +650,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             streakDays: _plan.stats.streakDays,
             workouts: _plan.stats.totalWorkouts,
             subscription: _subscription.info,
-            onUpgrade: () => _requirePremium(),
+            onUpgrade: () => _requirePro(),
             onBack: () => Navigator.of(ctx).pop(),
           ),
         ),
@@ -664,8 +664,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (ctx) => NutritionScreen(
           controller: _nutrition,
-          onRequirePremium: _requirePremium,
-          isPremium: _subscription.isPremium,
+          onRequirePro: _requirePro,
+          hasPaidAccess: _subscription.info.isPaid,
           foodImageEnabled: _coach.canAnalyzeFoodImage,
           photoUsage: _coach.photoUsage,
           onEstimateMealPhoto: _estimateMealPhoto,
@@ -730,10 +730,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             onSaveTarget: _saveTargetWeight,
             onRecalculate: _recalculatePlan,
             subscription: _subscription.info,
-            onUpgrade: () => _requirePremium(),
-            onCancelPremium: _subscription.info.canSubscribe
-                ? _cancelPremium
-                : null,
+            onUpgrade: () => _requirePro(),
+            onCancelPro: _subscription.info.canSubscribe ? _cancelPro : null,
             onBack: () => Navigator.of(ctx).pop(),
           ),
         ),
@@ -942,8 +940,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onAddFood: _nutrition.addFood,
         onEstimateMeal: _nutrition.estimateMeal,
         onEstimateMealPhoto: _estimateMealPhoto,
-        onRequirePremium: _requirePremium,
-        isPremium: _subscription.isPremium,
+        onRequirePro: _requirePro,
+        hasPaidAccess: _subscription.info.isPaid,
         foodImageEnabled: _coach.canAnalyzeFoodImage,
         photoUsage: _coach.photoUsage,
         onRefreshPhotoUsage: _coach.refreshPhotoUsage,
@@ -968,8 +966,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ),
       CoachScreen(
         controller: _coach,
-        onRequirePremium: _requirePremium,
-        isPremium: _subscription.isPremium,
+        onRequirePro: _requirePro,
+        hasPaidAccess: _subscription.info.isPaid,
         shortcuts: _coachShortcuts(),
         onOpenPlans: _openPlans,
         onOpenFaq: _openFaq,
@@ -1022,7 +1020,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       index: _index,
       children: [
         for (final (i, t) in tabs.indexed)
-          TickerMode(enabled: i == _index, child: ScaffoldMessenger(child: t)),
+          TickerMode(
+            enabled: i == _index,
+            child: ScaffoldMessenger(child: t),
+          ),
       ],
     );
   }

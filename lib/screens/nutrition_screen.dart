@@ -26,10 +26,10 @@ class NutritionScreen extends StatelessWidget {
   final VoidCallback? onBack;
   final VoidCallback? onSuggestDinner;
 
-  /// Premium meal photos: run when the image icon in Add food is tapped
+  /// Pro meal photos: run when the image icon in Add food is tapped
   /// (shows the subscription popup to Free users).
-  final Future<bool> Function()? onRequirePremium;
-  final bool isPremium;
+  final Future<bool> Function()? onRequirePro;
+  final bool hasPaidAccess;
   final bool foodImageEnabled;
   final FoodAnalysisUsage? photoUsage;
   final Future<MealEstimate> Function(Uint8List image, String description)?
@@ -46,8 +46,8 @@ class NutritionScreen extends StatelessWidget {
     required this.controller,
     this.onBack,
     this.onSuggestDinner,
-    this.onRequirePremium,
-    this.isPremium = false,
+    this.onRequirePro,
+    this.hasPaidAccess = false,
     this.foodImageEnabled = true,
     this.photoUsage,
     this.onEstimateMealPhoto,
@@ -271,8 +271,8 @@ class NutritionScreen extends StatelessWidget {
                     onEstimate: controller.estimateMeal,
                     onEstimatePhoto:
                         onEstimateMealPhoto ?? controller.estimateMealPhoto,
-                    onRequirePremium: onRequirePremium,
-                    isPremium: isPremium,
+                    onRequirePro: onRequirePro,
+                    hasPaidAccess: hasPaidAccess,
                     foodImageEnabled: foodImageEnabled,
                     photoUsage: photoUsage,
                     onRefreshPhotoUsage: onRefreshPhotoUsage,

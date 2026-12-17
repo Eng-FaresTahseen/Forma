@@ -483,65 +483,69 @@ class _FormaTextFieldState extends State<FormaTextField> {
           skipTraversal: true,
           onFocusChange: (focused) => setState(() => _focused = focused),
           child: AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 160),
-          height: 56,
-          padding: const EdgeInsets.only(left: 20, right: 8),
-          decoration: BoxDecoration(
-            gradient: AppTheme.panelGradient,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: hasError
-                  ? AppColors.danger
-                  : _focused
-                  ? AppColors.primary
-                  : AppColors.border,
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: widget.controller,
-                  enabled: widget.enabled,
-                  keyboardType: widget.keyboardType,
-                  obscureText: _hidden,
-                  textInputAction: widget.textInputAction,
-                  onChanged: widget.onChanged,
-                  onSubmitted: widget.onSubmitted,
-                  autofillHints: widget.autofillHints,
-                  textCapitalization: widget.textCapitalization,
-                  inputFormatters: widget.inputFormatters,
-                  enableSuggestions: !widget.obscureText,
-                  autocorrect: !widget.obscureText,
-                  style: formaText(17, FontWeight.w500, AppColors.textPrimary),
-                  decoration: InputDecoration(
-                    hintText: widget.hint,
-                    hintStyle: formaText(
-                      17,
-                      FontWeight.w400,
-                      AppColors.textMuted,
-                    ),
-                    border: InputBorder.none,
-                    isDense: true,
-                  ),
-                ),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 160),
+            height: 56,
+            padding: const EdgeInsets.only(left: 20, right: 8),
+            decoration: BoxDecoration(
+              gradient: AppTheme.panelGradient,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: hasError
+                    ? AppColors.danger
+                    : _focused
+                    ? AppColors.primary
+                    : AppColors.border,
               ),
-              if (widget.obscureText)
-                IconButton(
-                  onPressed: () => setState(() => _hidden = !_hidden),
-                  icon: Icon(
-                    _hidden
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    color: AppColors.textMuted,
-                    size: 22,
+            ),
+            alignment: Alignment.center,
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: widget.controller,
+                    enabled: widget.enabled,
+                    keyboardType: widget.keyboardType,
+                    obscureText: _hidden,
+                    textInputAction: widget.textInputAction,
+                    onChanged: widget.onChanged,
+                    onSubmitted: widget.onSubmitted,
+                    autofillHints: widget.autofillHints,
+                    textCapitalization: widget.textCapitalization,
+                    inputFormatters: widget.inputFormatters,
+                    enableSuggestions: !widget.obscureText,
+                    autocorrect: !widget.obscureText,
+                    style: formaText(
+                      17,
+                      FontWeight.w500,
+                      AppColors.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: widget.hint,
+                      hintStyle: formaText(
+                        17,
+                        FontWeight.w400,
+                        AppColors.textMuted,
+                      ),
+                      border: InputBorder.none,
+                      isDense: true,
+                    ),
                   ),
                 ),
-            ],
-          ),
+                if (widget.obscureText)
+                  IconButton(
+                    onPressed: () => setState(() => _hidden = !_hidden),
+                    icon: Icon(
+                      _hidden
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      color: AppColors.textMuted,
+                      size: 22,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
         if (hasError) ...[

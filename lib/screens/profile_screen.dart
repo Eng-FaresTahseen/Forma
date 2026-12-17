@@ -19,10 +19,10 @@ class ProfileScreen extends StatefulWidget {
   final int workouts;
   final VoidCallback? onBack;
 
-  /// The user's plan (Free / Premium), shown under the name and in Account.
+  /// The user's plan (Free / Pro / Max), shown under the name and in Account.
   final SubscriptionInfo subscription;
 
-  /// "Upgrade" on the Free plan (opens the Premium popup).
+  /// "Upgrade" on the Free plan (opens the Pro access sheet).
   final VoidCallback? onUpgrade;
 
   const ProfileScreen({
@@ -119,7 +119,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ],
                       const SizedBox(height: 8),
-                      PlanBadge(premium: widget.subscription.premium),
+                      PlanBadge(planCode: widget.subscription.planCode),
                     ],
                   ),
                 ),
@@ -161,18 +161,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Expanded(
                       child: _InfoRow(
                         label: 'Plan',
-                        value: widget.subscription.premium
-                            ? (widget.subscription.canSubscribe
-                                  ? 'Premium · ${widget.subscription.monthlyLabel}'
-                                  : 'Premium')
-                            : 'Free',
-                        valueColor: widget.subscription.premium
+                        value: widget.subscription.isPro
+                            ? '${widget.subscription.planName} · ${widget.subscription.monthlyLabel}'
+                            : widget.subscription.planName,
+                        valueColor: widget.subscription.isPaid
                             ? AppColors.primary
                             : AppColors.textPrimary,
                       ),
                     ),
-                    if (!widget.subscription.premium &&
-                        widget.onUpgrade != null)
+                    if (widget.subscription.isFree && widget.onUpgrade != null)
                       TextButton(
                         onPressed: widget.onUpgrade,
                         child: Text(

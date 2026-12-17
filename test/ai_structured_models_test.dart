@@ -107,7 +107,7 @@ void main() {
   });
 
   group('ChatMessage / AiUsage additions', () {
-    test('a card is not saved with the chat, only its text is', () {
+    test('a card is saved with the chat and restored', () {
       const m = ChatMessage(
         'Here is your plan',
         isUser: false,
@@ -120,7 +120,8 @@ void main() {
       );
       final back = ChatMessage.fromJson(m.toJson());
       expect(back.text, 'Here is your plan');
-      expect(back.structured, isNull);
+      expect(back.structured, isA<AiNutritionPlanReply>());
+      expect((back.structured! as AiNutritionPlanReply).proteinG, 1);
     });
     test('usage counters are read from GET /api/coach/usage', () {
       final u = AiUsage.fromJson({

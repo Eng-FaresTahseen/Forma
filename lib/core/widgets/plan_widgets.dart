@@ -1,37 +1,42 @@
 import 'package:flutter/material.dart';
 
 import '../../models/subscription_models.dart';
+import '../config/plan_labels.dart';
 import '../theme/app_colors.dart';
 import 'forma_ui.dart';
 
-/// Small "PREMIUM" (green) or "FREE" (grey) tag.
+/// Small canonical plan badge (FREE, PRO or MAX).
 class PlanBadge extends StatelessWidget {
-  final bool premium;
-  const PlanBadge({super.key, required this.premium});
+  final String planCode;
+  const PlanBadge({super.key, this.planCode = 'FREE'});
 
   @override
   Widget build(BuildContext context) {
-    final color = premium ? AppColors.primary : AppColors.textMuted;
+    final normalized = planCode.toUpperCase();
+    final paid = normalized == 'PRO' || normalized == 'MAX';
+    final color = paid ? AppColors.primary : AppColors.textMuted;
+    final label = switch (normalized) {
+      'PRO' => 'PRO',
+      'MAX' => 'MAX',
+      _ => 'FREE',
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: premium ? AppColors.primaryGlow : AppColors.surfaceHigh,
+        color: paid ? AppColors.primaryGlow : AppColors.surfaceHigh,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: premium ? AppColors.primaryBorder : AppColors.border,
+          color: paid ? AppColors.primaryBorder : AppColors.border,
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (premium) ...[
+          if (paid) ...[
             Icon(Icons.workspace_premium_rounded, size: 14, color: color),
             const SizedBox(width: 4),
           ],
-          Text(
-            premium ? 'PREMIUM' : 'FREE',
-            style: formaText(11, FontWeight.w800, color, ls: 1),
-          ),
+          Text(label, style: formaText(11, FontWeight.w800, color, ls: 1)),
         ],
       ),
     );
@@ -43,10 +48,10 @@ class PlanBadge extends StatelessWidget {
 class PlanPanel extends StatelessWidget {
   final SubscriptionInfo info;
 
-  /// Opens the Premium popup (Free plan).
+  /// Opens the Pro access flow (Free plan).
   final VoidCallback? onUpgrade;
 
-  /// Goes back to Free (Premium plan). Optional.
+  /// Legacy cancellation callback. Optional.
   final VoidCallback? onCancel;
   const PlanPanel({
     super.key,
@@ -57,7 +62,7 @@ class PlanPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final premium = info.premium;
+    final premium = info.isPaid;
     return FormaPanel(
       highlighted: premium,
       child: Column(
@@ -75,44 +80,32 @@ class PlanPanel extends StatelessWidget {
                   ),
                 ),
               ),
-              PlanBadge(premium: premium),
+              PlanBadge(planCode: info.planCode),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            premium
-                ? 'Meal photos in Add food and with Shafeq, and a bigger '
-                      'daily AI allowance.'
-                : 'Upgrade to estimate calories from a photo of your meal, '
-                      'in Add food and with Shafeq.',
+            info.isMax
+                ? 'Your administrator-assigned Max plan is active. It keeps its own higher limits and features; Max is not offered for purchase.'
+                : info.isPro
+                ? 'Pro gives you more Shafeq conversations, full workout and nutrition plan widgets, up to 5 meal-photo analyses each day, and a larger monthly AI allowance.'
+                : 'Free includes the core Forma experience and limited plan widgets. Pro unlocks full workout and nutrition widgets, meal-photo analysis, more Shafeq usage, and a larger monthly AI allowance.',
             style: formaText(14, FontWeight.w400, AppColors.textMuted, h: 1.35),
           ),
-          if (premium) ...[
-            if (info.canSubscribe) ...[
-              const SizedBox(height: 8),
-              Text(
-                info.monthlyLabel,
-                style: formaText(14, FontWeight.w700, AppColors.textPrimary),
-              ),
-            ],
-            if (onCancel != null) ...[
-              const SizedBox(height: 12),
-              GestureDetector(
-                onTap: onCancel,
-                child: Text(
-                  'Switch back to Free',
-                  style: formaText(14, FontWeight.w800, AppColors.textMuted),
-                ),
-              ),
-            ],
-          ] else if (onUpgrade != null) ...[
-            const SizedBox(height: 14),
-            FormaPrimaryButton(
-              label: info.canSubscribe
-                  ? 'Go Premium · ${info.monthlyLabel}'
-                  : 'Get Premium',
-              onTap: onUpgrade,
+          if (info.isPro) ...[
+            const SizedBox(height: 8),
+            Text(
+              PlanLabels.proMonthlyPriceLabel,
+              style: formaText(14, FontWeight.w800, AppColors.primary),
             ),
+          ] else if (info.isFree && onUpgrade != null) ...[
+            const SizedBox(height: 14),
+            Text(
+              PlanLabels.proMonthlyPriceLabel,
+              style: formaText(15, FontWeight.w800, AppColors.primary),
+            ),
+            const SizedBox(height: 10),
+            FormaPrimaryButton(label: 'Get Pro', onTap: onUpgrade),
           ],
         ],
       ),

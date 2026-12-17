@@ -16,17 +16,22 @@ class ChatMessage {
   /// never saved on the phone.
   final bool isError;
 
-  /// A meal photo the user sent with this message (Premium). Kept only while
+  /// A meal photo the user sent with this message (Pro or Max). Kept only while
   /// the app is open: the saved chat stores just [hadPhoto].
   final Uint8List? photo;
 
   /// This message had a photo (true also after the chat is reloaded).
   final bool hadPhoto;
 
-  /// A plan or analysis shown as a card under [text] (workout plan, nutrition
-  /// plan, food analysis). Kept only while the app is open: the saved chat
-  /// stores [text] alone, which reads fine without the card.
+  /// Legacy single structured card, retained for shortcut and old API replies.
   final AiStructuredReply? structured;
+
+  /// One or more structured widgets returned by Shafeq's AUTO response.
+  final List<AiStructuredReply> structuredBlocks;
+
+  /// Plain-text form of the whole response used as context for future turns.
+  /// The visible text may contain only a short introduction when widgets exist.
+  final String historyText;
 
   const ChatMessage(
     this.text, {
@@ -36,21 +41,43 @@ class ChatMessage {
     this.photo,
     bool hadPhoto = false,
     this.structured,
+    this.structuredBlocks = const [],
+    this.historyText = '',
   }) : hadPhoto = hadPhoto || photo != null;
 
   Map<String, dynamic> toJson() => {
     'text': text,
+    if (historyText.isNotEmpty) 'historyText': historyText,
     'isUser': isUser,
     'flagged': flagged,
     if (hadPhoto) 'hadPhoto': true,
+    if (structured != null) 'structured': structured!.toStorageJson(),
+    if (structuredBlocks.isNotEmpty)
+      'structuredBlocks': [
+        for (final block in structuredBlocks) block.toStorageJson(),
+      ],
   };
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
     asString(j['text']),
     isUser: asBool(j['isUser']),
+    historyText: asString(j['historyText']),
     flagged: asBool(j['flagged']),
     hadPhoto: asBool(j['hadPhoto']),
+    structured: j['structured'] is Map
+        ? AiStructuredReply.fromStorageJson(asObject(j['structured']))
+        : null,
+    structuredBlocks: _readStructuredBlocks(j['structuredBlocks']),
   );
+}
+
+List<AiStructuredReply> _readStructuredBlocks(Object? value) {
+  final result = <AiStructuredReply>[];
+  for (final item in asObjects(value)) {
+    final reply = AiStructuredReply.fromStorageJson(item);
+    if (reply != null) result.add(reply);
+  }
+  return result;
 }
 
 /// What POST /api/coach/chat answers: {reply, plan, remaining, dailyLimit,
@@ -59,8 +86,14 @@ class CoachReply {
   final String text;
   final bool flagged;
 
-  /// A workout / nutrition plan or a food analysis. Null = a plain text answer.
+  /// Legacy first structured card for callers that expect a single component.
   final AiStructuredReply? structured;
+
+  /// All structured widgets in an AUTO answer (possibly more than one).
+  final List<AiStructuredReply> structuredBlocks;
+
+  /// Full plain-text fallback from the backend, useful for chat history.
+  final String historyText;
 
   /// Today's coach allowance after this message (null = not sent, or this
   /// reply used another allowance such as photo analyses).
@@ -69,6 +102,8 @@ class CoachReply {
     this.text, {
     this.flagged = false,
     this.structured,
+    this.structuredBlocks = const [],
+    this.historyText = '',
     this.usage,
   });
 }
@@ -109,7 +144,13 @@ List<Map<String, String>> historyForServer(
       {
         'role': m.isUser ? 'user' : 'coach',
         // The server accepts at most 2000 characters per turn.
-        'text': m.text.length > 2000 ? m.text.substring(0, 2000) : m.text,
+        'text':
+            (m.historyText.isNotEmpty ? m.historyText : m.text).length > 2000
+            ? (m.historyText.isNotEmpty ? m.historyText : m.text).substring(
+                0,
+                2000,
+              )
+            : (m.historyText.isNotEmpty ? m.historyText : m.text),
       },
   ];
 }
@@ -160,8 +201,7 @@ class MonthlyAiUsage {
 
   /// Only an explicit DISABLED value denies access. LIMITED and ENABLED are
   /// both usable; missing data means the older backend contract is in use.
-  bool allows(String feature) =>
-      features[feature.toUpperCase()] != 'DISABLED';
+  bool allows(String feature) => features[feature.toUpperCase()] != 'DISABLED';
 
   bool get allowsCoach => allows('COACH');
   bool get allowsWorkoutPlan => allows('WORKOUT_PLAN');
@@ -255,7 +295,7 @@ class AiUsage {
   String get planName => switch (plan.toLowerCase()) {
     'pro' => 'Pro',
     'max' => 'Max',
-    'premium' => 'Premium',
+    'premium' => 'Pro',
     _ => 'Free',
   };
 
@@ -276,4 +316,3 @@ class AiUsage {
   bool get exhausted => percentLeft <= 0;
   bool get low => percentLeft <= 20;
 }
-

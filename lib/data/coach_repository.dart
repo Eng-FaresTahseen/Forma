@@ -12,10 +12,11 @@ import '../models/coach_models.dart';
 
 /// /api/coach/*
 ///   POST chat  {message, history?: [{role: user|coach, text}], responseType?}
-///        -> {reply, plan, remaining, dailyLimit, type, data}
-///        type TEXT | WORKOUT_PLAN | NUTRITION_PLAN (data = the plan)
+///        -> {reply, plan, remaining, dailyLimit, type, data, blocks}
+///        type AUTO can contain ordered MESSAGE / WORKOUT_PLAN / NUTRITION_PLAN blocks;
+///        legacy TEXT and explicit single-plan response types remain supported.
 ///   POST food-analysis (multipart: image, note?) -> same envelope, type
-///        FOOD_ANALYSIS. Premium only: a Free user gets 403.
+///        FOOD_ANALYSIS. Pro only: a Free user gets 403.
 ///   GET  usage -> {plan, remaining, dailyLimit}
 /// The AI provider key lives on the server only - never in the app.
 class CoachRepository {
@@ -37,23 +38,59 @@ class CoachRepository {
                   ? message.substring(0, 2000)
                   : message,
               if (history.isNotEmpty) 'history': history,
-              if (responseType != null && responseType != 'TEXT')
-                'responseType': responseType,
+              // AUTO lets Shafeq choose plain text, workout widgets, nutrition
+              // widgets, or a combination. Explicit shortcut types remain supported.
+              'responseType': responseType ?? 'AUTO',
             },
             // The AI can take a while (queue + provider).
             receiveTimeout: const Duration(seconds: 60),
           )
           .onlineOnly('Shafeq'),
     );
+    final rawBlocks = asObjects(j['blocks']);
+    if (rawBlocks.isNotEmpty) {
+      final messages = <String>[];
+      final structured = <AiStructuredReply>[];
+      for (final block in rawBlocks) {
+        final type = asString(block['type']).toUpperCase();
+        if (type == 'MESSAGE') {
+          final value = asString(block['text']).trim();
+          if (value.isNotEmpty) messages.add(value);
+        } else {
+          final reply = _structured(type, asObject(block['data']));
+          if (reply != null) structured.add(reply);
+        }
+      }
+      final visibleText = messages.join('\n\n').trim();
+      final fallback = asString(j['reply'], visibleText);
+      return CoachReply(
+        visibleText.isNotEmpty
+            ? visibleText
+            : (structured.isNotEmpty ? 'Your plan is ready.' : fallback),
+        flagged: asBool(j['flagged']),
+        structured: structured.isEmpty ? null : structured.first,
+        structuredBlocks: structured,
+        historyText: fallback,
+        usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
+      );
+    }
+    final legacyStructured = _structured(
+      asString(j['type']),
+      asObject(j['data']),
+    );
     return CoachReply(
       asString(j['reply'], 'Sorry, I have no answer right now.'),
       flagged: asBool(j['flagged']),
-      structured: _structured(asString(j['type']), asObject(j['data'])),
+      structured: legacyStructured,
+      structuredBlocks: legacyStructured == null
+          ? const []
+          : [legacyStructured],
+      historyText: asString(j['reply']),
       usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
     );
   }
 
-  /// Premium: a meal photo -> structured calories and macros. Saves nothing.
+  /// Pro: a meal photo -> structured calories and macros. Saves nothing.
   /// A Free user gets an [ApiException] with statusCode 403.
   Future<CoachReply> analyzeFood(Uint8List image, {String note = ''}) async {
     final r = await analyzeFoodPhoto(_api, image, note: note);
@@ -93,9 +130,7 @@ class CoachRepository {
   Future<FoodAnalysisUsage?> foodAnalysisUsage() async {
     try {
       return FoodAnalysisUsage.fromJson(
-        asObject(
-          await _api.get(ApiConfig.url('coach', 'food-analysis/usage')),
-        ),
+        asObject(await _api.get(ApiConfig.url('coach', 'food-analysis/usage'))),
       );
     } on ApiException {
       return null;

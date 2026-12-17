@@ -43,9 +43,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       _currentErr = Validators.password(_current.text);
       _nextErr =
           Validators.newPassword(_next.text) ??
-          (_next.text == _current.text
-              ? 'Choose a different password'
-              : null);
+          (_next.text == _current.text ? 'Choose a different password' : null);
       _confirmErr = Validators.confirmPassword(_confirm.text, _next.text);
     });
     if (_currentErr != null || _nextErr != null || _confirmErr != null) return;
@@ -122,9 +120,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     style: formaText(14, FontWeight.w400, AppColors.textMuted),
                   ),
                   TextButton(
-                    onPressed: () => Navigator.of(
-                      context,
-                    ).push(signedInPasswordResetRoute(widget.session)),
+                    onPressed: () =>
+                        Navigator.of(context)
+                            .push(signedInPasswordResetRoute(widget.session)),
                     child: const Text('Forgot password'),
                   ),
                   const SizedBox(height: 16),

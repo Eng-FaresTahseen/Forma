@@ -389,7 +389,12 @@ class FoodAnalysisCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               'No nutrition values were estimated because no food was identified in this image.',
-              style: formaText(13, FontWeight.w600, AppColors.textMuted, h: 1.35),
+              style: formaText(
+                13,
+                FontWeight.w600,
+                AppColors.textMuted,
+                h: 1.35,
+              ),
             ),
           ],
           if (analysis.hasFood && low) ...[

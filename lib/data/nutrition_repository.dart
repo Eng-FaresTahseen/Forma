@@ -14,7 +14,7 @@ import 'coach_repository.dart';
 ///   POST   water  {date,amountMl}   -> day totals
 ///   POST   estimate {description} -> {name, proteinG, carbsG, fatG, kcal, confidence, note}
 ///                  (text estimate; NOT listed in the current API document)
-///   photo estimates use POST /api/coach/food-analysis (Premium, 403 for Free)
+///   photo estimates use POST /api/coach/food-analysis (Pro, 403 for Free)
 /// "day totals" = {proteinG, carbsG, fatG, waterMl}
 class NutritionRepository {
   NutritionRepository(this._api);
@@ -77,18 +77,14 @@ class NutritionRepository {
         ),
       );
 
-  /// Premium: estimates a meal from photo bytes with the same multipart
+  /// Pro: estimates a meal from photo bytes with the same multipart
   /// POST /api/coach/food-analysis implementation used by Shafeq. [description]
   /// is optional extra detail ("with 2 tbsp of oil"), sent as the `note`.
   Future<MealEstimate> estimatePhoto(
     Uint8List image, [
     String description = '',
   ]) async {
-    final r = await analyzeFoodPhoto(
-      _api,
-      image,
-      note: description,
-    );
+    final r = await analyzeFoodPhoto(_api, image, note: description);
     return MealEstimate(
       name: r.analysis.name,
       proteinG: r.analysis.proteinG,

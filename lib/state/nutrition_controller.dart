@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
@@ -174,7 +173,7 @@ class NutritionController extends ChangeNotifier {
   Future<MealEstimate> estimateMeal(String description) =>
       _repo.estimate(description);
 
-  /// Premium: AI estimate of a meal from photo bytes. Saves nothing.
+  /// Pro: AI estimate of a meal from photo bytes. Saves nothing.
   Future<MealEstimate> estimateMealPhoto(
     Uint8List image, [
     String description = '',

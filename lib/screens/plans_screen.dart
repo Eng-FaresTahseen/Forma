@@ -13,9 +13,9 @@ import '../state/coach_controller.dart';
 import '../state/pro_request_controller.dart';
 import '../state/subscription_controller.dart';
 
-/// "Plans and usage": which plan you are on, the Free vs Premium comparison,
+/// "Plans and usage": which plan you are on, the Free vs Pro comparison,
 /// today's AI allowance (numbers straight from the server) and the way to ask
-/// the team for Premium. Links on to Shafeq, the FAQ and support.
+/// the team for Pro. Links on to Shafeq, the FAQ and support.
 class PlansScreen extends StatefulWidget {
   final SubscriptionController subscription;
   final CoachController coach;
@@ -107,8 +107,8 @@ class _PlansScreenState extends State<PlansScreen> {
                         const SizedBox(height: 22),
                         const FormaSectionLabel('Compare plans'),
                         const SizedBox(height: 10),
-                        _CompareTable(premium: info.premium),
-                        if (!info.premium) ...[
+                        _CompareTable(planCode: info.planCode),
+                        if (info.isFree) ...[
                           const SizedBox(height: 22),
                           _RequestCard(
                             controller: widget.proRequests,
@@ -232,10 +232,7 @@ class _UsagePanel extends StatelessWidget {
               value: formatCount(m.totalTokens),
             ),
             if (m.tokenLimit case final limit?)
-              _UsageLine(
-                label: 'Monthly allowance',
-                value: formatCount(limit),
-              ),
+              _UsageLine(label: 'Monthly allowance', value: formatCount(limit)),
             if (m.remainingTokens case final left?)
               _UsageLine(label: 'Remaining', value: formatCount(left)),
             if (m.exhausted)
@@ -258,7 +255,8 @@ class _UsagePanel extends StatelessWidget {
             const SizedBox(height: 12),
             _UsageLine(
               label: 'Meal photo analyses today',
-              value: '${formatCount(photo.remaining)} of ${formatCount(photo.dailyLimit)} remaining',
+              value:
+                  '${formatCount(photo.remaining)} of ${formatCount(photo.dailyLimit)} remaining',
             ),
             if (photo.exhausted)
               Padding(
@@ -300,20 +298,23 @@ class _UsageLine extends StatelessWidget {
   );
 }
 
-// ── Free vs Premium ─────────────────────────────────────────────────────────
+// ── Free vs Pro (Max is internal and not purchasable) ───────────────────────
 
 class _CompareTable extends StatelessWidget {
-  final bool premium;
-  const _CompareTable({required this.premium});
+  final String planCode;
+  const _CompareTable({required this.planCode});
 
-  // (feature, Free, Premium): bool = tick / dash, String = shown as text.
+  // Only customer-facing Free and Pro are shown. Max remains an internal,
+  // administrator-assigned tier and is never shown as a purchase option.
   static const List<(String, Object, Object)> _rows = [
-    ('Chat with Shafeq', true, true),
-    ('Workout and nutrition plans', true, true),
-    ('Tracking and progress', true, true),
-    ('Meal photos in Add food', false, true),
-    ('Meal photos with Shafeq', false, true),
-    ('Daily AI allowance', 'Standard', 'Bigger'),
+    ('Monthly price', 'Free', '199 EGP'),
+    ('Shafeq messages per day', '10', '100'),
+    ('Workout plan widgets', 'Limited', 'Full access'),
+    ('Nutrition plan widgets', 'Limited', 'Full access'),
+    ('Meal photo analysis', 'Not included', '5 photos / day'),
+    ('Monthly AI tokens', '60,000', '400,000'),
+    ('Conversation history', '6 turns', '12 turns'),
+    ('Progress and workout tracking', 'Included', 'Included'),
   ];
 
   Widget _cell(Object v) => SizedBox(
@@ -364,8 +365,8 @@ class _CompareTable extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Expanded(child: SizedBox.shrink()),
-              _head(PlanLabels.free, !premium),
-              _head(PlanLabels.paid, premium),
+              _head(PlanLabels.free, planCode == 'FREE'),
+              _head(PlanLabels.paid, planCode == 'PRO'),
             ],
           ),
           const SizedBox(height: 8),
@@ -398,7 +399,7 @@ class _CompareTable extends StatelessWidget {
   }
 }
 
-// ── Ask the team for Premium ────────────────────────────────────────────────
+// ── Ask the team for Pro ────────────────────────────────────────────────
 
 class _RequestCard extends StatelessWidget {
   final ProRequestController controller;

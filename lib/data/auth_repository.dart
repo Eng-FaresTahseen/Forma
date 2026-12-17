@@ -36,7 +36,10 @@ class PasswordResetTiming {
         v is num && v > 0 ? v.toInt() : fallback;
     return PasswordResetTiming(
       expiresInSeconds: read(body['expiresInSeconds'], d.expiresInSeconds),
-      resendAfterSeconds: read(body['resendAfterSeconds'], d.resendAfterSeconds),
+      resendAfterSeconds: read(
+        body['resendAfterSeconds'],
+        d.resendAfterSeconds,
+      ),
     );
   }
 }

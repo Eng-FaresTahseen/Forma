@@ -15,6 +15,118 @@ import 'workout_models.dart';
 ///   * [AiNutritionPlanReply.fromGoal]  <- GET /api/nutrition/summary (goal)
 sealed class AiStructuredReply {
   const AiStructuredReply();
+
+  /// Compact, version-tolerant representation used by the local chat cache.
+  /// This is deliberately separate from the server's API DTO shape.
+  Map<String, dynamic> toStorageJson() {
+    final value = this;
+    if (value is AiWorkoutPlanReply) {
+      return {
+        'type': 'WORKOUT_PLAN',
+        'title': value.title,
+        'days': [
+          for (final day in value.days)
+            {
+              'label': day.label,
+              'focus': day.focus,
+              'exercises': [
+                for (final exercise in day.exercises)
+                  {
+                    'name': exercise.name,
+                    'setsLabel': exercise.setsLabel,
+                    'weightLabel': exercise.weightLabel,
+                    'note': exercise.note,
+                  },
+              ],
+            },
+        ],
+      };
+    }
+    if (value is AiNutritionPlanReply) {
+      return {
+        'type': 'NUTRITION_PLAN',
+        'title': value.title,
+        'proteinG': value.proteinG,
+        'carbsG': value.carbsG,
+        'fatG': value.fatG,
+        'waterMl': value.waterMl,
+        'note': value.note,
+        'meals': [
+          for (final meal in value.meals)
+            {'name': meal.name, 'detail': meal.detail, 'kcal': meal.kcal},
+        ],
+      };
+    }
+    if (value is AiFoodAnalysisReply) {
+      return {
+        'type': 'FOOD_ANALYSIS',
+        'name': value.name,
+        'proteinG': value.proteinG,
+        'carbsG': value.carbsG,
+        'fatG': value.fatG,
+        'confidence': value.confidence,
+        'note': value.note,
+        'hasFood': value.hasFood,
+      };
+    }
+    throw UnsupportedError(
+      'Unsupported structured chat reply: ${value.runtimeType}',
+    );
+  }
+
+  static AiStructuredReply? fromStorageJson(Map<String, dynamic> json) {
+    switch (asString(json['type']).toUpperCase()) {
+      case 'WORKOUT_PLAN':
+        return AiWorkoutPlanReply(
+          title: asString(json['title'], 'Workout plan'),
+          days: [
+            for (final day in asObjects(json['days']))
+              AiWorkoutDay(
+                label: asString(day['label']),
+                focus: asString(day['focus']),
+                exercises: [
+                  for (final exercise in asObjects(day['exercises']))
+                    AiWorkoutExercise(
+                      name: asString(exercise['name']),
+                      setsLabel: asString(exercise['setsLabel']),
+                      weightLabel: asString(exercise['weightLabel']),
+                      note: asString(exercise['note']),
+                    ),
+                ],
+              ),
+          ],
+        );
+      case 'NUTRITION_PLAN':
+        return AiNutritionPlanReply(
+          title: asString(json['title'], 'Nutrition plan'),
+          proteinG: asDouble(json['proteinG']),
+          carbsG: asDouble(json['carbsG']),
+          fatG: asDouble(json['fatG']),
+          waterMl: asDouble(json['waterMl']),
+          note: asString(json['note']),
+          meals: [
+            for (final meal in asObjects(json['meals']))
+              AiMealSuggestion(
+                name: asString(meal['name']),
+                detail: asString(meal['detail']),
+                kcal: meal['kcal'] is num ? asInt(meal['kcal']) : null,
+              ),
+          ],
+        );
+      case 'FOOD_ANALYSIS':
+        return AiFoodAnalysisReply(
+          name: asString(json['name'], 'Meal'),
+          proteinG: asDouble(json['proteinG']),
+          carbsG: asDouble(json['carbsG']),
+          fatG: asDouble(json['fatG']),
+          confidence: asString(json['confidence'], 'medium'),
+          note: asString(json['note']),
+          hasFood: asBool(json['hasFood'], true),
+        );
+      default:
+        return null;
+    }
+  }
 }
 
 // ── Workout plan ──────────────────────────────────────────────────────────
@@ -195,6 +307,7 @@ class AiFoodAnalysisReply extends AiStructuredReply {
   /// 'high' | 'medium' | 'low'
   final String confidence;
   final String note;
+
   /// False only when the server explicitly returned an empty items array.
   final bool hasFood;
   const AiFoodAnalysisReply({

@@ -25,7 +25,7 @@ final List<FaqItem> kFaqItems = [
   const FaqItem(
     'Shafeq',
     'What is the daily AI allowance?',
-    'Shafeq and meal estimates share a daily allowance per person. Open Plans and usage to see how much is left and when it resets. When it is used up, Shafeq pauses until the reset.',
+    'Shafeq messages and meal-photo analyses have separate daily allowances. Open Plans and usage to see each allowance and when it resets. When one is used up, that feature pauses until its reset.',
   ),
   const FaqItem(
     'Shafeq',
@@ -35,22 +35,22 @@ final List<FaqItem> kFaqItems = [
   FaqItem(
     'Plans',
     'What is the difference between ${PlanLabels.free} and ${PlanLabels.paid}?',
-    '${PlanLabels.free} includes chatting with Shafeq, workout and nutrition plans, tracking and progress. ${PlanLabels.paid} adds meal photos in Add food and with Shafeq, and a bigger daily AI allowance. Plans and usage shows the full comparison.',
+    '${PlanLabels.free} includes core Shafeq chat, limited workout and nutrition plan widgets, tracking and progress. ${PlanLabels.paid} costs 199 EGP per month and adds a larger daily AI allowance, full workout and nutrition plan widgets, meal-photo analysis and a higher monthly AI allowance. Plans and usage shows the comparison and the current allowance.',
   ),
   FaqItem(
     'Plans',
     'How do I get ${PlanLabels.paid}?',
-    'Open Plans and usage and tap the upgrade button. If your account uses manual approval, send a request there and our team will answer it.',
+    'Pro costs 199 EGP per month. Open Plans and usage to request activation or redeem a code; the Forma team handles activation.',
   ),
   FaqItem(
     'Plans',
     'How do I go back to ${PlanLabels.free}?',
-    'Open Plans and usage and tap "Switch back to Free". You keep all your workouts and meals.',
+    'Contact Forma support to request a switch back to Free. Your saved workouts, meals and progress remain in your account.',
   ),
   FaqItem(
     'Meals',
     'How do I estimate calories from a photo?',
-    '${PlanLabels.paid} only. In Add food, or in Shafeq\'s chat, tap the photo icon, take a picture or choose one from your gallery, and check the result before adding it. Photos are sent to our server for analysis and are not saved in the app.',
+    'This is a ${PlanLabels.paid} feature. In Add food, or in Shafeq\'s chat, tap the photo icon, take a picture or choose one from your gallery, and check the result before adding it. Photos are sent to our server for analysis and are not saved in the app.',
   ),
   const FaqItem(
     'Meals',

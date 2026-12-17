@@ -11,7 +11,6 @@ import '../widgets/forma_ui.dart';
 class MealPhoto {
   final Uint8List bytes;
   const MealPhoto(this.bytes);
-
 }
 
 /// Asks "Take a photo" or "Choose from gallery", then opens that picker.

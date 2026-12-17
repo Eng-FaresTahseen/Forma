@@ -21,9 +21,9 @@ import '../models/nutrition_models.dart';
 /// the grams and fills the three fields. The user can still edit them, and
 /// nothing is saved until they tap "Add food".
 ///
-/// Premium: the image icon next to the description adds a photo of the meal.
-/// [onRequirePremium] is called when the icon is tapped; it returns true when
-/// the user is Premium (or just became Premium) and false after showing the
+/// Pro: the image icon next to the description adds a photo of the meal.
+/// [onRequirePro] is called when the icon is tapped; it returns true when
+/// the user has Pro or Max access (or has just got it) and false after showing the
 /// subscription popup to a Free user who said no. [onEstimatePhoto] does the
 /// photo request. Both null = no photo button.
 Future<bool> showAddFoodSheet(
@@ -32,8 +32,8 @@ Future<bool> showAddFoodSheet(
   Future<MealEstimate> Function(String description)? onEstimate,
   Future<MealEstimate> Function(Uint8List image, String description)?
   onEstimatePhoto,
-  Future<bool> Function()? onRequirePremium,
-  bool isPremium = false,
+  Future<bool> Function()? onRequirePro,
+  bool hasPaidAccess = false,
   bool foodImageEnabled = true,
   FoodAnalysisUsage? photoUsage,
   Future<FoodAnalysisUsage?> Function()? onRefreshPhotoUsage,
@@ -47,8 +47,8 @@ Future<bool> showAddFoodSheet(
       onSave: onSave,
       onEstimate: onEstimate,
       onEstimatePhoto: onEstimatePhoto,
-      onRequirePremium: onRequirePremium,
-      isPremium: isPremium,
+      onRequirePro: onRequirePro,
+      hasPaidAccess: hasPaidAccess,
       foodImageEnabled: foodImageEnabled,
       photoUsage: photoUsage,
       onRefreshPhotoUsage: onRefreshPhotoUsage,
@@ -62,8 +62,8 @@ class _AddFoodSheet extends StatefulWidget {
   final Future<void> Function(NewFood) onSave;
   final Future<MealEstimate> Function(String)? onEstimate;
   final Future<MealEstimate> Function(Uint8List, String)? onEstimatePhoto;
-  final Future<bool> Function()? onRequirePremium;
-  final bool isPremium;
+  final Future<bool> Function()? onRequirePro;
+  final bool hasPaidAccess;
   final bool foodImageEnabled;
   final FoodAnalysisUsage? photoUsage;
   final Future<FoodAnalysisUsage?> Function()? onRefreshPhotoUsage;
@@ -72,8 +72,8 @@ class _AddFoodSheet extends StatefulWidget {
     required this.onSave,
     this.onEstimate,
     this.onEstimatePhoto,
-    this.onRequirePremium,
-    this.isPremium = false,
+    this.onRequirePro,
+    this.hasPaidAccess = false,
     this.foodImageEnabled = true,
     this.photoUsage,
     this.onRefreshPhotoUsage,
@@ -94,12 +94,12 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   bool _estimating = false;
   MealEstimate? _estimate;
   MealPhoto? _photo;
-  late bool _isPremium = widget.isPremium;
+  late bool _hasPaidAccess = widget.hasPaidAccess;
   late bool _foodImageEnabled = widget.foodImageEnabled;
   FoodAnalysisUsage? _photoUsage;
 
   bool get _canPhoto =>
-      widget.onEstimatePhoto != null && widget.onRequirePremium != null;
+      widget.onEstimatePhoto != null && widget.onRequirePro != null;
 
   @override
   void initState() {
@@ -123,12 +123,12 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   /// The image icon. A Free user sees the subscription popup first; paid
   /// users are checked against the backend feature entitlement and photo quota.
   Future<void> _pickPhoto() async {
-    final gate = widget.onRequirePremium;
+    final gate = widget.onRequirePro;
     if (gate == null || _estimating || _saving) return;
 
-    if (!_isPremium) {
+    if (!_hasPaidAccess) {
       if (!await gate() || !mounted) return;
-      setState(() => _isPremium = true);
+      setState(() => _hasPaidAccess = true);
     }
 
     final access = await widget.onRefreshFoodImageAccess?.call();
@@ -138,8 +138,10 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
     if (!mounted) return;
 
     if (!_foodImageEnabled) {
-      setState(() => _error =
-          'Meal photo analysis is not enabled for your current plan.');
+      setState(
+        () => _error =
+            'Meal photo analysis is not enabled for your current plan.',
+      );
       return;
     }
     if (usage?.exhausted == true) {
@@ -228,10 +230,10 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
       // Only a legacy plan-denial response for a Free user should open the
       // upgrade flow. Explicit AI entitlement/quota errors never do.
       if (!permanentAiDenial &&
-          !_isPremium &&
+          !_hasPaidAccess &&
           (e.statusCode == 402 || e.statusCode == 403)) {
         setState(() => _photo = null);
-        await widget.onRequirePremium?.call();
+        await widget.onRequirePro?.call();
       }
     } catch (_) {
       if (mounted) {
@@ -383,7 +385,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                       ],
                     ),
                   ),
-                  if (!_foodImageEnabled && _isPremium) ...[
+                  if (!_foodImageEnabled && _hasPaidAccess) ...[
                     const SizedBox(height: 8),
                     Text(
                       'Meal photo analysis is unavailable under your plan or monthly AI allowance.',

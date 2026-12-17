@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/utils/photo_picker.dart';
+import '../core/utils/text_direction_utils.dart';
 import '../core/widgets/ai_cards.dart';
 import '../core/widgets/chat_bubble.dart';
 import '../core/widgets/forma_ui.dart';
@@ -19,13 +20,13 @@ class CoachScreen extends StatefulWidget {
 
   /// Opens More > AI key (shown when the daily limit is reached).
 
-  /// Tapped image icon: returns true when the user is Premium (or just became
-  /// Premium); a Free user sees the subscription popup first. Null hides the
+  /// Tapped image icon: returns true when the user has paid access
+  /// (Pro or Max); a Free user sees the subscription popup first. Null hides the
   /// photo button.
-  final Future<bool> Function()? onRequirePremium;
+  final Future<bool> Function()? onRequirePro;
 
-  /// Free users see a lock on the photo button; Premium users do not.
-  final bool isPremium;
+  /// True for Pro and Max. Free users see a lock on the photo button.
+  final bool hasPaidAccess;
 
   /// Navigation to Plans and usage, the FAQ and Contact support.
   final VoidCallback? onOpenPlans;
@@ -38,8 +39,8 @@ class CoachScreen extends StatefulWidget {
   const CoachScreen({
     super.key,
     required this.controller,
-    this.onRequirePremium,
-    this.isPremium = true,
+    this.onRequirePro,
+    this.hasPaidAccess = true,
     this.onOpenPlans,
     this.onOpenFaq,
     this.onOpenSupport,
@@ -58,6 +59,7 @@ class _CoachScreenState extends State<CoachScreen> {
 
   int _shown = 0;
   MealPhoto? _photo;
+  bool _composerRtl = false;
 
   /// (chip label, the request, response type): the AI answers with a card.
   static const _planPrompts = [
@@ -160,7 +162,10 @@ class _CoachScreenState extends State<CoachScreen> {
     }
 
     _text.clear();
-    setState(() => _photo = null);
+    setState(() {
+      _photo = null;
+      _composerRtl = false;
+    });
 
     widget.controller.send(
       text,
@@ -172,11 +177,11 @@ class _CoachScreenState extends State<CoachScreen> {
   /// Free users see the existing upgrade flow. Paid users are checked against
   /// FOOD_IMAGE entitlement and the separate daily photo-analysis allowance.
   Future<void> _pickPhoto() async {
-    final gate = widget.onRequirePremium;
+    final gate = widget.onRequirePro;
     final c = widget.controller;
     if (gate == null || c.waiting) return;
 
-    if (!widget.isPremium && !await gate()) return;
+    if (!widget.hasPaidAccess && !await gate()) return;
     if (!mounted) return;
 
     await c.refreshUsage();
@@ -187,9 +192,8 @@ class _CoachScreenState extends State<CoachScreen> {
       final message = !c.canUseFoodImage
           ? 'Meal photo analysis is not enabled for your current plan.'
           : 'Your monthly AI allowance has been used up.';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
       return;
     }
     if (photoUsage?.exhausted == true) {
@@ -329,7 +333,7 @@ class _CoachScreenState extends State<CoachScreen> {
                               ),
                             ),
                           if (c.chatBlocked &&
-                              !widget.isPremium &&
+                              !widget.hasPaidAccess &&
                               widget.onOpenPlans != null)
                             GestureDetector(
                               onTap: widget.onOpenPlans,
@@ -414,10 +418,14 @@ class _CoachScreenState extends State<CoachScreen> {
                     final m = msgs[i];
                     final isLast = i == msgs.length - 1;
 
+                    final structured = m.structuredBlocks.isNotEmpty
+                        ? m.structuredBlocks
+                        : (m.structured == null ? const [] : [m.structured!]);
                     return FormaChatBubble(
-                      card: m.structured == null
-                          ? null
-                          : AiStructuredView(reply: m.structured!),
+                      cards: [
+                        for (final reply in structured)
+                          AiStructuredView(reply: reply),
+                      ],
                       text: m.text,
                       isUser: m.isUser,
                       maxWidth: maxBubble,
@@ -469,7 +477,8 @@ class _CoachScreenState extends State<CoachScreen> {
                           color: AppColors.primary,
                         ),
                         label: Text(p.$1),
-                        onPressed: c.waiting ||
+                        onPressed:
+                            c.waiting ||
                                 (p.$3 == 'WORKOUT_PLAN'
                                     ? c.workoutPlanBlocked
                                     : c.nutritionPlanBlocked)
@@ -537,7 +546,7 @@ class _CoachScreenState extends State<CoachScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                 child: Container(
                   padding: EdgeInsets.fromLTRB(
-                    widget.onRequirePremium != null ? 6 : 22,
+                    widget.onRequirePro != null ? 6 : 22,
                     6,
                     6,
                     6,
@@ -549,11 +558,11 @@ class _CoachScreenState extends State<CoachScreen> {
                   ),
                   child: Row(
                     children: [
-                      if (widget.onRequirePremium != null)
+                      if (widget.onRequirePro != null)
                         IconButton(
-                          tooltip: widget.isPremium
+                          tooltip: widget.hasPaidAccess
                               ? 'Add a photo of your meal'
-                              : 'Meal photos are a Premium feature',
+                              : 'Meal photos are a Pro feature',
                           onPressed: c.waiting ? null : _pickPhoto,
                           icon: Stack(
                             clipBehavior: Clip.none,
@@ -564,7 +573,7 @@ class _CoachScreenState extends State<CoachScreen> {
                                     ? AppColors.primary
                                     : AppColors.textMuted,
                               ),
-                              if (!widget.isPremium)
+                              if (!widget.hasPaidAccess)
                                 const Positioned(
                                   right: -4,
                                   bottom: -3,
@@ -580,6 +589,18 @@ class _CoachScreenState extends State<CoachScreen> {
                       Expanded(
                         child: TextField(
                           controller: _text,
+                          textDirection: _composerRtl
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
+                          textAlign: _composerRtl
+                              ? TextAlign.right
+                              : TextAlign.left,
+                          onChanged: (value) {
+                            final rtl = containsArabic(value);
+                            if (rtl != _composerRtl) {
+                              setState(() => _composerRtl = rtl);
+                            }
+                          },
                           maxLength: 2000,
                           style: formaText(
                             16,
@@ -607,8 +628,11 @@ class _CoachScreenState extends State<CoachScreen> {
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: c.waiting ||
-                                  (_photo != null ? c.photoBlocked : c.chatBlocked)
+                          onTap:
+                              c.waiting ||
+                                  (_photo != null
+                                      ? c.photoBlocked
+                                      : c.chatBlocked)
                               ? null
                               : _send,
                           child: const SizedBox(

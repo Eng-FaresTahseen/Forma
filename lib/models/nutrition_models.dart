@@ -162,6 +162,7 @@ class MealEstimate {
   /// 'high', 'medium' or 'low' (anything else is read as 'medium').
   final String confidence;
   final String note;
+
   /// False when a photo analysis explicitly reports no visible food.
   final bool hasFood;
   const MealEstimate({

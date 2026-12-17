@@ -27,7 +27,7 @@ class MoreScreen extends StatelessWidget {
   /// Null hides the Admin entry (the server still protects every admin action).
   final VoidCallback? onOpenAdmin;
 
-  /// "Free" / "Premium": shown under Plans and usage.
+  /// "Free" / "Pro" / "Max": shown under Plans and usage.
   final String planName;
 
   /// Offline sync: status line; tapping opens the sync details page.
@@ -232,10 +232,7 @@ class _BackgroundAnimationTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
           ),
           activeThumbColor: AppColors.primary,
-          secondary: const Icon(
-            Icons.waves_rounded,
-            color: AppColors.primary,
-          ),
+          secondary: const Icon(Icons.waves_rounded, color: AppColors.primary),
           title: Text(
             'Background animation',
             style: formaText(16, FontWeight.w700, AppColors.textPrimary),

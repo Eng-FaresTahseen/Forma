@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
@@ -14,9 +13,9 @@ class CoachController extends ChangeNotifier {
   CoachController(
     this._repo,
     this._store, {
-    required String firstName,
+    required this._firstName,
     this.onPremiumRequired,
-  }) : _firstName = firstName {
+  }) {
     _messages = [_greeting()];
   }
 
@@ -52,8 +51,7 @@ class CoachController extends ChangeNotifier {
 
   bool get canUseCoach => _usage?.monthly?.allowsCoach ?? true;
   bool get canUseWorkoutPlan => _usage?.monthly?.allowsWorkoutPlan ?? true;
-  bool get canUseNutritionPlan =>
-      _usage?.monthly?.allowsNutritionPlan ?? true;
+  bool get canUseNutritionPlan => _usage?.monthly?.allowsNutritionPlan ?? true;
   bool get canUseFoodImage => _usage?.monthly?.allowsFoodImage ?? true;
   bool get canAnalyzeFoodImage => canUseFoodImage && !monthlyChatBlocked;
 
@@ -133,8 +131,8 @@ class CoachController extends ChangeNotifier {
   /// own daily allowance and is not blocked by exhausted daily chat messages.
   /// It still shares the plan-level monthly AI token allowance.
   ///
-  /// [responseType] asks for a structured answer: 'WORKOUT_PLAN' or
-  /// 'NUTRITION_PLAN' (shown as a card, never saved to the user's plan).
+  /// Normal text requests use AUTO so Shafeq can choose a message and/or plan widgets.
+  /// [responseType] keeps explicit shortcut types ('WORKOUT_PLAN' or 'NUTRITION_PLAN').
   Future<void> send(
     String raw, {
     Uint8List? photo,
@@ -143,7 +141,9 @@ class CoachController extends ChangeNotifier {
   }) async {
     final text = raw.trim();
     if ((text.isEmpty && photo == null) || _waiting) return;
-    if (photo != null ? photoBlocked : !_allowsTextRequest(responseType)) return;
+    if (photo != null ? photoBlocked : !_allowsTextRequest(responseType)) {
+      return;
+    }
 
     final history = historyForServer(_messages); // before the new message
     _messages = [
@@ -177,6 +177,8 @@ class CoachController extends ChangeNotifier {
           isUser: false,
           flagged: reply.flagged,
           structured: reply.structured,
+          structuredBlocks: reply.structuredBlocks,
+          historyText: reply.historyText,
         ),
       ];
       _clearRetryState();
@@ -189,12 +191,14 @@ class CoachController extends ChangeNotifier {
 
       // A 403 is not automatically a Free-plan denial: explicit feature and
       // monthly quota errors are handled as permanent AI-access errors first.
-      final needsPremium = photo != null &&
+      final needsPremium =
+          photo != null &&
           !featureDisabled &&
           !monthlyQuotaExhausted &&
           !dailyQuotaExhausted &&
           (e.statusCode == 402 || e.statusCode == 403);
-      final permanent = featureDisabled ||
+      final permanent =
+          featureDisabled ||
           monthlyQuotaExhausted ||
           dailyQuotaExhausted ||
           needsPremium ||

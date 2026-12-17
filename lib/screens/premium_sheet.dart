@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../core/config/plan_labels.dart';
-import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 import '../state/pro_request_controller.dart';
 import '../state/subscription_controller.dart';
 import 'plans_screen.dart';
 
-/// The "Go Premium" popup. Shown when a Free user taps the photo icon in Add
+/// The Pro access popup. Shown when a Free user taps the photo icon in Add
 /// food or with Shafeq (and from the Upgrade buttons).
 ///
-/// Returns true when the user is Premium afterwards (they subscribed, redeemed
+/// Returns true when the user has paid-plan access afterwards (they subscribed, redeemed
 /// a code, or already were), so the caller can carry on with what they were
 /// doing.
 ///
@@ -44,55 +43,40 @@ class _PremiumSheet extends StatefulWidget {
 }
 
 class _PremiumSheetState extends State<_PremiumSheet> {
-  String? _error;
   bool _working = false;
-
-  Future<void> _subscribe() async {
-    if (_working) return;
-    setState(() {
-      _working = true;
-      _error = null;
-    });
-    try {
-      await widget.subscription.subscribe();
-      if (mounted) Navigator.of(context).pop(true);
-    } on ApiException catch (e) {
-      if (mounted) {
-        setState(() {
-          _working = false;
-          _error = e.message;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _working = false;
-          _error = 'Could not start Premium. Please try again.';
-        });
-      }
-    }
-  }
 
   /// "I have a code": enter it; on success the plan is re-read first.
   Future<void> _redeem() async {
+    if (_working) return;
+    setState(() => _working = true);
     final ok = await showRedeemCodeSheet(
       context,
       widget.proRequests!,
       onRedeemed: widget.subscription.refresh,
     );
-    if (ok && mounted) Navigator.of(context).pop(widget.subscription.isPremium);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop(widget.subscription.isPremium);
+    } else {
+      setState(() => _working = false);
+    }
   }
 
   Future<void> _request() async {
+    if (_working) return;
+    setState(() => _working = true);
     final sent = await showProRequestSheet(context, widget.proRequests!);
-    if (sent && mounted) Navigator.of(context).pop(false);
+    if (!mounted) return;
+    if (sent) {
+      Navigator.of(context).pop(false);
+    } else {
+      setState(() => _working = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final info = widget.subscription.info;
-    final selfServe = info.canSubscribe;
-    final manual = !selfServe && widget.proRequests != null;
+    final manual = widget.proRequests != null;
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -133,7 +117,7 @@ class _PremiumSheetState extends State<_PremiumSheet> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Forma Premium',
+                'Forma Pro',
                 style: formaText(26, FontWeight.w800, AppColors.textPrimary),
               ),
               const SizedBox(height: 6),
@@ -155,43 +139,20 @@ class _PremiumSheetState extends State<_PremiumSheet> {
                 text: 'A bigger daily AI allowance',
               ),
               const SizedBox(height: 14),
-              if (selfServe)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      info.priceLabel,
-                      style: formaText(34, FontWeight.w800, AppColors.primary),
-                    ),
-                    const SizedBox(width: 6),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                        'per month',
-                        style: formaText(
-                          15,
-                          FontWeight.w500,
-                          AppColors.textMuted,
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              else
-                Text(
-                  'Redeem a ${PlanLabels.paid} code, or send a request and '
-                  'our team will review it.',
-                  style: formaText(
-                    14,
-                    FontWeight.w400,
-                    AppColors.textMuted,
-                    h: 1.4,
-                  ),
+              Text(
+                PlanLabels.proMonthlyPriceLabel,
+                style: formaText(34, FontWeight.w800, AppColors.primary),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Pro activation is handled by the Forma team. Redeem a code or send a request.',
+                style: formaText(
+                  14,
+                  FontWeight.w400,
+                  AppColors.textMuted,
+                  h: 1.4,
                 ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                FormaErrorBanner(_error!),
-              ],
+              ),
               const SizedBox(height: 16),
               if (manual) ...[
                 FormaPrimaryButton(
@@ -204,12 +165,8 @@ class _PremiumSheetState extends State<_PremiumSheet> {
                   onTap: _working ? null : _request,
                 ),
               ] else
-                FormaPrimaryButton(
-                  label: selfServe
-                      ? 'Subscribe · ${info.monthlyLabel}'
-                      : 'Subscription unavailable',
-                  loading: _working,
-                  onTap: _working || !selfServe ? null : _subscribe,
+                const FormaPanel(
+                  child: Text('Contact the Forma team to activate Pro.'),
                 ),
               const SizedBox(height: 10),
               FormaSecondaryButton(
@@ -217,13 +174,6 @@ class _PremiumSheetState extends State<_PremiumSheet> {
                 onTap: _working ? null : () => Navigator.of(context).pop(false),
               ),
               const SizedBox(height: 10),
-              if (selfServe)
-                Center(
-                  child: Text(
-                    'Cancel any time.',
-                    style: formaText(12, FontWeight.w400, AppColors.textMuted),
-                  ),
-                ),
             ],
           ),
         ),

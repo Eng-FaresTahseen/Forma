@@ -48,12 +48,12 @@ class HomeScreen extends StatefulWidget {
   /// AI meal estimate for the Add food sheet (null hides "Describe your meal").
   final Future<MealEstimate> Function(String description)? onEstimateMeal;
 
-  /// Premium: AI estimate from a photo, and the check run when the image icon
+  /// Pro: AI estimate from a photo, and the check run when the image icon
   /// is tapped (shows the subscription popup to Free users).
   final Future<MealEstimate> Function(Uint8List image, String description)?
   onEstimateMealPhoto;
-  final Future<bool> Function()? onRequirePremium;
-  final bool isPremium;
+  final Future<bool> Function()? onRequirePro;
+  final bool hasPaidAccess;
   final bool foodImageEnabled;
   final FoodAnalysisUsage? photoUsage;
   final Future<FoodAnalysisUsage?> Function()? onRefreshPhotoUsage;
@@ -104,8 +104,8 @@ class HomeScreen extends StatefulWidget {
     this.onAddFood,
     this.onEstimateMeal,
     this.onEstimateMealPhoto,
-    this.onRequirePremium,
-    this.isPremium = false,
+    this.onRequirePro,
+    this.hasPaidAccess = false,
     this.foodImageEnabled = true,
     this.photoUsage,
     this.onRefreshPhotoUsage,
@@ -156,8 +156,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _scheduleGreetingRefresh() {
     _greetingTimer?.cancel();
     final now = DateTime.now();
-    final wait = Greeting.nextBoundary(now).difference(now) +
-        const Duration(seconds: 1);
+    final wait =
+        Greeting.nextBoundary(now).difference(now) + const Duration(seconds: 1);
     _greetingTimer = Timer(wait, () {
       if (!mounted) return;
       setState(() {});
@@ -198,8 +198,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       onSave: save,
       onEstimate: widget.onEstimateMeal,
       onEstimatePhoto: widget.onEstimateMealPhoto,
-      onRequirePremium: widget.onRequirePremium,
-      isPremium: widget.isPremium,
+      onRequirePro: widget.onRequirePro,
+      hasPaidAccess: widget.hasPaidAccess,
       foodImageEnabled: widget.foodImageEnabled,
       photoUsage: widget.photoUsage,
       onRefreshPhotoUsage: widget.onRefreshPhotoUsage,
