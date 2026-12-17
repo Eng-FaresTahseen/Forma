@@ -86,15 +86,18 @@ class CoachRepository {
     }
   }
 
-  /// False only when the server answers that no AI is configured. Any other
-  /// problem (offline, server error) counts as "available" so the screen
-  /// does not claim something it does not know.
-  Future<bool> available() async {
+  /// GET /api/coach/status. A failed request is [CoachAvailability.unknown],
+  /// never "available".
+  Future<CoachAvailability> availability() async {
     try {
       final j = asObject(await _api.get(ApiConfig.url('coach', 'status')));
-      return asBool(j['available'], true);
+      return switch (j['available']) {
+        true => CoachAvailability.available,
+        false => CoachAvailability.unavailable,
+        _ => CoachAvailability.unknown,
+      };
     } on ApiException {
-      return true;
+      return CoachAvailability.unknown;
     }
   }
 }

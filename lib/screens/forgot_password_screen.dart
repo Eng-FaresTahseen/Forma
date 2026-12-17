@@ -11,6 +11,7 @@ class ForgotPasswordScreen extends StatefulWidget {
   final ValueChanged<String>? onSend;
   final bool isLoading;
   final String? errorMessage;
+  final String initialEmail;
 
   const ForgotPasswordScreen({
     super.key,
@@ -18,6 +19,7 @@ class ForgotPasswordScreen extends StatefulWidget {
     this.onSend,
     this.isLoading = false,
     this.errorMessage,
+    this.initialEmail = '',
   });
 
   @override
@@ -25,7 +27,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.initialEmail);
   String? _emailErr;
 
   @override

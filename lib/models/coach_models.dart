@@ -114,6 +114,37 @@ List<Map<String, String>> historyForServer(
   ];
 }
 
+/// Whether the coach can answer. [unknown]: the check itself failed (offline,
+/// server error), which says nothing either way.
+enum CoachAvailability { available, unavailable, unknown }
+
+/// `monthly` of GET /api/coach/usage, exactly as the server computed it.
+class MonthlyAiUsage {
+  final String planName;
+  final int totalTokens;
+  final int? tokenLimit, remainingTokens;
+  final bool exhausted;
+  const MonthlyAiUsage({
+    this.planName = '',
+    this.totalTokens = 0,
+    this.tokenLimit,
+    this.remainingTokens,
+    this.exhausted = false,
+  });
+
+  factory MonthlyAiUsage.fromJson(Map<String, dynamic> j) => MonthlyAiUsage(
+    planName: asString(j['planDisplayName']),
+    totalTokens: asInt(j['totalTokens']),
+    tokenLimit: j['monthlyTokenLimit'] is num
+        ? asInt(j['monthlyTokenLimit'])
+        : null,
+    remainingTokens: j['remainingTokens'] is num
+        ? asInt(j['remainingTokens'])
+        : null,
+    exhausted: asBool(j['quotaExhausted']) || asBool(j['tokensExhausted']),
+  );
+}
+
 /// GET /api/coach/usage: today's coach-message allowance of this user (photo
 /// analyses have their own, GET /api/coach/food-analysis/usage). The server
 /// enforces it; the app only shows it.
@@ -122,9 +153,8 @@ class AiUsage {
   final int percentLeft; // 0..100
   final DateTime? resetsAt;
 
-  /// The user saved their own Gemini key: the app's daily limit does not apply
-  /// (Google's limits on their key do).
-  final bool usingOwnKey;
+  /// This month's token allowance (only GET usage sends it).
+  final MonthlyAiUsage? monthly;
 
   /// Today's counters, exactly as the server reports them
   /// ({tokensUsed, tokensLimit, requestsUsed, requestsLimit}). 0 = not sent.
@@ -133,7 +163,7 @@ class AiUsage {
     required this.plan,
     required this.percentLeft,
     this.resetsAt,
-    this.usingOwnKey = false,
+    this.monthly,
     this.tokensUsed = 0,
     this.tokensLimit = 0,
     this.requestsUsed = 0,
@@ -154,6 +184,9 @@ class AiUsage {
         percentLeft: limit > 0 ? (left * 100 / limit).round() : 100,
         requestsUsed: limit - left,
         requestsLimit: limit,
+        monthly: j['monthly'] is Map
+            ? MonthlyAiUsage.fromJson(asObject(j['monthly']))
+            : null,
       );
     }
     return AiUsage._legacy(j);
@@ -163,7 +196,6 @@ class AiUsage {
     plan: asString(j['plan'], 'free'),
     percentLeft: asInt(j['percentLeft'], 100).clamp(0, 100).toInt(),
     resetsAt: DateTime.tryParse(asString(j['resetsAt']))?.toLocal(),
-    usingOwnKey: asBool(j['usingOwnKey']),
     tokensUsed: asInt(j['tokensUsed']),
     tokensLimit: asInt(j['tokensLimit']),
     requestsUsed: asInt(j['requestsUsed']),
@@ -172,26 +204,29 @@ class AiUsage {
 
   bool get hasCounters => tokensLimit > 0 || requestsLimit > 0;
 
-  bool get exhausted => !usingOwnKey && percentLeft <= 0;
+  /// The effective plan, for display.
+  String get planName => switch (plan.toLowerCase()) {
+    'pro' => 'Pro',
+    'max' => 'Max',
+    'premium' => 'Premium',
+    _ => 'Free',
+  };
+
+  /// Chat replies carry no monthly figures: keep the last known ones.
+  AiUsage keepingMonthly(AiUsage? last) => monthly != null
+      ? this
+      : AiUsage(
+          plan: plan,
+          percentLeft: percentLeft,
+          resetsAt: resetsAt,
+          tokensUsed: tokensUsed,
+          tokensLimit: tokensLimit,
+          requestsUsed: requestsUsed,
+          requestsLimit: requestsLimit,
+          monthly: last?.monthly,
+        );
+
+  bool get exhausted => percentLeft <= 0;
   bool get low => percentLeft <= 20;
 }
 
-/// GET/POST/DELETE /api/ai-key. The key itself is never sent back: only
-/// whether one is saved and its last 4 characters.
-class AiKeyStatus {
-  /// False when the server cannot store keys (feature switched off).
-  final bool enabled;
-  final bool hasOwnKey;
-  final String hint;
-  const AiKeyStatus({
-    this.enabled = false,
-    this.hasOwnKey = false,
-    this.hint = '',
-  });
-
-  factory AiKeyStatus.fromJson(Map<String, dynamic> j) => AiKeyStatus(
-    enabled: asBool(j['enabled']),
-    hasOwnKey: asBool(j['hasOwnKey']),
-    hint: asString(j['hint']),
-  );
-}

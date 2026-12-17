@@ -34,7 +34,7 @@ import '../state/support_controller.dart';
 import '../state/user_scope.dart';
 import '../state/workout_plan_controller.dart';
 import 'admin_dashboard_screen.dart';
-import 'ai_key_screen.dart';
+import 'change_password_screen.dart';
 import 'coach_screen.dart';
 import 'coming_soon_screen.dart';
 import 'faq_screen.dart';
@@ -517,7 +517,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           onOpenCoach: () => _backToTab(FormaBottomNav.coachIndex),
           onOpenFaq: _openFaq,
           onOpenSupport: _openSupport,
-          onOpenAiKey: _openAiKey,
         ),
       ),
     );
@@ -548,25 +547,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     );
   }
 
-  /// The user's own Gemini key. It goes to the server only; the app never
-  /// keeps it. The allowance line is refreshed after a change.
-  void _openAiKey() {
+  void _openChangePassword() {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (ctx) => AiKeyScreen(
-          onLoad: _s.aiKey.status,
-          onSave: (k) async {
-            final r = await _s.aiKey.save(k);
-            unawaited(_coach.refreshUsage());
-            return r;
-          },
-          onRemove: () async {
-            final r = await _s.aiKey.remove();
-            unawaited(_coach.refreshUsage());
-            return r;
-          },
-          onBack: () => Navigator.of(ctx).pop(),
-        ),
+      MaterialPageRoute<void>(
+        builder: (_) => ChangePasswordScreen(session: _s.session),
       ),
     );
   }
@@ -938,7 +922,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onOpenPlans: _openPlans,
         onOpenFaq: _openFaq,
         onOpenSupport: _openSupport,
-        onOpenAiKey: _openAiKey,
         navIndex: FormaBottomNav.coachIndex,
         onNavTap: _goTab,
       ),
@@ -966,6 +949,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onUnitsAndLanguage: () =>
             _comingSoon('Units and language', Icons.language_rounded),
         onLogOut: _logOut,
+        onChangePassword: _openChangePassword,
         planName: _subscription.info.planName,
         onOpenPlans: _openPlans,
         onOpenFaq: _openFaq,

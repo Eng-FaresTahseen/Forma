@@ -19,8 +19,7 @@ and implemented in the app (`data/http_feature_repositories.dart`,
 ## Still not covered by the API document
 
 The app still calls these; verify them with the backend team:
-`/api/ai-key` (own Gemini key), `/api/plan`, `/api/plan/subscribe|cancel`,
-`/api/coach/status`, `/api/nutrition/estimate` (text estimate),
+`/api/plan`, `/api/plan/subscribe|cancel`,
 `/api/auth/forgot-password`, `/api/auth/reset-password`,
 `/api/profile/target-weight`.
 

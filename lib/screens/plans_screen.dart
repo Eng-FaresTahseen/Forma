@@ -28,7 +28,6 @@ class PlansScreen extends StatefulWidget {
   final VoidCallback? onOpenCoach;
   final VoidCallback? onOpenFaq;
   final VoidCallback? onOpenSupport;
-  final VoidCallback? onOpenAiKey;
 
   const PlansScreen({
     super.key,
@@ -41,7 +40,6 @@ class PlansScreen extends StatefulWidget {
     this.onOpenCoach,
     this.onOpenFaq,
     this.onOpenSupport,
-    this.onOpenAiKey,
   });
 
   @override
@@ -103,7 +101,6 @@ class _PlansScreenState extends State<PlansScreen> {
                           usage: widget.coach.usage,
                           loading: _usageLoading,
                           onRetry: _refreshAll,
-                          onOpenAiKey: widget.onOpenAiKey,
                         ),
                         const SizedBox(height: 22),
                         const FormaSectionLabel('Compare plans'),
@@ -163,12 +160,10 @@ class _UsagePanel extends StatelessWidget {
   final AiUsage? usage;
   final bool loading;
   final VoidCallback onRetry;
-  final VoidCallback? onOpenAiKey;
   const _UsagePanel({
     required this.usage,
     required this.loading,
     required this.onRetry,
-    this.onOpenAiKey,
   });
 
   @override
@@ -184,15 +179,6 @@ class _UsagePanel extends StatelessWidget {
               message: 'Could not load your AI usage.',
               onRetry: onRetry,
             );
-    }
-    if (u.usingOwnKey) {
-      return FormaPanel(
-        child: Text(
-          'You are using your own Gemini key, so the daily Forma allowance '
-          'does not apply. Google\'s limits on your key do.',
-          style: formaText(14, FontWeight.w500, AppColors.textMuted, h: 1.4),
-        ),
-      );
     }
     final color = u.exhausted
         ? AppColors.danger
@@ -220,11 +206,12 @@ class _UsagePanel extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           FormaProgressBar(u.percentLeft / 100),
+          const SizedBox(height: 14),
+          _UsageLine(label: 'Current plan', value: u.planName),
           if (u.hasCounters) ...[
-            const SizedBox(height: 14),
             if (u.requestsLimit > 0)
               _UsageLine(
-                label: 'Requests',
+                label: 'Messages today',
                 value:
                     '${formatCount(u.requestsUsed)} of ${formatCount(u.requestsLimit)}',
               ),
@@ -235,6 +222,27 @@ class _UsagePanel extends StatelessWidget {
                     '${formatCount(u.tokensUsed)} of ${formatCount(u.tokensLimit)}',
               ),
           ],
+          if (u.monthly case final m?) ...[
+            _UsageLine(
+              label: 'Tokens this month',
+              value: formatCount(m.totalTokens),
+            ),
+            if (m.tokenLimit case final limit?)
+              _UsageLine(
+                label: 'Monthly allowance',
+                value: formatCount(limit),
+              ),
+            if (m.remainingTokens case final left?)
+              _UsageLine(label: 'Remaining', value: formatCount(left)),
+            if (m.exhausted)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Your monthly AI allowance is used up.',
+                  style: formaText(13, FontWeight.w700, AppColors.danger),
+                ),
+              ),
+          ],
           const SizedBox(height: 8),
           Text(
             u.resetsAt == null
@@ -242,16 +250,6 @@ class _UsagePanel extends StatelessWidget {
                 : 'Resets at ${formatClock(u.resetsAt!)}. Shafeq and meal estimates share it.',
             style: formaText(13, FontWeight.w400, AppColors.textMuted, h: 1.35),
           ),
-          if (u.exhausted && onOpenAiKey != null) ...[
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: onOpenAiKey,
-              child: Text(
-                'Use your own key to keep going',
-                style: formaText(14, FontWeight.w800, AppColors.primary),
-              ),
-            ),
-          ],
         ],
       ),
     );

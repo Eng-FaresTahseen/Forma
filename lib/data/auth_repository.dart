@@ -153,6 +153,25 @@ class AuthRepository {
     return me();
   }
 
+  /// Changes the password of the signed-in user and stores the new token pair
+  /// (the server revokes every older refresh token). False when the server sent
+  /// no pair: the caller must then end the local session.
+  Future<bool> changePassword(String current, String next) async {
+    final j = asObject(
+      await _api
+          .post(
+            ApiConfig.url('auth', 'change-password'),
+            body: {'currentPassword': current, 'newPassword': next},
+          )
+          .onlineOnly('Changing your password'),
+    );
+    final access = asString(j['accessToken']);
+    final refresh = asString(j['refreshToken']);
+    if (access.isEmpty || refresh.isEmpty) return false;
+    await _tokens.save(access: access, refresh: refresh);
+    return true;
+  }
+
   /// Forget the tokens on this phone without calling the server.
   Future<void> discardLocalSession() => _tokens.clear();
 

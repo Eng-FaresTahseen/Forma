@@ -25,6 +25,7 @@ JSON in and out. All except the public auth endpoints (signup, login, google, ve
 | `POST /api/auth/refresh` | Swap a refresh token for a new pair (old one is revoked) | `{refreshToken}` | `{accessToken, refreshToken}` |
 | `POST /api/auth/logout` | Revoke the refresh token | `{refreshToken}` | `204` |
 | `GET /api/auth/me` | Current user (works before verification) | none | `200 {id,publicId,name,email,createdAt,emailVerified}` |
+| `POST /api/auth/change-password` | Signed in, verified. Revokes all refresh tokens and returns a new pair; access tokens already issued stay valid until they expire. 5/min | `{currentPassword,newPassword}` (min 8) | `200 {user,accessToken,refreshToken,...}`; `400 CURRENT_PASSWORD_INCORRECT` / `PASSWORD_UNCHANGED` / validation; `409 PASSWORD_NOT_SET` (Google-only: use forgot-password); `401` |
 
 `409` when the email exists. Store only `SHA-256(refreshToken)` in `refresh_tokens.tokenHash`.
 Tables added: `users.google_subject` (nullable, unique), `password_reset_challenge` and the email verification table (only an HMAC of each code is stored).
@@ -120,9 +121,9 @@ Calories are not stored: the app computes `4·protein + 4·carbs + 9·fat`.
 | `POST /api/nutrition/logs` | **Add** macros to the day (create the row if missing) | `{date,proteinG,carbsG,fatG}` | `DayTotals` |
 | `DELETE /api/nutrition/logs?date=` | Reset the day's macros to 0 (water kept) | none | `DayTotals` |
 | `POST /api/nutrition/water` | **Add** water to the day | `{date,amountMl}` | `DayTotals` |
-| `POST /api/nutrition/estimate` | AI estimate of ONE meal described in words and/or (**Premium**) a photo. **Saves nothing**: the user checks it and adds it with `POST /logs` | `{description?, imageBase64?}` (one of them required) | `{name,proteinG,carbsG,fatG,kcal,confidence,note}` |
+| `POST /api/nutrition/estimate` | AI estimate of ONE meal described in words. **Saves nothing**. Uses one message of the daily coach allowance | `{description}` (1 to 300 characters) | `{name,proteinG,carbsG,fatG,kcal,confidence,note}` (`confidence`: LOW, MEDIUM, HIGH) |
 
-`estimate`: calories are recomputed from the grams (4/4/9), impossible values are rejected with `422`,
+`estimate`: calories come from the grams (4/4/9). `400` empty or too long, `422` refused by the provider, `429` allowance used up or more than 10 per minute, `502` unusable AI answer, `503` AI unavailable; plan and monthly quota denials answer as for the coach. Photos go to `POST /api/coach/food-analysis`.
 `503` without an AI key, `429` above 15 per minute. `imageBase64` (JPEG/PNG/WebP, max 5 MB decoded) on the Free plan answers `402` "Photo calorie estimates are a Premium feature."
 
 ```json
@@ -166,29 +167,14 @@ A user is PREMIUM when `users.subscription_plan = 'PREMIUM'` and `users.subscrip
 | Endpoint | Function | Request | Response |
 |---|---|---|---|
 | `POST /api/coach/chat` | Ask the AI coach (key stays on the server; prompt built from profile, plan, targets, recent workouts, meals and weight). With a meal photo (**Premium**; `402` on Free) the message may be empty | `{message?, history?:[{role,text}], imageBase64?}` | `{reply, flagged}` |
-| `GET /api/coach/usage` | The user's AI allowance for today (coach + meal estimates share it) | none | `{plan,tokensUsed,tokensLimit,requestsUsed,requestsLimit,percentLeft,resetsAt}` |
-| `GET /api/coach/status` | Is an AI provider configured? | none | `{available, provider}` |
+| `GET /api/coach/usage` | Today's messages and this month's tokens | none | `{plan, remaining, dailyLimit, tokens?, monthly?:{planCode,planDisplayName,periodStart,periodEnd,inputTokens,outputTokens,totalTokens,monthlyTokenLimit?,remainingTokens?,tokenUsagePercent,tokensExhausted,quotaExhausted,features}}` |
+| `GET /api/coach/status` | Does the effective plan include the coach, and is a provider configured for it? No AI call | none | `{available, plan}` |
 
 `history` = the last turns of the chat (`role` is `user` or `assistant`); the server stores nothing.
 Every message passes the safety layer: crisis / eating-disorder messages get a fixed answer without calling the model,
 and the model's answer is validated (no daily calories below 1500 men / 1200 women, no loss faster than ~1 kg per week,
 no drug advice, medical note on pain questions). `flagged = true` when the answer was changed or replaced.
 `503` when no AI key is configured. `429` when more than 20 messages per minute, or when the user has used today's AI allowance (free plan: 60,000 tokens or 30 requests per day, whichever comes first; resets at midnight UTC). The allowance is per user; everyone shares the one provider key.
-
-## ai-key (optional: the user's own Gemini key)
-
-| Endpoint | Function | Request | Response |
-|---|---|---|---|
-| `GET /api/ai-key` | Is an own key saved? | none | `{enabled,hasOwnKey,hint}` |
-| `POST /api/ai-key` | Save or replace the key (checked with Google first, stored encrypted) | `{apiKey}` | `{enabled,hasOwnKey,hint}` |
-| `DELETE /api/ai-key` | Remove the key (back to the shared key) | none | `{enabled,hasOwnKey,hint}` |
-
-The key is never returned (`hint` = last 4 characters). `enabled=false` / `503` when the server has no `AI_KEY_ENCRYPTION_SECRET`.
-`400` when the key looks wrong or Google rejects it. Max 5 requests per minute per user.
-With an own key the app's daily allowance is **not** applied; `GET /api/coach/usage` then answers `usingOwnKey: true`.
-If Google says the user's key is out of quota, coach and estimate answer `429` with a readable message
-(daily limit vs per-minute limit and how long to wait, taken from Google's answer; a generic message if Google gives none).
-If Google rejects the key later, they answer `400` asking the user to check or remove it.
 
 ## groups ("Gym Crew", not in your entities yet)
 

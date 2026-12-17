@@ -18,7 +18,6 @@ class CoachScreen extends StatefulWidget {
   final int navIndex;
 
   /// Opens More > AI key (shown when the daily limit is reached).
-  final VoidCallback? onOpenAiKey;
 
   /// Tapped image icon: returns true when the user is Premium (or just became
   /// Premium); a Free user sees the subscription popup first. Null hides the
@@ -39,7 +38,6 @@ class CoachScreen extends StatefulWidget {
   const CoachScreen({
     super.key,
     required this.controller,
-    this.onOpenAiKey,
     this.onRequirePremium,
     this.isPremium = true,
     this.onOpenPlans,
@@ -243,13 +241,19 @@ class _CoachScreenState extends State<CoachScreen> {
                             ),
                           ),
                           Text(
-                            c.available
-                                ? 'Forma fitness coach'
-                                : 'Not available right now',
+                            switch (c.availability) {
+                              CoachAvailability.unavailable =>
+                                'Not available right now',
+                              CoachAvailability.unknown =>
+                                "Can't check the coach right now",
+                              _ => 'Forma fitness coach',
+                            },
                             style: formaText(
                               14,
                               FontWeight.w400,
-                              c.available
+                              c.availability == null ||
+                                      c.availability ==
+                                          CoachAvailability.available
                                   ? AppColors.textMuted
                                   : AppColors.warning,
                             ),
@@ -258,15 +262,13 @@ class _CoachScreenState extends State<CoachScreen> {
                             GestureDetector(
                               onTap: widget.onOpenPlans,
                               child: Text(
-                                c.usage!.usingOwnKey
-                                    ? 'Using your own Gemini key'
-                                    : c.blocked
+                                c.blocked
                                     ? 'Daily AI limit reached. Resets ${_resetText(c.usage!)}'
                                     : 'Daily AI allowance: ${c.usage!.percentLeft}% left',
                                 style: formaText(
                                   12,
                                   FontWeight.w500,
-                                  c.usage!.low && !c.usage!.usingOwnKey
+                                  c.usage!.low
                                       ? AppColors.warning
                                       : AppColors.textMuted,
                                 ),
@@ -279,18 +281,6 @@ class _CoachScreenState extends State<CoachScreen> {
                               onTap: widget.onOpenPlans,
                               child: Text(
                                 'Upgrade for a bigger allowance',
-                                style: formaText(
-                                  12,
-                                  FontWeight.w800,
-                                  AppColors.primary,
-                                ),
-                              ),
-                            ),
-                          if (c.blocked && widget.onOpenAiKey != null)
-                            GestureDetector(
-                              onTap: widget.onOpenAiKey,
-                              child: Text(
-                                'Use your own key to keep going',
                                 style: formaText(
                                   12,
                                   FontWeight.w800,

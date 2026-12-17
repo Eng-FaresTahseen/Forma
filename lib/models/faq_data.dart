@@ -30,7 +30,7 @@ final List<FaqItem> kFaqItems = [
   const FaqItem(
     'Shafeq',
     'I reached my daily limit. What can I do?',
-    'Wait for the reset time shown in Shafeq\'s chat, upgrade to ${PlanLabels.paid} for a bigger allowance, or add your own Gemini key if your account offers that option.',
+    'Wait for the reset time shown in Shafeq\'s chat, or upgrade to ${PlanLabels.paid} for a bigger allowance.',
   ),
   FaqItem(
     'Plans',
@@ -70,7 +70,7 @@ final List<FaqItem> kFaqItems = [
   const FaqItem(
     'Privacy',
     'Is my data safe?',
-    'The app talks only to the Forma server. AI provider keys never live in the app. If you add your own Gemini key it is stored encrypted on the server and never shown again.',
+    'The app talks only to the Forma server. AI provider keys never live in the app.',
   ),
   const FaqItem(
     'Help',

@@ -181,9 +181,17 @@ class _SignUpPageState extends State<_SignUpPage> {
 }
 
 /// Forgot password, step 1: ask for the email, then open step 2.
+/// The same forgot-password flow for someone who is signed in (this is how a
+/// Google-only account sets its first password).
+Route<void> signedInPasswordResetRoute(SessionController session) =>
+    MaterialPageRoute<void>(
+      builder: (_) => _ForgotPasswordPage(session: session, signedIn: true),
+    );
+
 class _ForgotPasswordPage extends StatefulWidget {
   final SessionController session;
-  const _ForgotPasswordPage({required this.session});
+  final bool signedIn;
+  const _ForgotPasswordPage({required this.session, this.signedIn = false});
 
   @override
   State<_ForgotPasswordPage> createState() => _ForgotPasswordPageState();
@@ -209,6 +217,7 @@ class _ForgotPasswordPageState extends State<_ForgotPasswordPage> {
             session: widget.session,
             email: email,
             timing: timing,
+            signedIn: widget.signedIn,
           ),
         ),
       );
@@ -229,6 +238,7 @@ class _ForgotPasswordPageState extends State<_ForgotPasswordPage> {
     return ForgotPasswordScreen(
       isLoading: _loading,
       errorMessage: _error,
+      initialEmail: widget.signedIn ? widget.session.user?.email ?? '' : '',
       onBack: () => Navigator.of(context).pop(),
       onSend: _send,
     );
@@ -241,10 +251,12 @@ class _ResetPasswordPage extends StatefulWidget {
   final SessionController session;
   final String email;
   final PasswordResetTiming timing;
+  final bool signedIn;
   const _ResetPasswordPage({
     required this.session,
     required this.email,
     required this.timing,
+    this.signedIn = false,
   });
 
   @override
@@ -275,6 +287,17 @@ class _ResetPasswordPageState extends State<_ResetPasswordPage> {
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       final nav = Navigator.of(context);
+      if (widget.signedIn) {
+        // The server revoked this session too. The gate in main.dart closes
+        // these pages and shows the login screen.
+        await widget.session.signOutKeepingData();
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Password set. Log in with your new password.'),
+          ),
+        );
+        return;
+      }
       // Close this page and the "forgot password" page: back on the login screen.
       nav.pop();
       nav.pop();

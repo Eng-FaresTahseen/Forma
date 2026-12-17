@@ -29,7 +29,7 @@ class CoachController extends ChangeNotifier {
 
   late List<ChatMessage> _messages;
   bool _waiting = false;
-  bool _available = true;
+  CoachAvailability? _availability;
   bool _disposed = false;
   String? _lastFailed;
   Uint8List? _lastFailedPhoto;
@@ -38,8 +38,8 @@ class CoachController extends ChangeNotifier {
   List<ChatMessage> get messages => List.unmodifiable(_messages);
   bool get waiting => _waiting;
 
-  /// False only when the server says no AI is configured.
-  bool get available => _available;
+  /// Null until the first check.
+  CoachAvailability? get availability => _availability;
 
   /// Today's AI allowance (null until loaded or when unreadable).
   AiUsage? get usage => _usage;
@@ -76,9 +76,13 @@ class CoachController extends ChangeNotifier {
       notifyListeners();
     }
     await refreshUsage();
-    final ok = await _repo.available();
-    if (ok != _available) {
-      _available = ok;
+    await _checkAvailability();
+  }
+
+  Future<void> _checkAvailability() async {
+    final a = await _repo.availability();
+    if (a != _availability) {
+      _availability = a;
       notifyListeners();
     }
   }
@@ -120,7 +124,8 @@ class CoachController extends ChangeNotifier {
               history: history,
               responseType: responseType,
             );
-      if (reply.usage != null) _usage = reply.usage;
+      if (reply.usage != null) _usage = reply.usage!.keepingMonthly(_usage);
+      if (photo == null) _availability = CoachAvailability.available;
       _messages = [
         ..._messages,
         ChatMessage(
@@ -144,6 +149,7 @@ class CoachController extends ChangeNotifier {
         photo: photo,
       );
       if (needsPremium) onPremiumRequired?.call();
+      unawaited(_checkAvailability());
     } catch (_) {
       _fail(
         text,
@@ -178,7 +184,7 @@ class CoachController extends ChangeNotifier {
     unawaited(_store.save(_messages));
   }
 
-  /// Re-reads today's allowance (also after the user adds or removes their own key).
+  /// Re-reads today's allowance.
   Future<void> refreshUsage() async {
     final u = await _repo.usage();
     if (u != null) {

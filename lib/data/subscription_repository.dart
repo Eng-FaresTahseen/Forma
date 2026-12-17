@@ -20,7 +20,12 @@ class SubscriptionRepository {
   Future<SubscriptionInfo> get() async {
     final j = asObject(await _api.get(ApiConfig.url('coach', 'usage')));
     return SubscriptionInfo(
-      premium: asString(j['plan']).toUpperCase() == 'PREMIUM',
+      // The server sends FREE, PRO or MAX (PREMIUM: older servers).
+      premium: const {
+        'PRO',
+        'MAX',
+        'PREMIUM',
+      }.contains(asString(j['plan']).toUpperCase()),
       canSubscribe: false,
     );
   }

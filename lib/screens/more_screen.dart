@@ -16,6 +16,7 @@ class MoreScreen extends StatelessWidget {
   final VoidCallback? onNotifications;
   final VoidCallback? onUnitsAndLanguage;
   final VoidCallback? onLogOut;
+  final VoidCallback? onChangePassword;
 
   /// Plan, help and updates.
   final VoidCallback? onOpenPlans;
@@ -46,6 +47,7 @@ class MoreScreen extends StatelessWidget {
     this.onNotifications,
     this.onUnitsAndLanguage,
     this.onLogOut,
+    this.onChangePassword,
     this.onOpenPlans,
     this.onOpenFaq,
     this.onOpenSupport,
@@ -171,6 +173,14 @@ class MoreScreen extends StatelessWidget {
             title: 'Units and language',
             onTap: onUnitsAndLanguage,
           ),
+          if (onChangePassword != null) ...[
+            const SizedBox(height: 12),
+            FormaMenuTile(
+              icon: Icons.lock_outline_rounded,
+              title: 'Change password',
+              onTap: onChangePassword,
+            ),
+          ],
           const SizedBox(height: 12),
           const _BackgroundAnimationTile(),
           const SizedBox(height: 22),
