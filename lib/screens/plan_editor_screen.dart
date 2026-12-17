@@ -158,7 +158,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
                     ),
                     if (items.isNotEmpty)
                       Text(
-                        l10n('${plan.setsOn(_day)} sets · ~${plan.minutesOn(_day)} min', 'المجموعات: ${plan.setsOn(_day)} · ~${plan.minutesOn(_day)} دقيقة'),
+                        l10n('${plan.setsOn(_day)} sets · ~${plan.minutesOn(_day)} min', '${plan.setsOn(_day)} مجموعة · ~${plan.minutesOn(_day)} د'),
                         style: formaText(
                           15,
                           FontWeight.w500,

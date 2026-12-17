@@ -386,16 +386,20 @@ class FormaLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(size * 0.28),
-      ),
-      child: Image.asset(
-        'assets/icons/icon.png',
-        fit: BoxFit.contain,
+    final radius = BorderRadius.circular(size * 0.3);
+    return ClipRRect(
+      borderRadius: radius,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: radius,
+        ),
+        child: Image.asset(
+          'assets/icons/icon.png',
+          fit: BoxFit.cover,
+        ),
       ),
     );
   }

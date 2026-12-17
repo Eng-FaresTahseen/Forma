@@ -1,4 +1,5 @@
 import '../core/l10n/app_locale.dart';
+import 'dart:typed_data';
 import 'dart:convert';
 
 import '../core/network/api_client.dart';

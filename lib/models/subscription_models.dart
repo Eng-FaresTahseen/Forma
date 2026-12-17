@@ -1,5 +1,6 @@
 import '../core/l10n/app_locale.dart';
 import '../core/utils/json_utils.dart';
+import '../core/config/plan_labels.dart';
 
 /// The effective subscription returned by GET /api/subscription.
 /// The backend's canonical plan codes are FREE, PRO and MAX. PREMIUM is

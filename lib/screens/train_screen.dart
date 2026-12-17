@@ -265,7 +265,7 @@ class TrainScreen extends StatelessWidget {
                   subtitle: plan.daySubtitle(d),
                   detail: l10n(
                     '${plan.setsOn(d)} sets · ~${plan.minutesOn(d)} min',
-                    'المجموعات: ${plan.setsOn(d)} · ~${plan.minutesOn(d)} دقيقة',
+                    '${plan.setsOn(d)} مجموعة\n~${plan.minutesOn(d)} دقيقة',
                   ),
                   done: completedDays.contains(d),
                   onTap: () => onEditPlan?.call(d, false),
@@ -575,6 +575,8 @@ class _PlanTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: formaText(
                         20,
                         FontWeight.w800,
@@ -598,7 +600,7 @@ class _PlanTile extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 detail,
-                textAlign: TextAlign.right,
+                textAlign: TextAlign.end,
                 style: formaText(14, FontWeight.w500, AppColors.textMuted),
               ),
             ],

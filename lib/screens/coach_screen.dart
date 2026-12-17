@@ -59,7 +59,7 @@ class _CoachScreenState extends State<CoachScreen> {
 
   int _shown = 0;
   MealPhoto? _photo;
-  bool _composerRtl = false;
+  bool _composerRtl = AppLocale.isArabic;
 
   /// (chip label, the request, response type): the AI answers with a card.
   static const _planPrompts = [
@@ -169,7 +169,7 @@ class _CoachScreenState extends State<CoachScreen> {
 
     setState(() {
       _photo = null;
-      _composerRtl = false;
+      _composerRtl = AppLocale.isArabic;
     });
 
     widget.controller.send(
@@ -621,7 +621,9 @@ class _CoachScreenState extends State<CoachScreen> {
                               ? TextAlign.right
                               : TextAlign.left,
                           onChanged: (value) {
-                            final rtl = containsArabic(value);
+                            final rtl = value.trim().isEmpty
+                                ? AppLocale.isArabic
+                                : containsArabic(value);
 
                             if (rtl != _composerRtl) {
                               setState(() => _composerRtl = rtl);
