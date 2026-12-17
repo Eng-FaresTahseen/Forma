@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forma/core/theme/app_theme.dart';
+import 'package:forma/core/widgets/forma_ui.dart';
 import 'package:forma/screens/welcome_screen.dart';
 
-/// Smoke tests for the signed-out entry screen. The screen is pumped on its
-/// own (no AppServices, session, network or database).
+/// Smoke tests for the signed-out entry screen.
+/// No AppServices, session, network or database required.
 void main() {
   Future<void> pumpWelcome(
     WidgetTester tester, {
@@ -28,44 +29,51 @@ void main() {
           ),
           child: child!,
         ),
-        home: WelcomeScreen(onGetStarted: onGetStarted, onLogin: onLogin),
+        home: WelcomeScreen(
+          onGetStarted: onGetStarted,
+          onLogin: onLogin,
+        ),
       ),
     );
-    // The hero loop repeats forever, so pumpAndSettle would never finish.
+
+    // The hero may contain repeating animations.
     await tester.pump(const Duration(seconds: 2));
   }
 
-  final getStarted = find.text('Get Started');
-  final logIn = find.textContaining('Log in', findRichText: true);
+  final getStarted = find.text('Get started');
+  final login = find.text('I already have an account');
 
-  testWidgets('welcome screen renders its content without exceptions', (
-    tester,
-  ) async {
+  testWidgets('welcome screen renders its current content', (tester) async {
     await pumpWelcome(tester);
 
     expect(find.byType(WelcomeScreen), findsOneWidget);
-    expect(find.text('FORMA'), findsOneWidget);
+    expect(find.byType(FormaLogo), findsOneWidget);
+
+    expect(find.text('AI FITNESS COACH'), findsOneWidget);
     expect(
-      find.textContaining('strongest self.', findRichText: true),
+      find.text('Train smarter.\nEat better.\nTogether.'),
       findsOneWidget,
     );
-    expect(find.text('AI Coach'), findsOneWidget);
-    expect(find.text('Fitness Goals'), findsOneWidget);
+
+    expect(find.text('Shafeq'), findsOneWidget);
+    expect(find.text('Nutrition'), findsOneWidget);
+    expect(find.text('Groups'), findsOneWidget);
+    expect(find.text('Works offline'), findsOneWidget);
+
     expect(getStarted, findsOneWidget);
-    expect(
-      find.textContaining('Already have an account?', findRichText: true),
-      findsOneWidget,
-    );
-    expect(logIn, findsOneWidget);
+    expect(login, findsOneWidget);
+
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Get Started calls onGetStarted only', (tester) async {
-    var started = 0, login = 0;
+  testWidgets('Get started calls onGetStarted only', (tester) async {
+    var started = 0;
+    var loginCount = 0;
+
     await pumpWelcome(
       tester,
       onGetStarted: () => started++,
-      onLogin: () => login++,
+      onLogin: () => loginCount++,
     );
 
     await tester.ensureVisible(getStarted);
@@ -73,26 +81,28 @@ void main() {
     await tester.pump();
 
     expect(started, 1);
-    expect(login, 0);
+    expect(loginCount, 0);
   });
 
-  testWidgets('Log in calls onLogin only', (tester) async {
-    var started = 0, login = 0;
+  testWidgets('Login calls onLogin only', (tester) async {
+    var started = 0;
+    var loginCount = 0;
+
     await pumpWelcome(
       tester,
       onGetStarted: () => started++,
-      onLogin: () => login++,
+      onLogin: () => loginCount++,
     );
 
-    await tester.ensureVisible(logIn);
-    await tester.tap(logIn);
+    await tester.ensureVisible(login);
+    await tester.tap(login);
     await tester.pump();
 
-    expect(login, 1);
+    expect(loginCount, 1);
     expect(started, 0);
   });
 
-  testWidgets('renders on a small phone with large text, no overflow', (
+  testWidgets('renders on a small phone with large text without overflow', (
     tester,
   ) async {
     await pumpWelcome(
@@ -103,6 +113,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(getStarted, findsOneWidget);
+    expect(login, findsOneWidget);
   });
 
   testWidgets('renders with reduced motion', (tester) async {
@@ -110,5 +121,6 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(getStarted, findsOneWidget);
+    expect(login, findsOneWidget);
   });
 }
