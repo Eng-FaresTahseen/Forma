@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "source_commit": "377d498c065d81ea42d3ac1e3e7658f08535d135",
+  "videos": {
+    "barbell_curl": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_3/Barbell_curl.mp4",
+      "format": "mp4",
+      "size": 2338269,
+      "sha256": "10e4f7250bd8dc21f7ecc424a4691039cbf68128c9739da81a0603c46e601e6f",
+      "version": 1
+    },
+    "barbell_row": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_2/barbell_row.mp4",
+      "format": "mp4",
+      "size": 2588749,
+      "sha256": "fcbceb849814db02522df74ccb0163e0b13c3a638f22c3cd3a0f68d14ed7ad89",
+      "version": 1
+    },
+    "bench_press": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_1/Barbell_bench_press.mp4",
+      "format": "mp4",
+      "size": 1684625,
+      "sha256": "c263c7724f5ae5e06b227b769d82226b43a763f4bc30a20300acd0f619166c0c",
+      "version": 1
+    },
+    "cable_crunch": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_5/Cable_crunshes.mp4",
+      "format": "mp4",
+      "size": 1751787,
+      "sha256": "a5f304de3a78e4b327cf8f7f9f871b45d659ceccbcf2ad67a6f74e244cbd4aa9",
+      "version": 1
+    },
+    "cable_fly": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_1/Standing_cable_chest_fly.mp4",
+      "format": "mp4",
+      "size": 1856400,
+      "sha256": "1dfdcd679c917716862b33f4acf198ba73605fbecbc13fe3bea92bbff219fb1d",
+      "version": 1
+    },
+    "calf_raise": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_5/Calf_raises.mp4",
+      "format": "mp4",
+      "size": 1605044,
+      "sha256": "a0e00beb56ff1d580874e790e3c28bbd6662ff574265f9317b5f85701b1bcd21",
+      "version": 1
+    },
+    "db_bench": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_1/Dumbbell_bench_press.mp4",
+      "format": "mp4",
+      "size": 1767984,
+      "sha256": "29e9e9c583997fc83b1e9932422f0139fd1afd00d7867f0441d9502e26c2c540",
+      "version": 1
+    },
+    "db_row": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_2/db_row.mp4",
+      "format": "mp4",
+      "size": 2524965,
+      "sha256": "df4028fa983c0d56a63758ed1498640d35a021125db92c5b4b421fac73ad18c9",
+      "version": 1
+    },
+    "db_shoulder_press": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_2/db_shoulder_press.mp4",
+      "format": "mp4",
+      "size": 3708122,
+      "sha256": "d10710f62fc3e5070130ef678b58262b66566faab34ee51a5c97c72f6f8b6149",
+      "version": 1
+    },
+    "dips": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_3/dips.mp4",
+      "format": "mp4",
+      "size": 1537724,
+      "sha256": "516a43381b1c080291334acbe9afd9233179938ff30b54fae443a841295b3ceb",
+      "version": 1
+    },
+    "face_pull": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_3/Face%20Pull.mp4",
+      "format": "mp4",
+      "size": 3176814,
+      "sha256": "934c3e6932d605569c0557517f7ef2f89a3d41b024263bd99d902c9099ec0658",
+      "version": 1
+    },
+    "glute_bridge": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_5/Glute_Bridge.mp4",
+      "format": "mp4",
+      "size": 1415490,
+      "sha256": "b0c55d0534b64a67355f553252ba400d7b572f566ba1f9fb06402bdbff7f40a8",
+      "version": 1
+    },
+    "goblet_squat": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_4/Goblet_squat.mp4",
+      "format": "mp4",
+      "size": 1724579,
+      "sha256": "db8da6e1be8a69f5fad21bc1f20929daa9f99158797ebbf18a1f914db1a8376e",
+      "version": 1
+    },
+    "hammer_curl": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_3/hammer_curl.mp4",
+      "format": "mp4",
+      "size": 2058617,
+      "sha256": "fa109ffd37b957356d1702d4ddccf345c0e85c7a38e80954842f0f1ba08e10a9",
+      "version": 1
+    },
+    "hanging_leg_raise": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_5/Hanging_leg_raise.mp4",
+      "format": "mp4",
+      "size": 1653698,
+      "sha256": "648e7b34d68cf4aa5a3f5ca91183e7011743020f3b50547ea8525169e7dd543d",
+      "version": 1
+    },
+    "hip_thrust": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_5/Hip_thrust.mp4",
+      "format": "mp4",
+      "size": 1398287,
+      "sha256": "76e3dea1569b34613828d29f140a976cc59c3592e7c1f1db4d71e701ae5de848",
+      "version": 1
+    },
+    "incline_db_press": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_1/Incline_dumbbell_press.mp4",
+      "format": "mp4",
+      "size": 1757919,
+      "sha256": "3c78d18a8e24b6c3ea6531f58f60972ee12cfcf71d7a9d0f2ae2f16a28aa2a0b",
+      "version": 1
+    },
+    "lat_pulldown": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_2/lat_pulldown.mp4",
+      "format": "mp4",
+      "size": 2009539,
+      "sha256": "c3a02e67c4f2393aa6f4948138dd52c8907abeaea0435f1d81fb3b2519d272f1",
+      "version": 1
+    },
+    "lateral_raise": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_2/lateral_raise.mp4",
+      "format": "mp4",
+      "size": 1962402,
+      "sha256": "dc250a4df2c5465e03342f7d1409994e84e735d3bde5f9c659700716414f1de3",
+      "version": 1
+    },
+    "leg_curl": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_4/Leg_curl.mp4",
+      "format": "mp4",
+      "size": 1746255,
+      "sha256": "41cf3d05fb4cc3e8d5c69f4fc40fc6ffdb8af4fb652d0dda9d4c86a300c6218d",
+      "version": 1
+    },
+    "leg_extension": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_4/Leg_extension.mp4",
+      "format": "mp4",
+      "size": 1818389,
+      "sha256": "2c89c8b7fc84390e4523f89a34912158ac698bb421aec579cffafe6f7763ceae",
+      "version": 1
+    },
+    "leg_press": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_4/Leg_Press%20%281%29.mp4",
+      "format": "mp4",
+      "size": 1696241,
+      "sha256": "bd65cccaac5f479c6bca1bfac0019061320f9c1525c07dd1c93c86aaab0f5fed",
+      "version": 1
+    },
+    "lunge": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_4/Walking_Lunges.mp4",
+      "format": "mp4",
+      "size": 1950310,
+      "sha256": "9f3d6bfb28160f2030d263811ec93b5ffba0acdb81ce80eeed9d292faab19331",
+      "version": 1
+    },
+    "machine_chest_press": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_1/Machine_chest_press.mp4",
+      "format": "mp4",
+      "size": 1685247,
+      "sha256": "8a987b962ca7480f0aec137714060f715fc117b4ad8fa33dfe58c66b76fef74b",
+      "version": 1
+    },
+    "ohp": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_2/ohp.mp4",
+      "format": "mp4",
+      "size": 2311504,
+      "sha256": "1a536287edc001470595b0ed12a57db1eb544a3bda5e81febe9ccfc3ddbbdd0c",
+      "version": 1
+    },
+    "plank": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_5/Plank.mp4",
+      "format": "mp4",
+      "size": 121347,
+      "sha256": "b798c9091bcc89dcb1228fbdf6060261914ba116ae094c8caebfa2ced76f0f2d",
+      "version": 1
+    },
+    "pull_up": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_1/pull-up.mp4",
+      "format": "mp4",
+      "size": 1631462,
+      "sha256": "4bbe5b3da6d07bbdfa23b583278d2361432d8a38b387ca2b36277a6f617f8b36",
+      "version": 1
+    },
+    "push_up": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_1/Push-up.mp4",
+      "format": "mp4",
+      "size": 1679700,
+      "sha256": "9dce576cde785b8baa9a5794c4534f37dd4c0da237b083f52281a4dd8f45b25f",
+      "version": 1
+    },
+    "rdl": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_4/Romanian_deadlift.mp4",
+      "format": "mp4",
+      "size": 1767935,
+      "sha256": "dbee9623c2d750ee77b9d522f248653c0dd6aa0e0e22e36eddc2d9e58aa8cdc6",
+      "version": 1
+    },
+    "seated_row": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_2/seated_row.mp4",
+      "format": "mp4",
+      "size": 2467599,
+      "sha256": "b9ccaa3fcdbd68ae70f70d661d94631ca0147ce2f9b846803b3e779de144c644",
+      "version": 1
+    },
+    "skull_crusher": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_3/skull_crusher.mp4",
+      "format": "mp4",
+      "size": 3245470,
+      "sha256": "a17c07b21e1778bec6861d9f82af6beb7939c6c6a787fdf809d06146d80b9922",
+      "version": 1
+    },
+    "squat": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_3/squats.mp4",
+      "format": "mp4",
+      "size": 2559793,
+      "sha256": "e34ee3fc1e7e8f6eba8376890f445366f217f1c711ac85ed4d17575d3e7beebe",
+      "version": 1
+    },
+    "triceps_pushdown": {
+      "url": "https://raw.githubusercontent.com/yusuff-mh/Forma-Exercise-Video/377d498c065d81ea42d3ac1e3e7658f08535d135/videos/group_3/Triceps_pushdown.mp4",
+      "format": "mp4",
+      "size": 1836779,
+      "sha256": "b80bafed4d9e6f99bb134d363a43332337ac6f7d517f674fdc7494e90a95db83",
+      "version": 1
+    }
+  }
+}

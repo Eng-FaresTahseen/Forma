@@ -6,6 +6,7 @@ import '../core/l10n/app_locale.dart';
 
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
+import '../core/widgets/exercise_video_player.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/workout_models.dart';
 import 'rest_screen.dart';
@@ -338,6 +339,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               style: formaText(16, FontWeight.w400, AppColors.textMuted),
             ),
             const SizedBox(height: 18),
+
+            // Loads by itself; never blocks logging. Keyed so each exercise
+            // gets (and disposes) its own controller.
+            ExerciseVideoPlayer(
+              key: ValueKey(_cur.def.id),
+              exerciseId: _cur.def.id,
+            ),
+            const SizedBox(height: 14),
 
             if (now != null)
               FormaPanel(

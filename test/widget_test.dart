@@ -45,13 +45,18 @@ void main() {
     await pumpWelcome(tester);
 
     expect(find.byType(WelcomeScreen), findsOneWidget);
-    expect(find.byType(FormaLogo), findsOneWidget);
-    expect(find.text('AI FITNESS COACH'), findsOneWidget);
-    expect(find.text('Train smarter.\nEat better.\nTogether.'), findsOneWidget);
-    expect(find.text('AI Workout Plans'), findsOneWidget);
-    expect(find.text('Smart Nutrition'), findsOneWidget);
+    expect(find.text('FORMA'), findsOneWidget);
+    expect(
+      find.textContaining('strongest self.', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('AI Coach'), findsOneWidget);
+    expect(find.text('Fitness Goals'), findsOneWidget);
     expect(getStarted, findsOneWidget);
-    expect(find.text('I already have an account'), findsOneWidget);
+    expect(
+      find.textContaining('Already have an account?', findRichText: true),
+      findsOneWidget,
+    );
     expect(logIn, findsOneWidget);
     expect(tester.takeException(), isNull);
   });

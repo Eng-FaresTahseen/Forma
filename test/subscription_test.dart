@@ -45,6 +45,7 @@ void main() {
       },
     );
 
+
     test('accepts Premium only as a legacy alias but always displays Pro', () {
       final subscription = SubscriptionInfo.fromJson({
         'plan': 'premium',
