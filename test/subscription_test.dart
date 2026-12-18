@@ -18,28 +18,33 @@ void main() {
       expect(PlanLabels.proMonthlyPriceLabel, '199 EGP / month');
     });
 
-    test('reads the canonical Pro server response and displays EGP pricing', () {
-      final subscription = SubscriptionInfo.fromJson({
-        'plan': 'PRO',
-        'premium': true,
-        'priceEgp': 199,
-        'since': '2026-12-12T10:00:00Z',
-        // Subscription checkout is not available in the current app.
-        'canSubscribe': true,
-      });
+    test(
+      'reads the canonical Pro server response and displays EGP pricing',
+      () {
+        final subscription = SubscriptionInfo.fromJson({
+          'plan': 'PRO',
+          'premium': true,
+          'priceEgp': 199,
+          'since': '2026-12-12T10:00:00Z',
+          // Subscription checkout is not available in the current app.
+          'canSubscribe': true,
+        });
 
-      expect(subscription.planCode, 'PRO');
-      expect(subscription.premium, isTrue);
-      expect(subscription.isPro, isTrue);
-      expect(subscription.isPaid, isTrue);
-      expect(subscription.planName, 'Pro');
-      expect(subscription.priceEgp, 199);
-      expect(subscription.priceLabel, '199 EGP');
-      // A paying user is not shown a price to subscribe.
-      expect(subscription.monthlyLabel, isEmpty);
-      expect(subscription.since, isNotNull);
-      expect(subscription.canSubscribe, isFalse);
-    });
+        expect(subscription.planCode, 'PRO');
+        expect(subscription.premium, isTrue);
+        expect(subscription.isPro, isTrue);
+        expect(subscription.isPaid, isTrue);
+        expect(subscription.planName, 'Pro');
+        expect(subscription.priceEgp, 199);
+        expect(subscription.priceLabel, '199 EGP');
+        expect(subscription.monthlyLabel, '199 EGP / month');
+        expect(subscription.since, isNotNull);
+        expect(subscription.canSubscribe, isFalse);
+        // The catalogue price remains visible even though checkout is disabled.
+        expect(subscription.monthlyLabel, '199 EGP / month');
+      },
+    );
+
 
     test('accepts Premium only as a legacy alias but always displays Pro', () {
       final subscription = SubscriptionInfo.fromJson({
@@ -86,6 +91,8 @@ void main() {
       expect(subscription.premium, isTrue);
       expect(subscription.active, isTrue);
       expect(subscription.canSubscribe, isFalse);
+      // MAX is admin-assigned and does not display the public Pro price.
+      expect(subscription.monthlyLabel, isEmpty);
     });
 
     test('survives a round trip through the phone cache for Pro', () {
@@ -136,9 +143,7 @@ void main() {
 
     test('is left out of the saved chat when there was no photo', () {
       expect(
-        const ChatMessage('Hi', isUser: true)
-            .toJson()
-            .containsKey('hadPhoto'),
+        const ChatMessage('Hi', isUser: true).toJson().containsKey('hadPhoto'),
         isFalse,
       );
     });

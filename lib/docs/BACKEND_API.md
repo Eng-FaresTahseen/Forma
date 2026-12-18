@@ -155,8 +155,13 @@ Shafeq is the server-side AI coach. Provider keys stay on the server. The backen
 | `GET /api/coach/status` | Whether this plan has coach access and a configured text provider | none | `{available,plan}` |
 | `POST /api/coach/food-analysis` | Analyse one meal photo (separate daily image counter; multipart upload) | `image` file part + optional `note` text part | `{reply,plan,remaining,dailyLimit,type,data}` |
 | `GET /api/coach/food-analysis/usage` | Remaining photo analyses today | none | `{plan,remaining,dailyLimit}` |
+| `GET /api/coach/actions/{actionId}` | Retrieve an owned Shafeq workout action and materialize expiration if due | none | `WorkoutActionData` |
+| `POST /api/coach/actions/{actionId}/confirm` | Apply the backend-stored workout proposal exactly once | **No request body** | `{action,workoutPlan}`; expired actions return `410` |
+| `POST /api/coach/actions/{actionId}/reject` | Reject a pending workout proposal | **No request body** | `WorkoutActionData`; expired actions return `410` |
 | `POST /api/coach/conversations` | Create a saved conversation (optional UI integration) | `{title?}` | `ConversationDto` |
 | `GET /api/coach/conversations` | List saved conversations | `archived?,page?,size?` | list/page DTO |
+
+For actionable workout proposals returned by an AUTO chat response, `data.action` contains `{id,type,status,createdAt,expiresAt,payload}` while the display widget remains in the ordered top-level `blocks` list. The action payload is backend-owned. Flutter confirms or rejects using only the action ID; it must never submit a replacement workout payload. A successful confirmation returns the authoritative `workoutPlan` (`PlanDto`) and Flutter parses its `dayNumber` values using the existing server-to-app weekday codec. Only AUTO workout widgets currently carry a persisted action; explicit `responseType=WORKOUT_PLAN` replies remain display-only.
 
 `responseType` selects the structured plan contract; a retry must preserve the original response type. `FOOD_ANALYSIS` is a separate multipart endpoint, not a `responseType` on the chat route. The `flagged` field is a safety/refusal indicator on chat responses.
 

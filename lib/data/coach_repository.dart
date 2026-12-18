@@ -1,8 +1,8 @@
-import '../core/l10n/app_locale.dart';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_config.dart';
 import '../core/network/api_exception.dart';
@@ -16,6 +16,9 @@ import '../models/coach_models.dart';
 ///        -> {reply, plan, remaining, dailyLimit, type, data, blocks}
 ///        type AUTO can contain ordered MESSAGE / WORKOUT_PLAN / NUTRITION_PLAN blocks;
 ///        legacy TEXT and explicit single-plan response types remain supported.
+///   POST actions/{id}/confirm -> {action, workoutPlan} (no request body)
+///   POST actions/{id}/reject  -> WorkoutActionData (no request body)
+///   GET  actions/{id}         -> WorkoutActionData
 ///   POST food-analysis (multipart: image, note?) -> same envelope, type
 ///        FOOD_ANALYSIS. Pro only: a Free user gets 403.
 ///   GET  usage -> {plan, remaining, dailyLimit}
@@ -48,57 +51,71 @@ class CoachRepository {
           )
           .onlineOnly('Shafeq'.tr),
     );
-  final rawBlocks = asObjects(j['blocks']);
 
-  if (rawBlocks.isNotEmpty) {
-    final messages = <String>[];
-    final structured = <AiStructuredReply>[];
+    final rawBlocks = asObjects(j['blocks']);
+    // Milestone 1 stores the actionable proposal at data.action while the
+    // ordered display blocks remain at the response's top-level `blocks`.
+    final action = AiWorkoutAction.tryParse(
+      asObject(asObject(j['data'])['action']),
+    );
+    var actionAttached = false;
 
-    for (final block in rawBlocks) {
-      final type = asString(block['type']).toUpperCase();
+    if (rawBlocks.isNotEmpty) {
+      final messages = <String>[];
+      final structured = <AiStructuredReply>[];
 
-      if (type == 'MESSAGE') {
-        final value = asString(block['text']).trim();
-        if (value.isNotEmpty) messages.add(value);
-      } else {
-        final reply = _structured(type, asObject(block['data']));
-        if (reply != null) structured.add(reply);
+      for (final block in rawBlocks) {
+        final type = asString(block['type']).toUpperCase();
+        if (type == 'MESSAGE') {
+          final value = asString(block['text']).trim();
+          if (value.isNotEmpty) messages.add(value);
+          continue;
+        }
+
+        final candidateAction =
+            !actionAttached && type == 'WORKOUT_PLAN' ? action : null;
+        final reply = _structured(
+          type,
+          asObject(block['data']),
+          action: candidateAction,
+        );
+        if (reply != null) {
+          structured.add(reply);
+          if (reply is AiWorkoutPlanReply && reply.action != null) {
+            actionAttached = true;
+          }
+        }
       }
+
+      final visibleText = messages.join('\n\n').trim();
+      final fallback = asString(j['reply'], visibleText);
+      return CoachReply(
+        visibleText.isNotEmpty
+            ? visibleText
+            : (structured.isNotEmpty ? 'Your plan is ready.'.tr : fallback),
+        flagged: asBool(j['flagged']),
+        structured: structured.isEmpty ? null : structured.first,
+        structuredBlocks: structured,
+        historyText: fallback,
+        usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
+      );
     }
 
-    final visibleText = messages.join('\n\n').trim();
-    final fallback = asString(j['reply'], visibleText);
-
+    final legacyStructured = _structured(
+      asString(j['type']),
+      asObject(j['data']),
+      action: action,
+    );
     return CoachReply(
-      visibleText.isNotEmpty
-          ? visibleText
-          : (structured.isNotEmpty ? 'Your plan is ready.'.tr : fallback),
+      asString(j['reply'], 'Sorry, I have no answer right now.'.tr),
       flagged: asBool(j['flagged']),
-      structured: structured.isEmpty ? null : structured.first,
-      structuredBlocks: structured,
-      historyText: fallback,
+      structured: legacyStructured,
+      structuredBlocks: legacyStructured == null
+          ? const []
+          : [legacyStructured],
+      historyText: asString(j['reply']),
       usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
     );
-  }
-
-  final legacyStructured = _structured(
-    asString(j['type']),
-    asObject(j['data']),
-  );
-
-  return CoachReply(
-    asString(
-      j['reply'],
-      'Sorry, I have no answer right now.'.tr,
-    ),
-    flagged: asBool(j['flagged']),
-    structured: legacyStructured,
-    structuredBlocks: legacyStructured == null
-        ? const []
-        : [legacyStructured],
-    historyText: asString(j['reply']),
-    usage: j['dailyLimit'] is num ? AiUsage.fromJson(j) : null,
-  );
   }
 
   /// Pro: a meal photo -> structured calories and macros. Saves nothing.
@@ -110,12 +127,14 @@ class CoachRepository {
 
   static AiStructuredReply? _structured(
     String type,
-    Map<String, dynamic> data,
-  ) {
+    Map<String, dynamic> data, {
+    AiWorkoutAction? action,
+  }) {
     if (data.isEmpty) return null;
     switch (type.toUpperCase()) {
       case 'WORKOUT_PLAN':
-        final p = AiWorkoutPlanReply.fromJson(data);
+        final parsed = AiWorkoutPlanReply.fromJson(data);
+        final p = action == null ? parsed : parsed.copyWith(action: action);
         return p.isEmpty ? null : p;
       case 'NUTRITION_PLAN':
         final p = AiNutritionPlanReply.fromJson(data);
@@ -123,6 +142,44 @@ class CoachRepository {
       default:
         return null;
     }
+  }
+
+  /// GET /api/coach/actions/{id}. The server returns the owned action directly.
+  Future<AiWorkoutAction> getWorkoutAction(String id) async {
+    final json = asObject(
+      await _api
+          .get(ApiConfig.url('coach', 'actions/$id'))
+          .onlineOnly('Shafeq'.tr),
+    );
+    return AiWorkoutAction.fromJson(json);
+  }
+
+  /// POST /api/coach/actions/{id}/confirm. No payload is accepted by the API;
+  /// the backend always executes its persisted proposal.
+  Future<WorkoutActionExecutionResult> confirmWorkoutAction(String id) async {
+    final json = asObject(
+      await _api
+          .post(ApiConfig.url('coach', 'actions/$id/confirm'))
+          .onlineOnly('Shafeq'.tr),
+    );
+    final actionJson = asObject(json['action']);
+    final planJson = json['workoutPlan'];
+    return WorkoutActionExecutionResult(
+      action: AiWorkoutAction.fromJson(actionJson),
+      workoutPlan: planJson is Map
+          ? Map<String, dynamic>.from(planJson)
+          : null,
+    );
+  }
+
+  /// POST /api/coach/actions/{id}/reject. No request body.
+  Future<AiWorkoutAction> rejectWorkoutAction(String id) async {
+    final json = asObject(
+      await _api
+          .post(ApiConfig.url('coach', 'actions/$id/reject'))
+          .onlineOnly('Shafeq'.tr),
+    );
+    return AiWorkoutAction.fromJson(json);
   }
 
   /// Today's AI allowance, or null when it cannot be read (offline...).

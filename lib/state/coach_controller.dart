@@ -1,11 +1,12 @@
-import '../core/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/network/api_exception.dart';
 import '../data/coach_local_store.dart';
 import '../data/coach_repository.dart';
+import '../models/ai_structured_models.dart';
 import '../models/coach_models.dart';
 
 /// The AI coach conversation. Screens never call the repository: they read
@@ -16,6 +17,8 @@ class CoachController extends ChangeNotifier {
     this._store, {
     required this._firstName,
     this.onPremiumRequired,
+    this.prepareWorkoutAction,
+    this.onWorkoutPlanUpdated,
   }) {
     _messages = [_greeting()];
   }
@@ -28,6 +31,13 @@ class CoachController extends ChangeNotifier {
   /// the plan and show the existing upgrade flow to Free users.
   final VoidCallback? onPremiumRequired;
 
+  /// Flushes and refreshes the offline-first workout outbox before the backend
+  /// applies a remote action. Returns false while local changes remain pending.
+  final Future<bool> Function()? prepareWorkoutAction;
+
+  /// Receives the authoritative PlanDto returned by the backend after apply.
+  final Future<void> Function(Map<String, dynamic> plan)? onWorkoutPlanUpdated;
+
   late List<ChatMessage> _messages;
   bool _waiting = false;
   CoachAvailability? _availability;
@@ -37,9 +47,13 @@ class CoachController extends ChangeNotifier {
   String? _lastFailedResponseType;
   AiUsage? _usage;
   FoodAnalysisUsage? _photoUsage;
+  String? _busyWorkoutActionId;
+  final Map<String, String> _workoutActionErrors = {};
 
   List<ChatMessage> get messages => List.unmodifiable(_messages);
   bool get waiting => _waiting;
+  String? get busyWorkoutActionId => _busyWorkoutActionId;
+  String? workoutActionError(String id) => _workoutActionErrors[id];
 
   /// Null until the first check.
   CoachAvailability? get availability => _availability;
@@ -236,6 +250,137 @@ class CoachController extends ChangeNotifier {
     } else {
       unawaited(refreshUsage());
     }
+  }
+
+  /// Applies the backend-stored workout proposal. The client sends only the
+  /// action ID; the backend owns the payload, validation and execution.
+  Future<void> applyWorkoutAction(String actionId) async {
+    if (_busyWorkoutActionId != null) return;
+    _busyWorkoutActionId = actionId;
+    _workoutActionErrors.remove(actionId);
+    notifyListeners();
+    try {
+      final ready = await (prepareWorkoutAction?.call() ?? Future.value(true));
+      if (!ready) {
+        throw ApiException(
+          'Your workout changes are still syncing. Please sync them and try again.'.tr,
+        );
+      }
+
+      final result = await _repo.confirmWorkoutAction(actionId);
+      if (result.action.isApplied && result.workoutPlan == null) {
+        throw const FormatException(
+          'An applied workout action did not include its updated workout plan.',
+        );
+      }
+      if (result.action.isApplied && result.workoutPlan != null) {
+        await onWorkoutPlanUpdated?.call(result.workoutPlan!);
+      }
+      _replaceWorkoutAction(result.action);
+      if (result.action.isExpired) {
+        _workoutActionErrors[actionId] =
+            'This proposal has expired. Ask Shafeq to create a new one.'.tr;
+      }
+    } on ApiException catch (e) {
+      _workoutActionErrors[actionId] = friendlyError(e);
+      // A timeout may happen after the server commits. Confirmation is
+      // idempotent, so retrying is safe. Refresh terminal states when possible.
+      if (e.statusCode == 409 || e.statusCode == 410) {
+        try {
+          _replaceWorkoutAction(await _repo.getWorkoutAction(actionId));
+        } on Object {
+          // Keep the original safe request error if status refresh also fails.
+        }
+      }
+    } on Object catch (e, st) {
+      debugPrint('[coach] workout action apply failed: $e\n$st');
+      _workoutActionErrors[actionId] =
+          'Something went wrong while applying this workout. Please try again.'.tr;
+    } finally {
+      _busyWorkoutActionId = null;
+      notifyListeners();
+    }
+  }
+
+  /// Rejects a pending proposal. No workout data is sent by Flutter.
+  Future<void> rejectWorkoutAction(String actionId) async {
+    if (_busyWorkoutActionId != null) return;
+    _busyWorkoutActionId = actionId;
+    _workoutActionErrors.remove(actionId);
+    notifyListeners();
+    try {
+      final action = await _repo.rejectWorkoutAction(actionId);
+      _replaceWorkoutAction(action);
+      if (action.isExpired) {
+        _workoutActionErrors[actionId] =
+            'This proposal has expired.'.tr;
+      }
+    } on ApiException catch (e) {
+      _workoutActionErrors[actionId] = friendlyError(e);
+      if (e.statusCode == 409 || e.statusCode == 410) {
+        try {
+          _replaceWorkoutAction(await _repo.getWorkoutAction(actionId));
+        } on Object {
+          // Keep the original safe request error.
+        }
+      }
+    } on Object catch (e, st) {
+      debugPrint('[coach] workout action rejection failed: $e\n$st');
+      _workoutActionErrors[actionId] =
+          'Something went wrong while dismissing this proposal.'.tr;
+    } finally {
+      _busyWorkoutActionId = null;
+      notifyListeners();
+    }
+  }
+
+  void _replaceWorkoutAction(AiWorkoutAction action) {
+    AiStructuredReply? update(AiStructuredReply? value) {
+      if (value is AiWorkoutPlanReply && value.action?.id == action.id) {
+        return value.copyWith(action: action);
+      }
+      return value;
+    }
+
+    var changed = false;
+    _messages = [
+      for (final message in _messages)
+        () {
+          final single = update(message.structured);
+          final blocks = [
+            for (final block in message.structuredBlocks) update(block)!,
+          ];
+          if (single == message.structured &&
+              _sameStructuredList(blocks, message.structuredBlocks)) {
+            return message;
+          }
+          changed = true;
+          return ChatMessage(
+            message.text,
+            isUser: message.isUser,
+            flagged: message.flagged,
+            isError: message.isError,
+            photo: message.photo,
+            hadPhoto: message.hadPhoto,
+            structured: single,
+            structuredBlocks: blocks,
+            historyText: message.historyText,
+          );
+        }(),
+    ];
+    if (changed) unawaited(_store.save(_messages));
+    notifyListeners();
+  }
+
+  bool _sameStructuredList(
+    List<AiStructuredReply> a,
+    List<AiStructuredReply> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
   }
 
   /// Answers a [CoachShortcut] on the phone: no AI call, so it also works when

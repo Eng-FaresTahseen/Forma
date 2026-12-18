@@ -1,4 +1,3 @@
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -17,11 +16,7 @@ class WelcomeScreen extends StatefulWidget {
   final VoidCallback? onGetStarted;
   final VoidCallback? onLogin;
 
-  const WelcomeScreen({
-    super.key,
-    this.onGetStarted,
-    this.onLogin,
-  });
+  const WelcomeScreen({super.key, this.onGetStarted, this.onLogin});
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
@@ -87,9 +82,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   child: TextButton.icon(
                     onPressed: () => showLanguageSheet(context),
                     icon: const Icon(Icons.language_rounded),
-                    label: Text(
-                      AppLocale.isArabic ? 'العربية' : 'English'.tr,
-                    ),
+                    label: Text(AppLocale.isArabic ? 'العربية' : 'English'.tr),
                   ),
                 ),
 
@@ -147,7 +140,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   from: 0.35,
                   to: 0.9,
                   child: Text(
-                    'Personal workout plans, nutrition targets and an AI coach that adapts to you. Compete with your crew.'.tr,
+                    'Personal workout plans, nutrition targets and an AI coach that adapts to you. Compete with your crew.'
+                        .tr,
                     textAlign: TextAlign.center,
                     style: formaText(
                       16,
@@ -168,9 +162,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     spacing: 10,
                     runSpacing: 10,
                     alignment: WrapAlignment.center,
-                    children: [
-                      for (final f in _features) _FeatureChip(f),
-                    ],
+                    children: [for (final f in _features) _FeatureChip(f)],
                   ),
                 ),
 
@@ -251,9 +243,7 @@ class _Hero extends StatelessWidget {
         Positioned.fill(
           child: IgnorePointer(
             child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _LiquidPainter(loop),
-              ),
+              child: CustomPaint(painter: _LiquidPainter(loop)),
             ),
           ),
         ),
@@ -262,10 +252,7 @@ class _Hero extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(96 * 0.28),
             boxShadow: const [
-              BoxShadow(
-                color: AppColors.primaryGlow,
-                blurRadius: 50,
-              ),
+              BoxShadow(color: AppColors.primaryGlow, blurRadius: 50),
             ],
           ),
           child: const FormaLogo(size: 96),
@@ -278,10 +265,7 @@ class _Hero extends StatelessWidget {
           child: const _Badge(
             title: 'AI Coach',
             caption: 'Shafeq, always on',
-            leading: ShafeqAvatar(
-              size: 30,
-              borderWidth: 1,
-            ),
+            leading: ShafeqAvatar(size: 30, borderWidth: 1),
           ),
         ),
 
@@ -316,19 +300,16 @@ class _Floating extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Align(
-        alignment: alignment,
-        child: AnimatedBuilder(
-          animation: loop,
-          child: child,
-          builder: (context, child) => Transform.translate(
-            offset: Offset(
-              0,
-              math.sin(loop.value * 2 * math.pi + phase) * 5,
-            ),
-            child: child,
-          ),
-        ),
-      );
+    alignment: alignment,
+    child: AnimatedBuilder(
+      animation: loop,
+      child: child,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(0, math.sin(loop.value * 2 * math.pi + phase) * 5),
+        child: child,
+      ),
+    ),
+  );
 }
 
 class _IconDot extends StatelessWidget {
@@ -338,19 +319,15 @@ class _IconDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 30,
-        height: 30,
-        decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.16),
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.primaryBorder),
-        ),
-        child: Icon(
-          icon,
-          size: 18,
-          color: AppColors.primary,
-        ),
-      );
+    width: 30,
+    height: 30,
+    decoration: BoxDecoration(
+      color: AppColors.primary.withValues(alpha: 0.16),
+      shape: BoxShape.circle,
+      border: Border.all(color: AppColors.primaryBorder),
+    ),
+    child: Icon(icon, size: 18, color: AppColors.primary),
+  );
 }
 
 class _Badge extends StatelessWidget {
@@ -366,55 +343,49 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: AppColors.border),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.shadow,
-              blurRadius: 18,
-              offset: Offset(0, 8),
-            ),
-          ],
+    padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+    decoration: BoxDecoration(
+      color: AppColors.surface.withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(30),
+      border: Border.all(color: AppColors.border),
+      boxShadow: const [
+        BoxShadow(
+          color: AppColors.shadow,
+          blurRadius: 18,
+          offset: Offset(0, 8),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            leading,
-            const SizedBox(width: 10),
-            Flexible(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title.tr,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: formaText(
-                      12,
-                      FontWeight.w800,
-                      AppColors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    caption.tr,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: formaText(
-                      10,
-                      FontWeight.w400,
-                      AppColors.textMuted,
-                    ),
-                  ),
-                ],
+      ],
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        leading,
+        const SizedBox(width: 10),
+        Flexible(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title.tr,
+                softWrap: true,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: formaText(12, FontWeight.w800, AppColors.textPrimary),
               ),
-            ),
-          ],
+              Text(
+                caption.tr,
+                softWrap: true,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: formaText(10, FontWeight.w400, AppColors.textMuted),
+              ),
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 /// Soft lime glow, a liquid band made of flowing waves, a faint orbit ring
@@ -429,8 +400,7 @@ class _LiquidPainter extends CustomPainter {
 
   List<Offset> _wave(Size s, int i, double phase) {
     final dir = i.isEven ? 1.0 : -1.0;
-    final base =
-        s.height * 0.5 + (i - (_waves - 1) / 2) * s.height * 0.1;
+    final base = s.height * 0.5 + (i - (_waves - 1) / 2) * s.height * 0.1;
     final amp = s.height * (0.07 + 0.02 * i);
     final steps = math.max(24, (s.width / 8).round());
 
@@ -439,17 +409,13 @@ class _LiquidPainter extends CustomPainter {
         () {
           final u = k / steps;
           final taper = math.sin(math.pi * u);
-          final y = base +
+          final y =
+              base +
               taper *
-                  (amp *
-                          math.sin(
-                            u * 2 * math.pi * 1.2 + phase * dir + i,
-                          ) +
+                  (amp * math.sin(u * 2 * math.pi * 1.2 + phase * dir + i) +
                       amp *
                           0.4 *
-                          math.sin(
-                            u * 2 * math.pi * 2.1 - phase * 2 + i,
-                          ));
+                          math.sin(u * 2 * math.pi * 2.1 - phase * 2 + i));
 
           return Offset(u * s.width, y);
         }(),
@@ -460,12 +426,7 @@ class _LiquidPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final phase = t.value * 2 * math.pi;
-    final full = Rect.fromLTWH(
-      0,
-      0,
-      size.width,
-      size.height,
-    );
+    final full = Rect.fromLTWH(0, 0, size.width, size.height);
 
     // Glow behind the logo.
     final r = math.min(size.width, size.height) * 0.62;
@@ -481,22 +442,13 @@ class _LiquidPainter extends CustomPainter {
             AppColors.primary.withValues(alpha: 0),
           ],
           stops: const [0, 0.55, 1],
-        ).createShader(
-          Rect.fromCircle(center: c, radius: r),
-        ),
+        ).createShader(Rect.fromCircle(center: c, radius: r)),
     );
 
-    final waves = [
-      for (var i = 0; i < _waves; i++)
-        _wave(size, i, phase),
-    ];
+    final waves = [for (var i = 0; i < _waves; i++) _wave(size, i, phase)];
 
     // Liquid band between the first and last wave.
-    final band = Path()
-      ..moveTo(
-        waves.first.first.dx,
-        waves.first.first.dy,
-      );
+    final band = Path()..moveTo(waves.first.first.dx, waves.first.first.dy);
 
     for (final p in waves.first.skip(1)) {
       band.lineTo(p.dx, p.dy);
@@ -522,11 +474,7 @@ class _LiquidPainter extends CustomPainter {
 
     // The wave lines themselves.
     for (var i = 0; i < _waves; i++) {
-      final path = Path()
-        ..moveTo(
-          waves[i].first.dx,
-          waves[i].first.dy,
-        );
+      final path = Path()..moveTo(waves[i].first.dx, waves[i].first.dy);
 
       for (final p in waves[i].skip(1)) {
         path.lineTo(p.dx, p.dy);
@@ -577,17 +525,10 @@ class _LiquidPainter extends CustomPainter {
       7,
       Paint()
         ..color = AppColors.primary.withValues(alpha: 0.35)
-        ..maskFilter = const MaskFilter.blur(
-          BlurStyle.normal,
-          6,
-        ),
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
 
-    canvas.drawCircle(
-      dot,
-      2.5,
-      Paint()..color = AppColors.primary,
-    );
+    canvas.drawCircle(dot, 2.5, Paint()..color = AppColors.primary);
 
     canvas.restore();
   }
@@ -595,6 +536,7 @@ class _LiquidPainter extends CustomPainter {
   @override
   bool shouldRepaint(_LiquidPainter old) => old.t != t;
 }
+
 const List<String> _features = [
   'AI Workout Plans',
   'Smart Nutrition',
@@ -610,24 +552,15 @@ class _FeatureChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 9,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: AppColors.border,
-        ),
+        border: Border.all(color: AppColors.border),
       ),
       child: Text(
         label.tr,
-        style: formaText(
-          12,
-          FontWeight.w600,
-          AppColors.textPrimary,
-        ),
+        style: formaText(12, FontWeight.w600, AppColors.textPrimary),
       ),
     );
   }

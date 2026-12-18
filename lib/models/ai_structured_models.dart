@@ -1,5 +1,4 @@
 import '../core/l10n/app_locale.dart';
-import '../core/utils/text_direction_utils.dart';
 import '../core/utils/json_utils.dart';
 import 'nutrition_models.dart';
 import 'workout_models.dart';
@@ -26,6 +25,7 @@ sealed class AiStructuredReply {
       return {
         'type': 'WORKOUT_PLAN',
         'title': value.title,
+        if (value.action != null) 'action': value.action!.toJson(),
         'days': [
           for (final day in value.days)
             {
@@ -81,6 +81,9 @@ sealed class AiStructuredReply {
       case 'WORKOUT_PLAN':
         return AiWorkoutPlanReply(
           title: asString(json['title'], 'Workout plan'),
+          action: json['action'] is Map
+              ? AiWorkoutAction.tryParse(asObject(json['action']))
+              : null,
           days: [
             for (final day in asObjects(json['days']))
               AiWorkoutDay(
@@ -164,10 +167,90 @@ class AiWorkoutDay {
   });
 }
 
+class AiWorkoutAction {
+  final String id;
+  final String type;
+  final String status;
+  final DateTime? createdAt;
+  final DateTime? expiresAt;
+
+  const AiWorkoutAction({
+    required this.id,
+    required this.type,
+    required this.status,
+    this.createdAt,
+    this.expiresAt,
+  });
+
+  factory AiWorkoutAction.fromJson(Map<String, dynamic> json) {
+    final id = asString(json['id']).trim();
+    final type = asString(json['type']).trim().toUpperCase();
+    final status = asString(json['status']).trim().toUpperCase();
+    const allowedStatuses = {'PENDING', 'APPLIED', 'REJECTED', 'EXPIRED'};
+    final validUuid = RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+    ).hasMatch(id);
+    if (!validUuid ||
+        type != 'ADD_WORKOUT_TO_EXISTING_PLAN' ||
+        !allowedStatuses.contains(status)) {
+      throw const FormatException('Invalid Shafeq workout action.');
+    }
+    return AiWorkoutAction(
+      id: id,
+      type: type,
+      status: status,
+      createdAt: DateTime.tryParse(asString(json['createdAt'])),
+      expiresAt: DateTime.tryParse(asString(json['expiresAt'])),
+    );
+  }
+
+  static AiWorkoutAction? tryParse(Map<String, dynamic> json) {
+    try {
+      return AiWorkoutAction.fromJson(json);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  bool get isPending => status == 'PENDING';
+  bool get isApplied => status == 'APPLIED';
+  bool get isRejected => status == 'REJECTED';
+  bool get isExpired => status == 'EXPIRED';
+
+  AiWorkoutAction copyWith({String? status}) => AiWorkoutAction(
+    id: id,
+    type: type,
+    status: status ?? this.status,
+    createdAt: createdAt,
+    expiresAt: expiresAt,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'type': type,
+    'status': status,
+    if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
+    if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
+  };
+}
+
 class AiWorkoutPlanReply extends AiStructuredReply {
   final String title;
   final List<AiWorkoutDay> days;
-  const AiWorkoutPlanReply({required this.title, required this.days});
+
+  /// Present only when the backend has persisted an executable proposal.
+  final AiWorkoutAction? action;
+  const AiWorkoutPlanReply({
+    required this.title,
+    required this.days,
+    this.action,
+  });
+
+  AiWorkoutPlanReply copyWith({AiWorkoutAction? action}) => AiWorkoutPlanReply(
+    title: title,
+    days: days,
+    action: action ?? this.action,
+  );
 
   factory AiWorkoutPlanReply.fromJson(Map<String, dynamic> j) {
     final days = <AiWorkoutDay>[];
@@ -180,10 +263,10 @@ class AiWorkoutPlanReply extends AiStructuredReply {
           AiWorkoutExercise(
             name: asString(e['name']),
             setsLabel: sets > 0 && reps.isNotEmpty
-                ? (AppLocale.isArabic
-                    ? ltrIsolate('$sets × $reps')
-                    : '$sets x $reps')
-                : (reps.isNotEmpty ? reps : (sets > 0 ? l10n('$sets sets', '$sets مجموعات') : '')),
+                ? '$sets x $reps'
+                : (reps.isNotEmpty
+                      ? reps
+                      : (sets > 0 ? l10n('$sets sets', '$sets مجموعات') : '')),
             note: asString(e['notes']),
           ),
         );
@@ -199,6 +282,9 @@ class AiWorkoutPlanReply extends AiStructuredReply {
     return AiWorkoutPlanReply(
       title: asString(j['title'], 'Workout plan'.tr),
       days: days,
+      // Explicit WORKOUT_PLAN responses include action metadata inside `data`.
+      // AUTO responses attach the envelope-level action in CoachRepository.
+      action: AiWorkoutAction.tryParse(asObject(j['action'])),
     );
   }
 
@@ -214,7 +300,10 @@ class AiWorkoutPlanReply extends AiStructuredReply {
       days.add(
         AiWorkoutDay(
           label: weekdayName(d),
-          focus: plan.topMuscles(d, n: 2).map((m) => m.label).join(l10n(' and ', ' و')),
+          focus: plan
+              .topMuscles(d, n: 2)
+              .map((m) => m.label)
+              .join(l10n(' and ', ' و')),
           exercises: [
             for (final e in items)
               AiWorkoutExercise(
@@ -337,9 +426,7 @@ class AiFoodAnalysisReply extends AiStructuredReply {
     final hasFood = rawItems is List ? rawItems.isNotEmpty : true;
     final c = asString(j['confidence'], 'medium').toLowerCase();
     return AiFoodAnalysisReply(
-      name: hasFood
-      ? asString(j['summary'], 'Meal'.tr)
-      : 'No food detected'.tr,
+      name: hasFood ? asString(j['summary'], 'Meal'.tr) : 'No food detected'.tr,
       proteinG: asDouble(totals['proteinG']),
       carbsG: asDouble(totals['carbsG']),
       fatG: asDouble(totals['fatG']),

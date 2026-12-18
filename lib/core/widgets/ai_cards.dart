@@ -11,11 +11,30 @@ class AiStructuredView extends StatelessWidget {
 
   /// Food analysis only: shows an "Add to today" button when given.
   final VoidCallback? onAddFood;
-  const AiStructuredView({super.key, required this.reply, this.onAddFood});
+  final ValueChanged<String>? onApplyWorkoutAction;
+  final ValueChanged<String>? onRejectWorkoutAction;
+  final String? busyActionId;
+  final String? workoutActionError;
+
+  const AiStructuredView({
+    super.key,
+    required this.reply,
+    this.onAddFood,
+    this.onApplyWorkoutAction,
+    this.onRejectWorkoutAction,
+    this.busyActionId,
+    this.workoutActionError,
+  });
 
   @override
   Widget build(BuildContext context) => switch (reply) {
-    final AiWorkoutPlanReply r => WorkoutPlanCard(plan: r),
+    final AiWorkoutPlanReply r => WorkoutPlanCard(
+      plan: r,
+      onApplyAction: onApplyWorkoutAction,
+      onRejectAction: onRejectWorkoutAction,
+      busyActionId: busyActionId,
+      actionError: workoutActionError,
+    ),
     final AiNutritionPlanReply r => NutritionPlanCard(plan: r),
     final AiFoodAnalysisReply r => FoodAnalysisCard(
       analysis: r,
@@ -27,7 +46,19 @@ class AiStructuredView extends StatelessWidget {
 /// A weekly workout plan: one block per training day.
 class WorkoutPlanCard extends StatelessWidget {
   final AiWorkoutPlanReply plan;
-  const WorkoutPlanCard({super.key, required this.plan});
+  final ValueChanged<String>? onApplyAction;
+  final ValueChanged<String>? onRejectAction;
+  final String? busyActionId;
+  final String? actionError;
+
+  const WorkoutPlanCard({
+    super.key,
+    required this.plan,
+    this.onApplyAction,
+    this.onRejectAction,
+    this.busyActionId,
+    this.actionError,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -120,10 +151,114 @@ class WorkoutPlanCard extends StatelessWidget {
                 ),
               ),
           ],
+          if (plan.action != null) ...[
+            const SizedBox(height: 16),
+            _WorkoutActionControls(
+              action: plan.action!,
+              onApply: onApplyAction,
+              onReject: onRejectAction,
+              busy: busyActionId == plan.action!.id,
+              error: actionError,
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+class _WorkoutActionControls extends StatelessWidget {
+  final AiWorkoutAction action;
+  final ValueChanged<String>? onApply;
+  final ValueChanged<String>? onReject;
+  final bool busy;
+  final String? error;
+
+  const _WorkoutActionControls({
+    required this.action,
+    required this.onApply,
+    required this.onReject,
+    required this.busy,
+    required this.error,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final status = action.status.toUpperCase();
+    if (status == 'APPLIED') {
+      return _statusRow(
+        Icons.check_circle_rounded,
+        'Added to your workout plan'.tr,
+        AppColors.primary,
+      );
+    }
+    if (status == 'REJECTED') {
+      return _statusRow(
+        Icons.cancel_outlined,
+        'Proposal dismissed'.tr,
+        AppColors.textMuted,
+      );
+    }
+    if (status == 'EXPIRED') {
+      return _statusRow(
+        Icons.schedule_rounded,
+        'This proposal has expired'.tr,
+        AppColors.warning,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: busy || onApply == null
+                    ? null
+                    : () => onApply!(action.id),
+                icon: busy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.check_rounded, size: 18),
+                label: Text(
+                  busy ? 'Applying...'.tr : 'Apply to My Workout Plan'.tr,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.outlined(
+              tooltip: 'Dismiss proposal'.tr,
+              onPressed: busy || onReject == null
+                  ? null
+                  : () => onReject!(action.id),
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
+        if (error != null && error!.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            error!,
+            style: formaText(12, FontWeight.w600, AppColors.warning, h: 1.3),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _statusRow(IconData icon, String label, Color color) => Row(
+    children: [
+      Icon(icon, size: 18, color: color),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(label, style: formaText(13, FontWeight.w700, color)),
+      ),
+    ],
+  );
 }
 
 /// Daily calorie and macro targets, with each macro's share of the calories.

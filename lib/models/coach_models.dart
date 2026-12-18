@@ -82,6 +82,16 @@ List<AiStructuredReply> _readStructuredBlocks(Object? value) {
 
 /// What POST /api/coach/chat answers: {reply, plan, remaining, dailyLimit,
 /// type, data}.
+class WorkoutActionExecutionResult {
+  final AiWorkoutAction action;
+  final Map<String, dynamic>? workoutPlan;
+
+  const WorkoutActionExecutionResult({
+    required this.action,
+    required this.workoutPlan,
+  });
+}
+
 class CoachReply {
   final String text;
   final bool flagged;

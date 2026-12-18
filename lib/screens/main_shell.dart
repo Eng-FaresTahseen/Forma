@@ -106,6 +106,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     widget.services.coach,
     _scope.coachStore,
     firstName: widget.user.firstName,
+    prepareWorkoutAction: _plan.prepareForRemoteWorkoutAction,
+    onWorkoutPlanUpdated: _plan.acceptServerWorkoutPlan,
     // A legacy photo-plan denial: refresh subscription state before showing
     // the existing Free-user upgrade flow.
     onPremiumRequired: () => unawaited(_handlePhotoPremiumRequired()),
