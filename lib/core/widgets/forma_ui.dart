@@ -47,7 +47,7 @@ class FormaScaffold extends StatelessWidget {
       child: Column(
         children: [
           Expanded(child: body),
-          if (bottom != null) bottom!,
+          ?bottom,
         ],
       ),
     );

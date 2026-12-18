@@ -220,7 +220,7 @@ class ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     widget.isResending
                         ? 'Sending...'.tr
                         : _cooldown > 0
-                        ? l10n('Send a new code in ${_cooldown}s', 'أرسل رمزًا جديدًا خلال ${_cooldown} ث')
+                        ? l10n('Send a new code in ${_cooldown}s', 'أرسل رمزًا جديدًا خلال $_cooldown ث')
                         : 'Send a new code'.tr,
                     style: formaText(
                       15,

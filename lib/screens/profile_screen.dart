@@ -1,5 +1,4 @@
 import '../core/l10n/app_locale.dart';
-import '../core/config/plan_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
