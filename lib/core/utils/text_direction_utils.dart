@@ -7,3 +7,7 @@ bool containsArabic(String value) =>
 
 TextDirection textDirectionForText(String value) =>
     containsArabic(value) ? TextDirection.rtl : TextDirection.ltr;
+
+/// Keeps a mixed number/symbol string such as "4 × 8" in reading order inside
+/// right-to-left text (otherwise it can show as "8 4 x").
+String ltrIsolate(String value) => '\u2066$value\u2069';

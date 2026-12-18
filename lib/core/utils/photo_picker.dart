@@ -1,5 +1,4 @@
 import '../l10n/app_locale.dart';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
