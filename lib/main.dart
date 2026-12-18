@@ -20,8 +20,8 @@ void main() {
   // Tokens must never travel over plain http in a real build.
   if (kReleaseMode && !ApiConfig.baseUrl.startsWith('https://')) {
     throw StateError(
-      'Release builds must use https. Build with '
-      '--dart-define=API_BASE_URL=https://your-domain',
+      'Release builds must use https. Set API_BASE_URL=https://your-domain '
+      'in .env and build with --dart-define-from-file=.env',
     );
   }
   runApp(const FormaApp());
