@@ -186,7 +186,13 @@ class AiWorkoutAction {
     final id = asString(json['id']).trim();
     final type = asString(json['type']).trim().toUpperCase();
     final status = asString(json['status']).trim().toUpperCase();
-    if (id.isEmpty || type != 'ADD_WORKOUT_TO_EXISTING_PLAN' || status.isEmpty) {
+    const allowedStatuses = {'PENDING', 'APPLIED', 'REJECTED', 'EXPIRED'};
+    final validUuid = RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+    ).hasMatch(id);
+    if (!validUuid ||
+        type != 'ADD_WORKOUT_TO_EXISTING_PLAN' ||
+        !allowedStatuses.contains(status)) {
       throw const FormatException('Invalid Shafeq workout action.');
     }
     return AiWorkoutAction(
@@ -231,6 +237,7 @@ class AiWorkoutAction {
 class AiWorkoutPlanReply extends AiStructuredReply {
   final String title;
   final List<AiWorkoutDay> days;
+
   /// Present only when the backend has persisted an executable proposal.
   final AiWorkoutAction? action;
   const AiWorkoutPlanReply({
@@ -257,7 +264,9 @@ class AiWorkoutPlanReply extends AiStructuredReply {
             name: asString(e['name']),
             setsLabel: sets > 0 && reps.isNotEmpty
                 ? '$sets x $reps'
-                : (reps.isNotEmpty ? reps : (sets > 0 ? l10n('$sets sets', '$sets مجموعات') : '')),
+                : (reps.isNotEmpty
+                      ? reps
+                      : (sets > 0 ? l10n('$sets sets', '$sets مجموعات') : '')),
             note: asString(e['notes']),
           ),
         );
@@ -273,6 +282,9 @@ class AiWorkoutPlanReply extends AiStructuredReply {
     return AiWorkoutPlanReply(
       title: asString(j['title'], 'Workout plan'.tr),
       days: days,
+      // Explicit WORKOUT_PLAN responses include action metadata inside `data`.
+      // AUTO responses attach the envelope-level action in CoachRepository.
+      action: AiWorkoutAction.tryParse(asObject(j['action'])),
     );
   }
 
@@ -288,7 +300,10 @@ class AiWorkoutPlanReply extends AiStructuredReply {
       days.add(
         AiWorkoutDay(
           label: weekdayName(d),
-          focus: plan.topMuscles(d, n: 2).map((m) => m.label).join(l10n(' and ', ' و')),
+          focus: plan
+              .topMuscles(d, n: 2)
+              .map((m) => m.label)
+              .join(l10n(' and ', ' و')),
           exercises: [
             for (final e in items)
               AiWorkoutExercise(
@@ -411,9 +426,7 @@ class AiFoodAnalysisReply extends AiStructuredReply {
     final hasFood = rawItems is List ? rawItems.isNotEmpty : true;
     final c = asString(j['confidence'], 'medium').toLowerCase();
     return AiFoodAnalysisReply(
-      name: hasFood
-      ? asString(j['summary'], 'Meal'.tr)
-      : 'No food detected'.tr,
+      name: hasFood ? asString(j['summary'], 'Meal'.tr) : 'No food detected'.tr,
       proteinG: asDouble(totals['proteinG']),
       carbsG: asDouble(totals['carbsG']),
       fatG: asDouble(totals['fatG']),

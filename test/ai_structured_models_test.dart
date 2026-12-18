@@ -122,8 +122,66 @@ void main() {
       expect(restored.action?.type, 'ADD_WORKOUT_TO_EXISTING_PLAN');
       expect(restored.action?.status, 'PENDING');
       expect(restored.action?.expiresAt, action.expiresAt);
-      expect(restored.copyWith(action: action.copyWith(status: 'APPLIED'))
-          .action?.isApplied, true);
+      expect(
+        restored
+            .copyWith(action: action.copyWith(status: 'APPLIED'))
+            .action
+            ?.isApplied,
+        true,
+      );
+    });
+
+    test('explicit WORKOUT_PLAN contract reads the nested backend action', () {
+      final plan = AiWorkoutPlanReply.fromJson({
+        'title': 'Push Day',
+        'goal': 'Strength',
+        'days': [
+          {
+            'name': 'Monday - Push',
+            'dayNumber': 2,
+            'focus': 'Chest',
+            'exercises': [
+              {
+                'name': 'Barbell Bench Press',
+                'sets': 3,
+                'reps': '8-12',
+                'targetReps': 8,
+              },
+            ],
+          },
+        ],
+        'notes': [],
+        'action': {
+          'id': '3e3f64de-7709-4a32-81e3-41d6837cb7e4',
+          'type': 'ADD_WORKOUT_TO_EXISTING_PLAN',
+          'status': 'PENDING',
+          'createdAt': '2026-12-18T12:00:00Z',
+          'expiresAt': '2026-12-19T12:00:00Z',
+          'payload': {'title': 'Push Day'},
+        },
+      });
+
+      expect(plan.title, 'Push Day');
+      expect(plan.action?.id, '3e3f64de-7709-4a32-81e3-41d6837cb7e4');
+      expect(plan.action?.isPending, isTrue);
+    });
+
+    test('unknown lifecycle states and malformed IDs are rejected', () {
+      final base = {
+        'id': '3e3f64de-7709-4a32-81e3-41d6837cb7e4',
+        'type': 'ADD_WORKOUT_TO_EXISTING_PLAN',
+        'status': 'PENDING',
+      };
+
+      expect(AiWorkoutAction.tryParse({...base, 'status': 'RUNNING'}), isNull);
+      expect(AiWorkoutAction.tryParse({...base, 'id': 'not-a-uuid'}), isNull);
+      expect(AiWorkoutAction.tryParse(base)?.isPending, isTrue);
+      for (final status in ['APPLIED', 'REJECTED', 'EXPIRED']) {
+        expect(
+          AiWorkoutAction.tryParse({...base, 'status': status})?.status,
+          status,
+        );
+      }
     });
 
     test('backend PlanDto day numbers map to the app weekday convention', () {
