@@ -1,8 +1,8 @@
-import '../core/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/l10n/app_locale.dart';
 import '../core/network/api_exception.dart';
 import '../core/storage/outbox.dart';
 import '../core/sync/drain_watcher.dart';
@@ -43,6 +43,9 @@ class WorkoutPlanController extends ChangeNotifier {
 
   int _uid = 0;
   final _debounce = <String, Timer>{};
+  final Set<Future<void>> _pendingSetWrites = {};
+  int _localMutationRevision = 0;
+  int? _preparedRemoteActionRevision;
 
   WorkoutPlan get plan => _plan;
   WorkoutStats get stats => statsForToday(_stats, DateTime.now());
@@ -64,7 +67,7 @@ class WorkoutPlanController extends ChangeNotifier {
 
   @override
   void dispose() {
-    flushPendingEdits();
+    unawaited(_flushPendingEditsAndWait());
     _disposed = true;
     _drain.dispose();
     super.dispose();
@@ -180,6 +183,7 @@ class WorkoutPlanController extends ChangeNotifier {
 
   /// Local change: update the screen and save the plan on the phone.
   void _apply(WorkoutPlan p) {
+    _localMutationRevision++;
     _plan = p;
     unawaited(_store.savePlan(p));
     notifyListeners();
@@ -188,21 +192,88 @@ class WorkoutPlanController extends ChangeNotifier {
   /// Sends any set edits still waiting for their 600 ms pause, right now.
   /// Called when the app goes to the background and on dispose.
   void flushPendingEdits() {
+    unawaited(_flushPendingEditsAndWait());
+  }
+
+  /// Flushes debounced edits and the durable outbox before a backend-side
+  /// workout mutation. A remote agent action must never overtake local edits.
+  Future<bool> prepareForRemoteWorkoutAction() async {
+    await _flushPendingEditsAndWait();
+    await _sync.flush();
+    if (await _sync.pendingCount() > 0 || _debounce.isNotEmpty) return false;
+
+    // Refresh the authoritative plan after the queue drains. This also makes
+    // sure a permanent sync rejection did not leave us displaying stale data.
+    await refreshFromServer(showError: true);
+    final ready = await _sync.pendingCount() == 0 &&
+        _debounce.isEmpty &&
+        _status == LoadStatus.ready;
+    if (ready) _preparedRemoteActionRevision = _localMutationRevision;
+    return ready;
+  }
+
+  /// Accepts the canonical PlanDto returned by a successful Shafeq action.
+  /// If a new local edit appeared during the request, flush it and fetch the
+  /// server plan instead of overwriting that pending local state.
+  Future<void> acceptServerWorkoutPlan(Map<String, dynamic> json) async {
+    final preparedRevision = _preparedRemoteActionRevision;
+    _preparedRemoteActionRevision = null;
+    await _flushPendingEditsAndWait();
+    await _sync.flush();
+    if (await _sync.pendingCount() > 0 ||
+        _debounce.isNotEmpty ||
+        (preparedRevision != null &&
+            preparedRevision != _localMutationRevision)) {
+      // A local edit may have been made while the confirmation request was in
+      // flight. Flush it, then fetch the latest server plan rather than applying
+      // the potentially stale PlanDto returned by the earlier confirmation.
+      await refreshFromServer(showError: true);
+      return;
+    }
+
+    final plan = WorkoutPlan.fromJson(json);
+    _plan = plan;
+    _status = LoadStatus.ready;
+    _error = null;
+    await _store.clearIds();
+    await _store.savePlan(plan);
+    notifyListeners();
+  }
+
+  Future<void> _flushPendingEditsAndWait() async {
     final ids = _debounce.keys.toList();
     for (final id in ids) {
       _debounce.remove(id)?.cancel();
-      _enqueueSets(id);
+      await _queueSets(id);
+    }
+    // A debounce timer may already have fired and started its asynchronous
+    // durable enqueue just before this flush began. Wait for those writes too.
+    if (_pendingSetWrites.isNotEmpty) {
+      await Future.wait(_pendingSetWrites.toList());
     }
   }
 
+  Future<void> _queueSets(String id) async {
+    final exercise = find(id);
+    if (exercise == null) return;
+    await _sync.enqueue(WorkoutOps.sets, {
+      'id': id,
+      'sets': [for (final set in exercise.sets) set.toJson()],
+    });
+  }
+
   void _enqueueSets(String id) {
-    final e = find(id);
-    if (e == null) return;
+    final write = _queueSets(id);
+    _pendingSetWrites.add(write);
     unawaited(
-      _sync.enqueue(WorkoutOps.sets, {
-        'id': id,
-        'sets': [for (final s in e.sets) s.toJson()],
-      }),
+      write.then(
+        (_) {
+          _pendingSetWrites.remove(write);
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          _pendingSetWrites.remove(write);
+        },
+      ),
     );
   }
 
@@ -301,7 +372,7 @@ class WorkoutPlanController extends ChangeNotifier {
   /// without internet. Totals may differ slightly from the server's once it
   /// recalculates; the next refresh replaces them.
   Future<WorkoutLogResult> completeWorkout(WorkoutSessionLog log) async {
-    flushPendingEdits();
+    await _flushPendingEditsAndWait();
     final bests = await _store.loadBests();
     final prs = recordPersonalBests(bests, log.exercises);
     await _store.saveBests(bests);

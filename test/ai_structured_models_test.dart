@@ -98,6 +98,75 @@ void main() {
     });
   });
 
+  group('Shafeq workout actions', () {
+    test('pending action metadata survives the local chat cache', () {
+      final action = AiWorkoutAction.fromJson({
+        'id': '3e3f64de-7709-4a32-81e3-41d6837cb7e4',
+        'type': 'ADD_WORKOUT_TO_EXISTING_PLAN',
+        'status': 'PENDING',
+        'createdAt': '2026-12-18T12:00:00Z',
+        'expiresAt': '2026-12-19T12:00:00Z',
+        'payload': {'title': 'Push Day', 'days': []},
+      });
+      final reply = AiWorkoutPlanReply(
+        title: 'Push Day',
+        days: const [],
+        action: action,
+      );
+
+      final restored = AiStructuredReply.fromStorageJson(
+        reply.toStorageJson(),
+      ) as AiWorkoutPlanReply;
+
+      expect(restored.action?.id, action.id);
+      expect(restored.action?.type, 'ADD_WORKOUT_TO_EXISTING_PLAN');
+      expect(restored.action?.status, 'PENDING');
+      expect(restored.action?.expiresAt, action.expiresAt);
+      expect(restored.copyWith(action: action.copyWith(status: 'APPLIED'))
+          .action?.isApplied, true);
+    });
+
+    test('backend PlanDto day numbers map to the app weekday convention', () {
+      final plan = WorkoutPlan.fromJson({
+        'name': 'Existing plan',
+        'days': [
+          {
+            'dayNumber': 0,
+            'name': 'Saturday',
+            'exercises': [
+              {
+                'id': 'sat-1',
+                'exerciseName': 'Bench Press',
+                'exerciseOrder': 1,
+                'sets': [
+                  {'setNumber': 1, 'reps': 8, 'weightKg': 0.0},
+                ],
+              },
+            ],
+          },
+          {
+            'dayNumber': 2,
+            'name': 'Monday',
+            'exercises': [
+              {
+                'id': 'mon-1',
+                'exerciseName': 'Incline Press',
+                'exerciseOrder': 1,
+                'sets': [
+                  {'setNumber': 1, 'reps': 10, 'weightKg': 0.0},
+                ],
+              },
+            ],
+          },
+        ],
+      });
+
+      expect(plan.exercises.map((e) => e.day).toList(), [1, 6]);
+      expect(plan.exercises.first.exercise.name, 'Incline Press');
+      expect(plan.exercises.last.exercise.name, 'Bench Press');
+    });
+  });
+
   group('weekdayName', () {
     test('uses the app numbering, 1 = Monday ... 7 = Sunday', () {
       expect(weekdayName(1), 'Monday');

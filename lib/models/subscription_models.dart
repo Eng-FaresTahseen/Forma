@@ -151,15 +151,22 @@ class SubscriptionInfo {
   bool get isFree => planCode == 'FREE';
   bool get isPaid => isPro || isMax;
 
-String get planKey => premium ? 'premium' : 'free';
+  String get planKey => premium ? 'premium' : 'free';
 
-  /// "Premium" / "Free"
-  String get planName => premium ? 'Premium' : 'Free'.tr;
+  /// Customer-facing label follows the canonical backend plan code.
+  /// Legacy instances that only set `premium: true` are treated as Pro.
+  String get planName => switch (planCode) {
+    'PRO' => 'Pro',
+    'MAX' => 'Max',
+    _ => premium ? 'Pro' : 'Free'.tr,
+  };
 
   /// Price in Egyptian pounds
   String get priceLabel => '$priceEgp EGP';
 
-  /// Empty when the user cannot subscribe directly.
+  /// The Pro catalogue price is display information, independent of whether
+  /// this account can start a subscription/checkout flow. MAX is an
+  /// internally assigned tier and has no customer-facing monthly price.
   String get monthlyLabel =>
-      canSubscribe ? l10n('$priceLabel / month', '$priceLabel / شهر') : '';
+      isPro ? l10n('$priceLabel / month', '$priceLabel / شهر') : '';
 }

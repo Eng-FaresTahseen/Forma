@@ -10,6 +10,7 @@ import '../core/widgets/chat_bubble.dart';
 import '../core/widgets/forma_ui.dart';
 import '../core/widgets/shafeq_avatar.dart';
 import '../models/coach_models.dart';
+import '../models/ai_structured_models.dart';
 import '../state/coach_controller.dart';
 
 /// Shafeq tab (the chat with Forma's personal fitness coach). All state
@@ -342,10 +343,7 @@ class _CoachScreenState extends State<CoachScreen> {
                                         : c.monthlyChatBlocked
                                             ? 'Monthly AI allowance reached'.tr
                                             : 'Meal photo limit reached today'.tr)
-                                    : l10n(
-                                        'Meal photos: ${c.photoUsage!.remaining} left today',
-                                        'صور الوجبات: ${c.photoUsage!.remaining} متبقية اليوم',
-                                      ),
+                                    : 'Meal photos: ${c.photoUsage!.remaining} left today'.tr,
                                 style: formaText(
                                   12,
                                   FontWeight.w500,
@@ -450,7 +448,18 @@ class _CoachScreenState extends State<CoachScreen> {
                     return FormaChatBubble(
                       cards: [
                         for (final reply in structured)
-                          AiStructuredView(reply: reply),
+                          AiStructuredView(
+                            reply: reply,
+                            onApplyWorkoutAction: (id) =>
+                                c.applyWorkoutAction(id),
+                            onRejectWorkoutAction: (id) =>
+                                c.rejectWorkoutAction(id),
+                            busyActionId: c.busyWorkoutActionId,
+                            workoutActionError: reply is AiWorkoutPlanReply &&
+                                    reply.action != null
+                                ? c.workoutActionError(reply.action!.id)
+                                : null,
+                          ),
                       ],
                       text: m.text,
                       isUser: m.isUser,
