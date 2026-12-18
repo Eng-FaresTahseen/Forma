@@ -162,9 +162,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Expanded(
                       child: _InfoRow(
                         label: 'Plan'.tr,
-                        value: widget.subscription.isPro
-                            ? '${widget.subscription.planName} · ${widget.subscription.monthlyLabel}'
-                            : widget.subscription.planName,
+                        value: widget.subscription.planName,
                         valueColor: widget.subscription.isPaid
                             ? AppColors.primary
                             : AppColors.textPrimary,

@@ -384,27 +384,33 @@ class _Badge extends StatelessWidget {
           children: [
             leading,
             const SizedBox(width: 10),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title.tr,
-                  style: formaText(
-                    12,
-                    FontWeight.w800,
-                    AppColors.textPrimary,
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title.tr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: formaText(
+                      12,
+                      FontWeight.w800,
+                      AppColors.textPrimary,
+                    ),
                   ),
-                ),
-                Text(
-                  caption.tr,
-                  style: formaText(
-                    10,
-                    FontWeight.w400,
-                    AppColors.textMuted,
+                  Text(
+                    caption.tr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: formaText(
+                      10,
+                      FontWeight.w400,
+                      AppColors.textMuted,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

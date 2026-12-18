@@ -151,10 +151,19 @@ class SubscriptionInfo {
   bool get isFree => planCode == 'FREE';
   bool get isPaid => isPro || isMax;
 
-String get planKey => premium ? 'premium' : 'free';
+  String get planKey => switch (planCode) {
+        'PRO' => 'pro',
+        'MAX' => 'max',
+        _ => premium ? 'pro' : 'free',
+      };
 
-  /// "Premium" / "Free"
-  String get planName => premium ? 'Premium' : 'Free'.tr;
+  /// Customer-facing plan label: "Free" / "Pro" / "Max". Driven by the
+  /// canonical plan code, never by the legacy `premium` flag or server text.
+  String get planName {
+    if (isMax) return PlanLabels.max;
+    if (isPro || premium) return PlanLabels.paid;
+    return PlanLabels.free.tr;
+  }
 
   /// Price in Egyptian pounds
   String get priceLabel => '$priceEgp EGP';

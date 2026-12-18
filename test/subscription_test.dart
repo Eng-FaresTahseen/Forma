@@ -35,7 +35,8 @@ void main() {
       expect(subscription.planName, 'Pro');
       expect(subscription.priceEgp, 199);
       expect(subscription.priceLabel, '199 EGP');
-      expect(subscription.monthlyLabel, '199 EGP / month');
+      // A paying user is not shown a price to subscribe.
+      expect(subscription.monthlyLabel, isEmpty);
       expect(subscription.since, isNotNull);
       expect(subscription.canSubscribe, isFalse);
     });
