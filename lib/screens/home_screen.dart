@@ -174,7 +174,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int get _remaining => math.max(0, widget.calorieGoal - _eaten);
 
   String get _greeting =>
-    Greeting.forTime(DateTime.now(), widget.user.firstName);
+    Greeting.forTime(
+      DateTime.now(),
+      widget.user.firstName,
+      arabic: AppLocale.isArabic,
+    );
 
   String _n(int v) {
     final s = v.toString();

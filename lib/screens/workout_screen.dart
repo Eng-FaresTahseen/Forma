@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../core/l10n/app_locale.dart';import 'package:flutter/services.dart';
+import '../core/l10n/app_locale.dart';
 
 import '../core/network/api_exception.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/forma_ui.dart';
 import '../models/workout_models.dart';
+import 'rest_screen.dart';
 
 class _SetWork {
   int reps;
@@ -61,8 +62,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   final _started = DateTime.now();
   Timer? _timer;
   int _i = 0;
-  int _rest = 0;
-  int _restTotal = 0;
   bool _saving = false;
   String? _error;
 
@@ -71,12 +70,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      setState(() {
-        if (_rest > 0) {
-          _rest--;
-          if (_rest == 0) HapticFeedback.mediumImpact(); // rest is over
-        }
-      });
+      setState(() {}); // keeps the elapsed clock ticking
     });
   }
 
@@ -97,19 +91,29 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     return '$m:$s';
   }
 
-  void _logSet() {
+  Future<void> _logSet() async {
     final k = _cur.nowIndex;
     if (k == -1) return;
+    final restFor = _cur.def.compound ? 120 : 75;
     setState(() {
       _cur.sets[k].done = true;
-      _restTotal = _cur.def.compound ? 120 : 75;
-      _rest = _cur.complete ? 0 : _restTotal;
       // carry the weight forward to the next set of this exercise
       final next = _cur.nowIndex;
       if (next != -1 && _cur.sets[next].kg == 0) {
         _cur.sets[next].kg = _cur.sets[k].kg;
       }
     });
+    // Rest lives on its own screen; it closes by itself or when skipped.
+    if (_cur.complete || !mounted) return;
+    await RestScreen.show(
+      context,
+      seconds: restFor,
+      exerciseName: _cur.def.name,
+      nextLabel: l10n(
+        'Next: set ${_cur.nowIndex + 1}',
+        'التالي: المجموعة ${_cur.nowIndex + 1}',
+      ),
+    );
   }
 
   void _addSet() {
@@ -201,13 +205,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   void _primary() {
-    if (_cur.nowIndex != -1) return _logSet();
+    if (_cur.nowIndex != -1) {
+      _logSet();
+      return;
+    }
     final next = _work.indexWhere((w) => !w.complete);
     if (next != -1) {
-      setState(() {
-        _i = next;
-        _rest = 0;
-      });
+      setState(() => _i = next);
     } else {
       _finish();
     }
@@ -298,10 +302,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 for (var n = 0; n < _work.length; n++)
                   Expanded(
                     child: GestureDetector(
-                      onTap: () => setState(() {
-                        _i = n;
-                        _rest = 0;
-                      }),
+                      onTap: () => setState(() => _i = n),
                       child: Container(
                         height: 10,
                         margin: EdgeInsets.only(left: n == 0 ? 0 : 6),
@@ -337,51 +338,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               style: formaText(16, FontWeight.w400, AppColors.textMuted),
             ),
             const SizedBox(height: 18),
-
-            if (_rest > 0) ...[
-              FormaPanel(
-                highlighted: true,
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                child: Column(
-                  children: [
-                    Text(
-                      'REST'.tr,
-                      style: formaText(
-                        13,
-                        FontWeight.w700,
-                        AppColors.textMuted,
-                        ls: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _clock(_rest),
-                      style: formaText(64, FontWeight.w900, AppColors.primary),
-                    ),
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: _restTotal == 0
-                            ? 0
-                            : (_rest / _restTotal).clamp(0.0, 1.0).toDouble(),
-                        minHeight: 8,
-                        backgroundColor: AppColors.track,
-                        valueColor: const AlwaysStoppedAnimation(
-                          AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    FormaSecondaryButton(
-                      label: 'Skip rest',
-                      onTap: () => setState(() => _rest = 0),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-            ],
 
             if (now != null)
               FormaPanel(

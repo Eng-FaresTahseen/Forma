@@ -62,17 +62,54 @@ class Greeting {
     ],
   };
 
+  /// Arabic phrases, same order and count as [phrases] so the same day picks
+  /// the same slot in both languages. A phrase ending in "?" gets "؟".
+  static const Map<DayPeriod, List<String>> phrasesAr = {
+    DayPeriod.morning: [
+      'صباح الخير، {name}',
+      'يوم جديد وبداية نشيطة، {name}',
+      'بداية جديدة، {name}',
+      'هل أنت مستعد لتجعل يومك مميزًا، {name}?',
+      'لنجعل يومنا أقوى، {name}',
+      'يوم جديد بانتظارك، {name}',
+    ],
+    DayPeriod.afternoon: [
+      'طاب يومك، {name}',
+      'حافظ على حماسك، {name}',
+      'اجعل هذا العصر مميزًا، {name}',
+      'ما زال هناك وقت للتقدم، {name}',
+      'كيف يسير يومك، {name}?',
+      'بخطوات ثابتة، {name}',
+    ],
+    DayPeriod.evening: [
+      'مساء الخير، {name}',
+      'اختم يومك بقوة، {name}',
+      'وقت الراحة واستعادة النشاط، {name}',
+      'تقدمك ما زال مهمًا، {name}',
+      'كيف تشعر اليوم، {name}?',
+      'نهاية هادئة ليومك، {name}',
+    ],
+    DayPeriod.night: [
+      'تحية آخر الليل، {name}',
+      'خذ لحظة لتستعيد نشاطك، {name}',
+      'الراحة جزء من التقدم، {name}',
+      'لحظة هادئة لنفسك، {name}',
+      'اهتمامك بنفسك مهم، {name}',
+      'على مهلك الليلة، {name}',
+    ],
+  };
+
   /// The greeting for [local] (the device's local time) and [name] (first
   /// name; null, empty or blank is handled).
   ///
   /// Stable: the same day + period always gives the same phrase. The early
   /// hours after midnight belong to the night that started the evening
   /// before, so the phrase does not change at 00:00.
-  static String forTime(DateTime local, String? name) {
+  static String forTime(DateTime local, String? name, {bool arabic = false}) {
     final period = periodFor(local);
-    final list = phrases[period]!;
+    final list = (arabic ? phrasesAr : phrases)[period]!;
     final template = list[_index(local, period, list.length)];
-    return _fill(template, name);
+    return _fill(template, name, arabic: arabic);
   }
 
   /// When the period changes next (local time), for scheduling a refresh.
@@ -102,10 +139,10 @@ class Greeting {
     return (dayNumber + period.index * 2) % length;
   }
 
-  static String _fill(String template, String? name) {
+  static String _fill(String template, String? name, {bool arabic = false}) {
     final n = name?.trim() ?? '';
     final question = template.endsWith('?');
-    final mark = question ? '?' : '!';
+    final mark = question ? (arabic ? '؟' : '?') : '!';
     final body = question
         ? template.substring(0, template.length - 1)
         : template;

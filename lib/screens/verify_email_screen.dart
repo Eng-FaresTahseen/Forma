@@ -137,7 +137,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
   /// Long waits (the hourly cap) are unreadable in seconds.
   String get _wait =>
-      _cooldown < 120 ? l10n('${_cooldown}s', '${_cooldown} ث') : l10n('${(_cooldown / 60).ceil()} min', '${(_cooldown / 60).ceil()} د');
+      _cooldown < 120 ? l10n('${_cooldown}s', '$_cooldown ث') : l10n('${(_cooldown / 60).ceil()} min', '${(_cooldown / 60).ceil()} د');
 
   @override
   Widget build(BuildContext context) {

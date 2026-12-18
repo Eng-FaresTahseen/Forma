@@ -1,4 +1,5 @@
 import '../core/l10n/app_locale.dart';
+import '../core/utils/text_direction_utils.dart';
 import '../core/utils/json_utils.dart';
 import 'nutrition_models.dart';
 import 'workout_models.dart';
@@ -179,7 +180,9 @@ class AiWorkoutPlanReply extends AiStructuredReply {
           AiWorkoutExercise(
             name: asString(e['name']),
             setsLabel: sets > 0 && reps.isNotEmpty
-                ? '$sets x $reps'
+                ? (AppLocale.isArabic
+                    ? ltrIsolate('$sets × $reps')
+                    : '$sets x $reps')
                 : (reps.isNotEmpty ? reps : (sets > 0 ? l10n('$sets sets', '$sets مجموعات') : '')),
             note: asString(e['notes']),
           ),

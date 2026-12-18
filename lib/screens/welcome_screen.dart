@@ -236,42 +236,6 @@ class _Reveal extends StatelessWidget {
   }
 }
 
-class _Wordmark extends StatelessWidget {
-  const _Wordmark();
-
-  @override
-  Widget build(BuildContext context) => Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primaryGlowStrong,
-                  blurRadius: 10,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            'FORMA',
-            style: formaText(
-              20,
-              FontWeight.w800,
-              AppColors.textPrimary,
-              ls: 6,
-            ),
-          ),
-        ],
-      );
-}
-
 /// Logo in the middle of animated liquid curves, with two floating badges.
 class _Hero extends StatelessWidget {
   final Animation<double> loop;

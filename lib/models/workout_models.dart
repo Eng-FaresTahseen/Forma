@@ -1,4 +1,5 @@
 import '../core/l10n/app_locale.dart';
+import '../core/utils/text_direction_utils.dart';
 import 'dart:math' as math;
 
 import '../core/utils/day_codec.dart';
@@ -161,7 +162,9 @@ class PlannedExercise {
     if (sets.isEmpty) return 'No sets'.tr;
     final r = sets.first.reps;
     return sets.every((s) => s.reps == r)
-        ? '${sets.length} x $r'
+        ? (AppLocale.isArabic
+            ? ltrIsolate('${sets.length} × $r')
+            : '${sets.length} x $r')
         : l10n('${sets.length} sets', '${sets.length} مجموعات');
   }
 

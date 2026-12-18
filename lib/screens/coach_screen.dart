@@ -342,7 +342,10 @@ class _CoachScreenState extends State<CoachScreen> {
                                         : c.monthlyChatBlocked
                                             ? 'Monthly AI allowance reached'.tr
                                             : 'Meal photo limit reached today'.tr)
-                                    : 'Meal photos: ${c.photoUsage!.remaining} left today'.tr,
+                                    : l10n(
+                                        'Meal photos: ${c.photoUsage!.remaining} left today',
+                                        'صور الوجبات: ${c.photoUsage!.remaining} متبقية اليوم',
+                                      ),
                                 style: formaText(
                                   12,
                                   FontWeight.w500,
