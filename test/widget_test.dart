@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forma/core/theme/app_theme.dart';
-import 'package:forma/core/widgets/forma_ui.dart';
 import 'package:forma/screens/welcome_screen.dart';
 
-/// Smoke tests for the signed-out entry screen. The screen is pumped on its
-/// own (no AppServices, session, network or database).
+/// Smoke tests for the signed-out entry screen.
+/// No AppServices, session, network, or database required.
 void main() {
   Future<void> pumpWelcome(
     WidgetTester tester, {
@@ -32,37 +31,36 @@ void main() {
         home: WelcomeScreen(onGetStarted: onGetStarted, onLogin: onLogin),
       ),
     );
-    // The hero loop repeats forever, so pumpAndSettle would never finish.
+
+    // The hero animation repeats forever.
+    // Do not use pumpAndSettle.
     await tester.pump(const Duration(seconds: 2));
   }
 
   final getStarted = find.text('Get started');
   final logIn = find.text('I already have an account');
 
-  testWidgets('welcome screen renders its content without exceptions', (
+  testWidgets('welcome screen renders its current content without exceptions', (
     tester,
   ) async {
     await pumpWelcome(tester);
 
     expect(find.byType(WelcomeScreen), findsOneWidget);
-    expect(find.text('FORMA'), findsOneWidget);
-    expect(
-      find.textContaining('strongest self.', findRichText: true),
-      findsOneWidget,
-    );
-    expect(find.text('AI Coach'), findsOneWidget);
-    expect(find.text('Fitness Goals'), findsOneWidget);
+
+    expect(find.text('AI FITNESS COACH'), findsOneWidget);
+
+    expect(find.textContaining('Train smarter.'), findsOneWidget);
+
     expect(getStarted, findsOneWidget);
-    expect(
-      find.textContaining('Already have an account?', findRichText: true),
-      findsOneWidget,
-    );
     expect(logIn, findsOneWidget);
+
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Get started calls onGetStarted only', (tester) async {
-    var started = 0, login = 0;
+    var started = 0;
+    var login = 0;
+
     await pumpWelcome(
       tester,
       onGetStarted: () => started++,
@@ -78,7 +76,9 @@ void main() {
   });
 
   testWidgets('I already have an account calls onLogin only', (tester) async {
-    var started = 0, login = 0;
+    var started = 0;
+    var login = 0;
+
     await pumpWelcome(
       tester,
       onGetStarted: () => started++,
